@@ -187,22 +187,48 @@ class IDCardStokService
 
     /**
      * Potong stok untuk request karyawan yang di-approve: yang berkurang adalah stok ADMIN YANG APPROVE.
-     * Memakai transaksi milik pemanggil (ApprovalController). Melempar RuntimeException bila stok admin itu kurang.
-     * Request tanpa item (request lama sebelum fitur stok) tidak memotong apa pun.
+     * Memakai transaksi milik pemanggil (ApprovalController). Melempar RuntimeException bila stok admin itu kurang
+     * atau admin itu tidak diceklis stok_idcard (approve dibatalkan).
+     *
+     * Mengembalikan array ['status' => ..., 'pesan' => ...] supaya pemanggil bisa memberi tahu admin:
+     *   - tidak_berlaku : kategori magang / visitor, memang tidak memotong stok
+     *   - dipotong      : stok berhasil dipotong
+     *
+     * Request tanpa baris item (request lama sebelum fitur stok / item gagal tersimpan):
+     *   - paket lengkap (karyawan_baru / mutasi / ganti_kartu): baris item dibuat dari semua item aktif qty 1
+     *     (aturan yang sama dengan saat request dibuat), lalu dipotong
+     *   - request_item: ditolak dengan pesan jelas, karena item yang diminta tidak diketahui
      */
-    public function potongUntukRequest(RequestIdCard $req, int $approverId): void
+    public function potongUntukRequest(RequestIdCard $req, int $approverId): array
     {
         if (!in_array($req->kategori, RequestIdCard::KATEGORI_POTONG_STOK, true)) {
-            return; // magang / visitor: tidak menyentuh stok
+            return ['status' => 'tidak_berlaku', 'pesan' => null];
         }
 
-        // Admin yang tidak diceklis stok_idcard (tidak punya akses menu Stok) tidak punya stok sendiri: approve tetap jalan,
-        // stok tidak dipotong (supaya tidak error "tambah stok dulu" padahal menunya tidak bisa dibuka).
+        // Admin tanpa akses Stok TIDAK boleh approve request yang memotong stok (melempar error, approve dibatalkan).
         if (!\App\Support\IDCardAkses::bisaUserId($approverId, \App\Support\IDCardAkses::STOK)) {
-            return;
+            throw new \RuntimeException('Anda tidak bisa approve request ini karena akun Anda belum diceklis akses menu Stok. Minta superadmin mencentang stok_idcard untuk akun Anda, lalu tambah stok Anda di menu Stok.');
         }
 
         $rows = RequestIdCardItem::with('item')->where('request_id', $req->id)->get();
+
+        if ($rows->isEmpty()) {
+            if (!in_array($req->kategori, RequestIdCard::KATEGORI_PAKET_LENGKAP, true)) {
+                throw new \RuntimeException('Request item ini tidak punya data item yang diminta, sehingga stok tidak bisa dipotong. Minta pemohon membuat ulang request.');
+            }
+
+            foreach ($this->items() as $it) {
+                RequestIdCardItem::firstOrCreate(
+                    ['request_id' => $req->id, 'item_id' => $it->id],
+                    ['qty' => 1, 'created_at' => now()]
+                );
+            }
+            $rows = RequestIdCardItem::with('item')->where('request_id', $req->id)->get();
+
+            if ($rows->isEmpty()) {
+                throw new \RuntimeException('Daftar item ID Card (idcard_item) kosong atau tidak aktif, stok tidak bisa dipotong. Aktifkan item dulu.');
+            }
+        }
 
         foreach ($rows as $row) {
             $nama = optional($row->item)->nama ?? ('Item #' . $row->item_id);
@@ -217,6 +243,8 @@ class IDCardStokService
             $this->catat($approverId, $row->item_id, 'keluar', -1 * (int) $row->qty, $approverId, $req->id,
                 "{$req->kategori_text}: {$req->nama} ({$req->nik})");
         }
+
+        return ['status' => 'dipotong', 'pesan' => null];
     }
 
     // ------------------------------------------------------------------

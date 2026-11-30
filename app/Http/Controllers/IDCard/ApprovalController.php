@@ -103,7 +103,7 @@ class ApprovalController extends IDCardBaseController
             // Stok: hanya karyawan baru / mutasi / ganti kartu yang memotong (melempar error bila stok kurang).
             // Magang & visitor tidak menyentuh stok; nomor kartunya cukup didaftarkan ke daftar Kartu Pinjam.
             $stokSvc = app(IDCardStokService::class);
-            $stokSvc->potongUntukRequest($item, Auth::id());
+            $hasilStok = $stokSvc->potongUntukRequest($item, Auth::id());
             if (in_array($item->kategori, RequestIdCard::KATEGORI_PERIODE, true)) {
                 $stokSvc->daftarkanKartu($item->nomor_kartu, $item->kategori, Auth::id());
             }
@@ -117,7 +117,12 @@ class ApprovalController extends IDCardBaseController
                 'created_at' => now()
             ]);
             DB::commit();
-            return back()->with('success', 'Request telah disetujui.');
+
+            $pesan = 'Request telah disetujui.';
+            if (!empty($hasilStok['pesan'])) {
+                $pesan .= ' PERHATIAN: ' . $hasilStok['pesan'];
+            }
+            return back()->with('success', $pesan);
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal menyetujui: ' . $e->getMessage());

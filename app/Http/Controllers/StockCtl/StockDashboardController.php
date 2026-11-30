@@ -101,12 +101,25 @@ class StockDashboardController extends Controller
              p.id_area_kerja as area,
              (SELECT pr.unit FROM stock_ctl_user_profil pr WHERE pr.id_user = p.id_user_pemohon LIMIT 1) as unit,
              COALESCE(sb.id_barang_pengganti, p.id_barang) as barang,
+             b.nama_barang as barang_nama,
              p.status as status,
              ROUND(COALESCE(sb.jumlah_pengganti, p.jumlah) * {$hargaExpr}) as nilai,
              COALESCE(sb.jumlah_pengganti, p.jumlah) as qty,
              p.id_user_pemohon as pemohon,
              u.name as pemohon_nama"
         )->get();
+
+        // Barang dipisah per Bisnis Unit (tiap BU punya id barang sendiri). Di dashboard, barang dengan KODE yang
+        // sama digabung jadi satu baris (diwakili id terkecil), supaya klik satu barang menampilkan SEMUA BU-nya.
+        $kodePerId = DB::table('stock_ctl_barang')->pluck('kode_barang', 'id_barang');
+        $idGrup = [];
+        foreach ($kodePerId as $idB => $kodeB) {
+            if (!isset($idGrup[$kodeB]) || $idB < $idGrup[$kodeB]) {
+                $idGrup[$kodeB] = (int) $idB;
+            }
+        }
+        $grupBarang = fn (int $idB) => isset($kodePerId[$idB]) ? $idGrup[$kodePerId[$idB]] : $idB;
+        $namaGrup = [];
 
         $rows      = [];
         $barangIds = [];
@@ -115,19 +128,21 @@ class StockDashboardController extends Controller
             if (!isset($kodeStatus[$r->status])) {
                 continue;
             }
+            $grup = $grupBarang((int) $r->barang);
+            $namaGrup[$grup] = $namaGrup[$grup] ?? ($r->barang_nama ?: ('#' . $grup));
             // urutan: tanggal, bu, area, unitIdx, barang, status, nilai, qty, pemohon
             $rows[] = [
                 $r->tgl,
                 (int) $r->bu,
                 (int) $r->area,
                 $unitIdx($r->unit),
-                (int) $r->barang,
+                $grup,
                 $kodeStatus[$r->status],
                 (int) $r->nilai,
                 (float) $r->qty,  // r[7] = jumlah barang (bisa desimal)
                 (int) $r->pemohon, // r[8] = id user pemohon (nama ada di payload 'pemohon')
             ];
-            $barangIds[(int) $r->barang] = true;
+            $barangIds[$grup] = true;
             $pemohonNama[(int) $r->pemohon] = $r->pemohon_nama ?: ('User #' . (int) $r->pemohon);
         }
 
@@ -148,16 +163,12 @@ class StockDashboardController extends Controller
             $bisnisUnits = $bisnisUnits->concat($buExtra)->values();
         }
 
+        // [id grup barang, nama] - nama diambil dari barang yang benar-benar muncul di data (barang yang sudah dihapus tetap ada)
         $barangList = [];
-        if ($barangIds) {
-            $barangList = DB::table('stock_ctl_barang')
-                ->whereIn('id_barang', array_keys($barangIds))
-                ->orderBy('nama_barang')
-                ->get(['id_barang', 'nama_barang'])
-                ->map(fn ($b) => [(int) $b->id_barang, $b->nama_barang])
-                ->values()
-                ->all();
+        foreach ($namaGrup as $idB => $namaB) {
+            $barangList[] = [(int) $idB, $namaB];
         }
+        usort($barangList, fn ($a, $b) => strcasecmp($a[1], $b[1]));
 
         // Daftar pemohon [id, nama] untuk panel data & grafik pemohon teratas
         $pemohonList = collect($pemohonNama)->map(fn ($nama, $id) => [(int) $id, $nama])->sortBy(fn ($x) => mb_strtolower($x[1]))->values()->all();
