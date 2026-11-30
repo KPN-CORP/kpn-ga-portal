@@ -9,6 +9,8 @@ use App\Models\Drms\Driver;
 use App\Helpers\ImageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 
 class FuelLogController extends Controller
@@ -169,7 +171,9 @@ class FuelLogController extends Controller
             ->orderBy('plate_number')
             ->get();
         $driver = Auth::user()->driver;
-        return view('drms.fuel_logs.create', compact('vehicles', 'driver'));
+        // Token sekali-pakai untuk mencegah submit ganda (lihat store()).
+        $formToken = (string) Str::uuid();
+        return view('drms.fuel_logs.create', compact('vehicles', 'driver', 'formToken'));
     }
 
     /**
@@ -299,22 +303,57 @@ class FuelLogController extends Controller
         }
         $validated = $this->applyCost($validated);
 
+        // ANTI SUBMIT GANDA ------------------------------------------------------------
+        // Klaim token form SEBELUM proses berat (kompres 3 foto). Cache::add atomik: kalau dua
+        // request dengan token sama masuk bersamaan (double tap / retry jaringan lambat),
+        // hanya satu yang lolos; yang kedua diabaikan. Dipasang setelah validasi supaya
+        // request yang gagal validasi tidak "menghabiskan" token (user masih bisa kirim ulang).
+        $tokenKey = null;
+        if ($token = $request->input('form_token')) {
+            $tokenKey = 'fuel_log_submit:' . Auth::id() . ':' . $token;
+            if (!Cache::add($tokenKey, 1, now()->addMinutes(10))) {
+                return redirect()->route('drms.fuel-logs.index')
+                    ->with('success', 'Data sudah tersimpan (pengiriman ganda diabaikan).');
+            }
+        }
+
+        // Jaring pengaman (form lama tanpa token / dua tab): data identik dari user yang sama
+        // dalam 10 menit terakhir dianggap duplikat.
+        $isDuplicate = FuelLog::where('user_id', Auth::id())
+            ->where('vehicle_id', $validated['vehicle_id'])
+            ->where('filling_date', $validated['filling_date'])
+            ->where('odometer_start', $validated['odometer_start'])
+            ->where('created_at', '>=', now()->subMinutes(10))
+            ->exists();
+        if ($isDuplicate) {
+            if ($tokenKey) Cache::forget($tokenKey);
+            return back()->withInput()->withErrors([
+                'odometer_start' => 'Pengisian dengan kendaraan, tanggal, dan odometer yang sama baru saja tercatat. Cek daftar log BBM sebelum mengirim ulang.',
+            ]);
+        }
+
         $driver = Auth::user()->driver;
         $validated['driver_id'] = $driver ? $driver->id : null;
         $validated['user_id'] = Auth::id();
         $validated['is_verified'] = 0;
         $validated['is_draft'] = $isDraft ? 1 : 0;
 
-        $validated['photo_dashboard_before'] = ImageHelper::compressAndStore($request->file('photo_dashboard_before'), 'fuel_dashboards');
-        foreach (['photo_dashboard_after' => 'fuel_dashboards', 'receipt_file' => 'fuel_receipts'] as $field => $dir) {
-            if ($request->hasFile($field)) {
-                $validated[$field] = ImageHelper::compressAndStore($request->file($field), $dir);
-            } else {
-                unset($validated[$field]);
+        try {
+            $validated['photo_dashboard_before'] = ImageHelper::compressAndStore($request->file('photo_dashboard_before'), 'fuel_dashboards');
+            foreach (['photo_dashboard_after' => 'fuel_dashboards', 'receipt_file' => 'fuel_receipts'] as $field => $dir) {
+                if ($request->hasFile($field)) {
+                    $validated[$field] = ImageHelper::compressAndStore($request->file($field), $dir);
+                } else {
+                    unset($validated[$field]);
+                }
             }
-        }
 
-        FuelLog::create($validated);
+            FuelLog::create($validated);
+        } catch (\Throwable $e) {
+            // Gagal simpan -> lepas token supaya user bisa mencoba lagi.
+            if ($tokenKey) Cache::forget($tokenKey);
+            throw $e;
+        }
 
         return redirect()->route('drms.fuel-logs.index')->with('success', $isDraft
             ? 'Draft tersimpan. Lengkapi dalam ' . FuelLog::DRAFT_TTL_HOURS . ' jam, setelah itu draft terkunci dan tidak bisa dilengkapi lagi.'

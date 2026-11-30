@@ -22,6 +22,8 @@
               class="bg-white p-6 rounded shadow">
 
             @csrf
+            {{-- Token sekali-pakai anti submit ganda (dicek di FuelLogController@store) --}}
+            <input type="hidden" name="form_token" value="{{ $formToken ?? '' }}">
 
             {{-- Kendaraan --}}
             <div class="mb-4 relative">
@@ -505,6 +507,7 @@
         });
 
         // Mode simpan ditentukan tombol yang diklik (draft / submit)
+        let isSubmitting = false;
         const saveModeInput = document.getElementById('save_mode');
         document.getElementById('btn_draft').addEventListener('click', function () { saveModeInput.value = 'draft'; });
         document.getElementById('btn_submit').addEventListener('click', function () { saveModeInput.value = 'submit'; });
@@ -512,6 +515,8 @@
         searchInput
             .closest('form')
             .addEventListener('submit', function (e) {
+                // Sudah terkirim -> blok klik/tap berikutnya.
+                if (isSubmitting) { e.preventDefault(); return; }
                 let hasError = false;
                 const isDraft = saveModeInput.value === 'draft';
 
@@ -560,6 +565,25 @@
                     hasError = true;
                 }
             });
+
+        // Kunci tombol begitu form benar-benar terkirim (validasi lolos). Listener ini terdaftar
+        // setelah listener validasi, jadi e.defaultPrevented sudah final di sini.
+        searchInput.closest('form').addEventListener('submit', function (e) {
+            if (e.defaultPrevented || isSubmitting) return;
+            isSubmitting = true;
+            // setTimeout: biarkan browser menyusun data form dulu sebelum tombol di-disable.
+            setTimeout(function () {
+                ['btn_draft', 'btn_submit'].forEach(function (id) {
+                    const b = document.getElementById(id);
+                    b.disabled = true;
+                    b.classList.add('opacity-60', 'cursor-not-allowed');
+                    if (id === 'btn_' + saveModeInput.value) b.textContent = 'Menyimpan... (jangan tutup halaman)';
+                });
+            }, 0);
+        });
+
+        // Tombol Back dari bfcache: form jangan tetap terkunci.
+        window.addEventListener('pageshow', function (ev) { if (ev.persisted) window.location.reload(); });
 
         searchInput.addEventListener('input', function () {
             this.setCustomValidity('');
