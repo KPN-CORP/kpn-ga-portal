@@ -49,7 +49,7 @@ class AntarUnitApprovalController extends Controller
     public function cekStokUnit(Request $request)
     {
         $request->validate([
-            'id_barang' => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang' => ['required', \App\Models\StockCtl\Barang::aturanAda()],
             'id_area'   => 'required|exists:stock_ctl_area_kerja,id_area_kerja',
         ]);
 
@@ -102,6 +102,17 @@ class AntarUnitApprovalController extends Controller
                 throw new \Exception('Area kerja pemohon tidak ditemukan.');
             }
 
+            if (!$antarRequest->barang || $antarRequest->barang->trashed()) {
+                throw new \Exception('Barang pada permintaan ini sudah dihapus.');
+            }
+
+            // Barang dipisah per BU: stok penerima dicatat pada barang padanan (kode sama) milik BU penerima.
+            // Bila belum ada di katalog BU penerima, dibuatkan otomatis (hanya saat transfer disetujui).
+            $barangKirim  = $antarRequest->barang;
+            $barangTerima = ((int) $barangKirim->id_bisnis_unit === (int) $areaPenerima->id_bisnis_unit)
+                ? $barangKirim
+                : $barangKirim->salinanDiBu($areaPenerima->id_bisnis_unit, true);
+
             $stokPengirim = Stok::where('id_barang', $antarRequest->id_barang)
                 ->where('id_area_kerja', $areaPengirim->id_area_kerja)
                 ->first();
@@ -115,7 +126,7 @@ class AntarUnitApprovalController extends Controller
             $stokPengirim->decrement('jumlah', $jumlahSetuju);
 
             Stok::updateOrCreate(
-                ['id_barang' => $antarRequest->id_barang, 'id_area_kerja' => $areaPenerima->id_area_kerja],
+                ['id_barang' => $barangTerima->id_barang, 'id_area_kerja' => $areaPenerima->id_area_kerja],
                 ['jumlah' => DB::raw('jumlah + ' . $jumlahSetuju)]
             );
 

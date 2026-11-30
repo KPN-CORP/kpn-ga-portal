@@ -77,6 +77,7 @@ class OpnameController extends Controller
         }
 
         $stok = Stok::with('barang')
+            ->whereHas('barang') // barang yang dihapus tidak ikut opname
             ->whereHas('areaKerja', function($q) use ($opname) {
                 $q->where('id_bisnis_unit', $opname->areaKerja->id_bisnis_unit);
             })

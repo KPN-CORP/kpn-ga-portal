@@ -1,3 +1,16 @@
+@if(isset($units) && $units->isNotEmpty())
+<div class="mb-4">
+    <label class="block text-sm font-medium text-gray-600 mb-1">Bisnis Unit</label>
+    <select name="id_bisnis_unit" required
+            class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+        <option value="">Pilih Bisnis Unit</option>
+        @foreach($units as $u)
+            <option value="{{ $u->id_bisnis_unit }}" {{ old('id_bisnis_unit') == $u->id_bisnis_unit ? 'selected' : '' }}>{{ $u->nama_bisnis_unit }}</option>
+        @endforeach
+    </select>
+</div>
+@endif
+
 <div class="mb-4">
     <label class="block text-sm font-medium text-gray-600 mb-1">Kode Barang</label>
     <input type="text" name="kode_barang" value="{{ old('kode_barang', $barang->kode_barang ?? '') }}" 

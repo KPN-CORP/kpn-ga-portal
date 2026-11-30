@@ -71,7 +71,7 @@ class ApprovalAdminController extends Controller
             if ($request->filled('search')) {
                 $search = $request->search;
                 $q->whereHas('barang', function ($b) use ($search) {
-                    $b->where(function ($w) use ($search) {
+                    $b->withTrashed()->where(function ($w) use ($search) {
                         $w->where('nama_barang', 'like', "%{$search}%")
                           ->orWhere('kode_barang', 'like', "%{$search}%");
                     });
@@ -325,7 +325,7 @@ class ApprovalAdminController extends Controller
     public function substitusi(Request $request, $id)
     {
         $request->validate([
-            'id_barang_pengganti' => 'required|integer|exists:stock_ctl_barang,id_barang',
+            'id_barang_pengganti' => ['required', 'integer', Barang::aturanAda()],
             'jumlah_pengganti'    => 'required|numeric|min:0.01',
             'alasan'              => 'required|string|max:500',
         ]);
@@ -363,6 +363,9 @@ class ApprovalAdminController extends Controller
             }
 
             $pengganti = Barang::findOrFail($request->id_barang_pengganti);
+            if (!Barang::sesuaiArea($pengganti->id_barang, $permintaan->id_area_kerja)) {
+                throw new \Exception('Barang pengganti harus milik Bisnis Unit yang sama dengan area permintaan.');
+            }
 
             // Validasi + kunci stok barang pengganti di area kerja permintaan
             $stok = Stok::where('id_barang', $pengganti->id_barang)

@@ -20,7 +20,7 @@ class AntarUnitRequestController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->whereHas('barang', function ($sub) use ($search) {
-                    $sub->where('nama_barang', 'like', "%{$search}%")
+                    $sub->withTrashed()->where('nama_barang', 'like', "%{$search}%")
                         ->orWhere('kode_barang', 'like', "%{$search}%");
                 })->orWhereHas('pemohon', function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%");
@@ -68,7 +68,8 @@ class AntarUnitRequestController extends Controller
         if (!$access['is_admin'] && !$access['is_super']) {
             abort(403, 'Hanya admin yang dapat mengajukan permintaan antar unit.');
         }
-        $barang = Barang::all();
+        // Katalog tiap unit terpisah: form memfilter barang sesuai Unit Tujuan (unit pengirim)
+        $barang = Barang::whereNotNull('id_bisnis_unit')->orderBy('nama_barang')->get();
         $units = BisnisUnit::all();
         $userUnitId = $access['id_bisnis_unit'];
         return view('stock-ctl.antar-unit.create', compact('barang', 'units', 'userUnitId'));
@@ -81,11 +82,15 @@ class AntarUnitRequestController extends Controller
             abort(403);
         }
         $request->validate([
-            'id_barang'   => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang'   => ['required', Barang::aturanAda()],
             'jumlah'      => 'required|numeric|min:0.01',
             'id_bisnis_unit_tujuan' => 'required|exists:tb_bisnis_unit,id_bisnis_unit|different:id_bisnis_unit_asal',
             'keterangan'  => 'nullable|string',
         ]);
+        $barangDipilih = Barang::find($request->id_barang);
+        if (!$barangDipilih || (int) $barangDipilih->id_bisnis_unit !== (int) $request->id_bisnis_unit_tujuan) {
+            return back()->withErrors(['id_barang' => 'Barang harus dipilih dari katalog Unit Tujuan.'])->withInput();
+        }
         $userUnitId = $access['id_bisnis_unit'];
         AntarUnitRequest::create([
             'id_user_pemohon'        => Auth::id(),

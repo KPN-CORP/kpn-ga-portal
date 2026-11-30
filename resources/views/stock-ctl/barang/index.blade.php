@@ -15,6 +15,15 @@
         <form method="GET" class="flex gap-4">
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode/nama barang" 
                    class="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            @if($units->isNotEmpty())
+            <select name="id_bisnis_unit" class="border rounded-lg px-3 py-2 text-sm">
+                <option value="">Semua BU</option>
+                @foreach($units as $u)
+                    <option value="{{ $u->id_bisnis_unit }}" {{ request('id_bisnis_unit') == $u->id_bisnis_unit ? 'selected' : '' }}>{{ $u->nama_bisnis_unit }}</option>
+                @endforeach
+                <option value="kosong" {{ request('id_bisnis_unit') === 'kosong' ? 'selected' : '' }}>Belum ada BU</option>
+            </select>
+            @endif
             <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">Cari</button>
             <a href="{{ route('stock-ctl.barang.index') }}" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Reset</a>
         </form>
@@ -25,6 +34,7 @@
         <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
+                    @if($units->isNotEmpty())<th class="px-4 py-3 text-left">Bisnis Unit</th>@endif
                     <th class="px-4 py-3 text-left">Kode</th>
                     <th class="px-4 py-3 text-left">Nama Barang</th>
                     <th class="px-4 py-3 text-left">Satuan</th>
@@ -36,6 +46,7 @@
             <tbody class="divide-y">
                 @forelse($barang as $item)
                 <tr class="hover:bg-gray-50">
+                    @if($units->isNotEmpty())<td class="px-4 py-3">{{ $item->bisnisUnit->nama_bisnis_unit ?? 'Belum ada BU' }}</td>@endif
                     <td class="px-4 py-3">{{ $item->kode_barang }}</td>
                     <td class="px-4 py-3">{{ $item->nama_barang }}</td>
                     <td class="px-4 py-3">{{ $item->satuan ?? '-' }}</td>
@@ -43,7 +54,7 @@
                     <td class="px-4 py-3">{{ $item->deskripsi ?? '-' }}</td>
                     <td class="px-4 py-3">
                         <button @click="openEditModal({{ $item->toJson() }})" class="text-blue-600 hover:underline mr-2">Edit</button>
-                        <form action="{{ route('stock-ctl.barang.destroy', $item->id_barang) }}" method="POST" class="inline" onsubmit="return confirm('Hapus barang?')">
+                        <form action="{{ route('stock-ctl.barang.destroy', $item->id_barang) }}" method="POST" class="inline" onsubmit="return confirm('Hapus barang? Riwayat permintaan dan transaksi barang ini tetap tersimpan.')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-red-600 hover:underline">Hapus</button>
@@ -51,7 +62,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="py-10 text-center text-gray-500">Belum ada data barang</td></tr>
+                <tr><td colspan="{{ $units->isNotEmpty() ? 7 : 6 }}" class="py-10 text-center text-gray-500">Belum ada data barang</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -83,6 +94,18 @@
             <form method="POST" :action="'{{ url('stock-ctl/barang') }}/' + editedItem.id_barang">
                 @csrf
                 @method('PUT')
+                @if($units->isNotEmpty())
+                <div class="mb-4" x-show="!editedItem.id_bisnis_unit">
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Bisnis Unit (barang ini belum punya BU)</label>
+                    <select name="id_bisnis_unit" :disabled="!!editedItem.id_bisnis_unit"
+                            class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                        <option value="">Pilih Bisnis Unit</option>
+                        @foreach($units as $u)
+                            <option value="{{ $u->id_bisnis_unit }}">{{ $u->nama_bisnis_unit }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-600 mb-1">Kode Barang</label>
                     <input type="text" name="kode_barang" x-model="editedItem.kode_barang" 

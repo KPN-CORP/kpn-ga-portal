@@ -17,7 +17,7 @@ class StokController extends Controller
         $access = session('stock_ctl_access');
 
         // Query utama tanpa join manual (memanfaatkan relasi Eloquent)
-        $query = Stok::with('barang', 'areaKerja.bisnisUnit');
+        $query = Stok::with('barang', 'areaKerja.bisnisUnit')->whereHas('barang'); // barang yang dihapus tidak tampil
 
         // Filter area
         $areaId = $request->input('id_area_kerja') ?? $request->input('id_area');
@@ -68,7 +68,7 @@ class StokController extends Controller
     public function createAwal()
     {
         $access = session('stock_ctl_access');
-        $barang = Barang::all();
+        $barang = Barang::untukDropdown($access);
         $areas = $access['is_super'] 
             ? AreaKerja::with('bisnisUnit')->get() 
             : AreaKerja::where('id_bisnis_unit', $access['id_bisnis_unit'])->get();
@@ -80,7 +80,7 @@ class StokController extends Controller
     {
         $request->validate([
             'id_area_kerja' => 'required|exists:stock_ctl_area_kerja,id_area_kerja',
-            'id_barang'     => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang'     => ['required', Barang::aturanAda()],
             'jumlah'        => 'required|numeric|min:0',
             'stok_minimum'  => 'nullable|numeric|min:0',
         ]);
@@ -91,6 +91,10 @@ class StokController extends Controller
             if (!$area || $area->id_bisnis_unit != $access['id_bisnis_unit']) {
                 abort(403, 'Anda tidak memiliki akses ke area ini.');
             }
+        }
+
+        if (!Barang::sesuaiArea($request->id_barang, $request->id_area_kerja)) {
+            return back()->withErrors(['id_barang' => 'Barang ini bukan milik Bisnis Unit area yang dipilih.'])->withInput();
         }
 
         DB::beginTransaction();

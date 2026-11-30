@@ -165,7 +165,8 @@ class StockDashboardController extends Controller
         // ---- Kondisi stok saat ini, diringkas per area ----
         // inner join barang: baris stok yatim (barang sudah tidak ada) tidak ikut dihitung
         $stokQ = DB::table('stock_ctl_stok as s')
-            ->join('stock_ctl_barang as bs', 'bs.id_barang', '=', 's.id_barang');
+            ->join('stock_ctl_barang as bs', 'bs.id_barang', '=', 's.id_barang')
+            ->whereNull('bs.deleted_at');
         if ($areaIdsScope !== null) {
             $stokQ->whereIn('s.id_area_kerja', $areaIdsScope ?: [0]);
         }

@@ -28,12 +28,12 @@ class Substitusi extends Model
 
     public function barangAsli()
     {
-        return $this->belongsTo(Barang::class, 'id_barang_asli');
+        return $this->belongsTo(Barang::class, 'id_barang_asli')->withTrashed();
     }
 
     public function barangPengganti()
     {
-        return $this->belongsTo(Barang::class, 'id_barang_pengganti');
+        return $this->belongsTo(Barang::class, 'id_barang_pengganti')->withTrashed();
     }
 
     public function admin()

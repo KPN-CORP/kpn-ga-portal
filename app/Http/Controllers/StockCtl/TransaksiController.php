@@ -47,8 +47,7 @@ class TransaksiController extends Controller
     public function createMasuk()
     {
         $access = session('stock_ctl_access');
-        // Urutkan barang berdasarkan nama
-        $barang = Barang::orderBy('nama_barang', 'asc')->get();
+        $barang = Barang::untukDropdown($access);
         $areas = $access['is_super'] 
             ? AreaKerja::with('bisnisUnit')->get() 
             : AreaKerja::where('id_bisnis_unit', $access['id_bisnis_unit'])->get();
@@ -60,7 +59,7 @@ class TransaksiController extends Controller
     {
         $request->validate([
             'id_area_tujuan' => 'required|exists:stock_ctl_area_kerja,id_area_kerja',
-            'id_barang'      => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang'      => ['required', Barang::aturanAda()],
             'jumlah'         => 'required|numeric|min:1',
             'no_ref'         => 'required|string|max:100',
             'keterangan'     => 'nullable|string',
@@ -74,6 +73,10 @@ class TransaksiController extends Controller
             if (!$area || $area->id_bisnis_unit != $access['id_bisnis_unit']) {
                 abort(403);
             }
+        }
+
+        if (!Barang::sesuaiArea($request->id_barang, $request->id_area_tujuan)) {
+            return back()->withErrors(['id_barang' => 'Barang ini bukan milik Bisnis Unit area yang dipilih.'])->withInput();
         }
 
         DB::transaction(function () use ($request) {
@@ -99,8 +102,7 @@ class TransaksiController extends Controller
     public function createKeluar()
     {
         $access = session('stock_ctl_access');
-        // Urutkan barang berdasarkan nama
-        $barang = Barang::orderBy('nama_barang', 'asc')->get();
+        $barang = Barang::untukDropdown($access);
         $areas = $access['is_super'] 
             ? AreaKerja::with('bisnisUnit')->get() 
             : AreaKerja::where('id_bisnis_unit', $access['id_bisnis_unit'])->get();
@@ -112,7 +114,7 @@ class TransaksiController extends Controller
     {
         $request->validate([
             'id_area_asal' => 'required|exists:stock_ctl_area_kerja,id_area_kerja',
-            'id_barang'    => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang'    => ['required', Barang::aturanAda()],
             'jumlah'       => 'required|numeric|min:1',
             'no_ref'       => 'nullable|string',
             'keterangan'   => 'nullable|string',
@@ -124,6 +126,10 @@ class TransaksiController extends Controller
             if (!$area || $area->id_bisnis_unit != $access['id_bisnis_unit']) {
                 abort(403);
             }
+        }
+
+        if (!Barang::sesuaiArea($request->id_barang, $request->id_area_asal)) {
+            return back()->withErrors(['id_barang' => 'Barang ini bukan milik Bisnis Unit area yang dipilih.'])->withInput();
         }
 
         DB::transaction(function () use ($request) {
@@ -154,7 +160,7 @@ class TransaksiController extends Controller
     public function createTransfer()
     {
         $access = session('stock_ctl_access');
-        $barang = Barang::all();
+        $barang = Barang::untukDropdown($access);
         $areas = $access['is_super'] 
             ? AreaKerja::with('bisnisUnit')->get() 
             : AreaKerja::where('id_bisnis_unit', $access['id_bisnis_unit'])->get();
@@ -166,7 +172,7 @@ class TransaksiController extends Controller
         $request->validate([
             'id_area_asal'   => 'required|exists:stock_ctl_area_kerja,id_area_kerja',
             'id_area_tujuan' => 'required|exists:stock_ctl_area_kerja,id_area_kerja|different:id_area_asal',
-            'id_barang'      => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang'      => ['required', Barang::aturanAda()],
             'jumlah'         => 'required|numeric|min:1',
             'keterangan'     => 'nullable|string',
         ]);
@@ -181,6 +187,14 @@ class TransaksiController extends Controller
             if (!$areaTujuan || $areaTujuan->id_bisnis_unit != $access['id_bisnis_unit']) {
                 abort(403, 'Area tujuan harus berada dalam unit yang sama.');
             }
+        }
+
+        // Barang per Bisnis Unit: transfer antar area hanya untuk barang yang sama-sama milik BU kedua area
+        if (!Barang::sesuaiArea($request->id_barang, $request->id_area_asal)
+            || !Barang::sesuaiArea($request->id_barang, $request->id_area_tujuan)) {
+            return redirect()->back()
+                ->with('error', 'Barang harus milik Bisnis Unit yang sama dengan area asal dan area tujuan.')
+                ->withInput();
         }
 
         $stokAsal = Stok::where('id_barang', $request->id_barang)
@@ -257,8 +271,26 @@ class TransaksiController extends Controller
             return back()->withErrors('Transaksi ini sudah ' . $transaksi->status . ', tidak bisa dibatalkan lagi.');
         }
 
+        if (!$transaksi->barang || $transaksi->barang->trashed()) {
+            return back()->withErrors('Barang pada transaksi ini sudah dihapus, transaksi tidak dapat dibatalkan.');
+        }
+
+        // Transfer Antar Unit: stok area tujuan tercatat pada barang padanan (kode sama) milik BU tujuan
+        $idBarangTujuan = $transaksi->id_barang;
+        if ($transaksi->id_area_tujuan) {
+            $buTujuan = $transaksi->areaTujuan->id_bisnis_unit ?? null;
+            $buBarang = $transaksi->barang->id_bisnis_unit;
+            if ($buTujuan && $buBarang !== null && (int) $buBarang !== (int) $buTujuan) {
+                $padanan = $transaksi->barang->salinanDiBu($buTujuan);
+                if (!$padanan) {
+                    return back()->withErrors('Barang padanan di unit tujuan tidak ditemukan, transaksi tidak dapat dibatalkan.');
+                }
+                $idBarangTujuan = $padanan->id_barang;
+            }
+        }
+
         try {
-            DB::transaction(function () use ($transaksi, $request) {
+            DB::transaction(function () use ($transaksi, $request, $idBarangTujuan) {
                 // Balikkan efek stok sesuai jenis transaksi asal
                 if ($transaksi->jenis === 'masuk') {
                     $stok = Stok::where('id_barang', $transaksi->id_barang)
@@ -282,7 +314,7 @@ class TransaksiController extends Controller
                         );
                     }
                     if ($transaksi->id_area_tujuan) {
-                        $stokTujuan = Stok::where('id_barang', $transaksi->id_barang)
+                        $stokTujuan = Stok::where('id_barang', $idBarangTujuan)
                             ->where('id_area_kerja', $transaksi->id_area_tujuan)
                             ->first();
                         if (!$stokTujuan || $stokTujuan->jumlah < $transaksi->jumlah) {
@@ -324,7 +356,7 @@ class TransaksiController extends Controller
     public function cekStok(Request $request)
     {
         $request->validate([
-            'id_barang' => 'required|exists:stock_ctl_barang,id_barang',
+            'id_barang' => ['required', Barang::aturanAda()],
             'id_area'   => 'required|exists:stock_ctl_area_kerja,id_area_kerja',
         ]);
 

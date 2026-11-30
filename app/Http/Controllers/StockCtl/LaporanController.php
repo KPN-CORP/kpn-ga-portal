@@ -86,8 +86,11 @@ class LaporanController extends Controller
                 'bu_nama' => $a->bisnisUnit->nama_bisnis_unit ?? '-',
             ])->values();
 
-        $barang = Barang::orderBy('nama_barang')->get()
-            ->map(fn ($b) => ['id' => $b->id_barang, 'label' => $b->kode_barang . ' - ' . $b->nama_barang])
+        // barang yang sudah dihapus tetap bisa dipilih agar riwayatnya masih bisa dilaporkan
+        $barang = Barang::withTrashed()->with('bisnisUnit')->untukAkses($access)->orderBy('nama_barang')->get()
+            ->map(fn ($b) => ['id' => $b->id_barang, 'label' => $b->kode_barang . ' - ' . $b->nama_barang
+                . ($b->trashed() ? ' (dihapus)' : '')
+                . ($isSuper ? ' [' . ($b->bisnisUnit->nama_bisnis_unit ?? 'tanpa BU') . ']' : '')])
             ->values();
 
         $historyQuery = LaporanHistory::with('user', 'area.bisnisUnit', 'barang')->orderBy('dicetak_pada', 'desc');
@@ -257,7 +260,7 @@ class LaporanController extends Controller
         }
 
         $bu     = $idBu ? BisnisUnit::find($idBu) : null;
-        $barang = $request->filled('id_barang') ? Barang::find($request->id_barang) : null;
+        $barang = $request->filled('id_barang') ? Barang::withTrashed()->find($request->id_barang) : null;
 
         // Daftar area yang dicakup laporan (null = semua area).
         $scopeAreaIds = null;
@@ -360,7 +363,7 @@ class LaporanController extends Controller
 
     private function reportStok(array $f): array
     {
-        $query = Stok::with('barang', 'areaKerja.bisnisUnit');
+        $query = Stok::with('barang', 'areaKerja.bisnisUnit')->whereHas('barang'); // barang yang dihapus tidak masuk laporan stok
 
         if ($f['scope_area_ids'] !== null) {
             $query->whereIn('id_area_kerja', $f['scope_area_ids']);
@@ -460,7 +463,7 @@ class LaporanController extends Controller
             });
         }
         if ($f['id_barang']) {
-            $query->where('id_barang', $f['id_barang']);
+            $query->whereIn('id_barang', $this->idBarangSekode($f['id_barang']));
         }
         if ($f['jenis_mutasi']) {
             $query->where('jenis', $f['jenis_mutasi']);
@@ -708,6 +711,17 @@ class LaporanController extends Controller
 
     // ---------- KARTU STOK ----------
 
+    /** Semua id barang dengan kode yang sama (barang yang sama di tiap BU, termasuk yang sudah dihapus). */
+    private function idBarangSekode($idBarang): array
+    {
+        $b = Barang::withTrashed()->find($idBarang);
+        if (!$b) {
+            return [(int) $idBarang];
+        }
+        return Barang::withTrashed()->where('kode_barang', $b->kode_barang)
+            ->pluck('id_barang')->map(fn ($v) => (int) $v)->all();
+    }
+
     private function reportKartuStok(array $f): array
     {
         $areaId   = $f['id_area'];
@@ -715,7 +729,8 @@ class LaporanController extends Controller
         $barang   = $f['barang'];
         $area     = $f['area'];
 
-        $base = Transaksi::where('id_barang', $barangId);
+        // Transfer Antar Unit tercatat pada barang unit pengirim; kode sama = barang yang sama di BU lain
+        $base = Transaksi::whereIn('id_barang', $this->idBarangSekode($barangId));
 
         // Saldo awal = akumulasi semua transaksi sebelum periode awal
         // (stok awal pun tercatat sebagai transaksi 'masuk').

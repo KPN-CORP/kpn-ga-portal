@@ -51,7 +51,7 @@ class PermintaanController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->whereHas('barang', function($q) use ($search) {
-                $q->where('nama_barang', 'like', "%{$search}%")
+                $q->withTrashed()->where('nama_barang', 'like', "%{$search}%")
                   ->orWhere('kode_barang', 'like', "%{$search}%");
             });
         }
@@ -81,17 +81,7 @@ class PermintaanController extends Controller
         $profil = UserProfil::where('id_user', $user->id)->first();
         $userAreaId = $profil->id_area_kerja ?? null;
 
-        if ($access['is_super']) {
-            $barang = Barang::all();
-        } else {
-            if ($userAreaId) {
-                $barang = Barang::whereHas('stok', function ($q) use ($userAreaId) {
-                    $q->where('id_area_kerja', $userAreaId);
-                })->get();
-            } else {
-                $barang = collect();
-            }
-        }
+        $barang = $this->barangUntukArea($userAreaId);
         // =============================================================
 
         return view('stock-ctl.permintaan.index', compact('permintaan', 'barang'));
@@ -102,7 +92,8 @@ class PermintaanController extends Controller
      */
     public function create()
     {
-        $barang = Barang::all();
+        $profil = UserProfil::where('id_user', Auth::id())->first();
+        $barang = $this->barangUntukArea($profil->id_area_kerja ?? null);
         return view('stock-ctl.permintaan.create', compact('barang'));
     }
 
@@ -113,7 +104,7 @@ class PermintaanController extends Controller
     {
         $request->validate([
             'items' => 'required|array|min:1|max:5',
-            'items.*.id_barang' => 'required|exists:stock_ctl_barang,id_barang',
+            'items.*.id_barang' => ['required', Barang::aturanAda()],
             'items.*.jumlah' => 'required|numeric|min:0.01',
             'items.*.keterangan' => 'required|string',
         ]);
@@ -122,16 +113,14 @@ class PermintaanController extends Controller
         $access = session('stock_ctl_access');
 
         // ========== VALIDASI HAK AKSES BARANG BERDASARKAN AREA KERJA ==========
-        if (!$access['is_super']) {
+        {   // berlaku untuk semua role (termasuk superadmin)
             $profil = UserProfil::where('id_user', $user->id)->first();
             $userAreaId = $profil->id_area_kerja ?? null;
             if (!$userAreaId) {
                 return back()->withErrors(['msg' => 'Area kerja belum ditentukan. Hubungi admin.']);
             }
 
-            $allowedBarangIds = Barang::whereHas('stok', function ($q) use ($userAreaId) {
-                $q->where('id_area_kerja', $userAreaId);
-            })->pluck('id_barang')->toArray();
+            $allowedBarangIds = $this->barangUntukArea($userAreaId)->pluck('id_barang')->toArray();
 
             foreach ($request->items as $item) {
                 if (!in_array($item['id_barang'], $allowedBarangIds)) {
@@ -271,6 +260,20 @@ class PermintaanController extends Controller
             ->orderBy('tanggal_permintaan', 'desc')
             ->paginate(15);
         return view('stock-ctl.permintaan.history', compact('permintaan'));
+    }
+
+    /**
+     * Barang yang boleh diajukan user: barang aktif (belum dihapus) yang stoknya masih ada (> 0) di area kerja user.
+     * Barang sudah dipisah per Bisnis Unit, jadi barang area ini otomatis milik BU-nya.
+     */
+    private function barangUntukArea($idArea)
+    {
+        if (!$idArea) {
+            return collect();
+        }
+        return Barang::whereHas('stok', function ($q) use ($idArea) {
+            $q->where('id_area_kerja', $idArea)->where('jumlah', '>', 0);
+        })->orderBy('nama_barang')->get();
     }
 
     /**

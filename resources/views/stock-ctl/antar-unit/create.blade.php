@@ -7,13 +7,9 @@
         <div class="mb-4">
             <label>Barang</label>
             <select name="id_barang" id="id_barang" class="w-full border rounded-lg p-2" required>
-                <option value="">Pilih Barang</option>
-                @foreach($barang->sortBy('nama_barang') as $b)
-                <option value="{{ $b->id_barang }}" data-satuan="{{ $b->satuan }}">
-                    {{ $b->kode_barang }} - {{ $b->nama_barang }}
-                </option>
-                @endforeach
+                <option value="">Pilih Unit Tujuan dulu</option>
             </select>
+            <p class="text-xs text-gray-500 mt-1">Daftar barang mengikuti katalog Unit Tujuan (unit yang mengirim).</p>
         </div>
         <div class="mb-4">
             <label>Jumlah</label>
@@ -54,26 +50,51 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Barang: searchable + tetap update satuan saat berubah
-    const barangSelectEl = document.getElementById('id_barang');
-    const barangTS = new TomSelect(barangSelectEl, {
+    // Katalog barang per Bisnis Unit
+    const semuaBarang = @json($barang->map(fn ($b) => [
+        'id' => (string) $b->id_barang,
+        'text' => $b->kode_barang . ' - ' . $b->nama_barang,
+        'satuan' => $b->satuan,
+        'bu' => (string) $b->id_bisnis_unit,
+    ])->values());
+    const oldBarang = @json((string) old('id_barang'));
+    const satuanEl = document.getElementById('satuan_tampilan');
+
+    // Barang: searchable, isinya mengikuti Unit Tujuan
+    const barangTS = new TomSelect('#id_barang', {
         create: false,
         sortField: { field: "text", direction: "asc" },
-        placeholder: 'Ketik untuk mencari barang...'
+        placeholder: 'Pilih Unit Tujuan dulu...'
+    });
+    barangTS.on('change', function (value) {
+        const b = semuaBarang.find(x => x.id === String(value));
+        satuanEl.textContent = b ? (b.satuan || '-') : '-';
     });
 
-    barangTS.on('change', function (value) {
-        const option = barangSelectEl.querySelector(`option[value="${value}"]`);
-        const satuan = option ? (option.getAttribute('data-satuan') || '-') : '-';
-        document.getElementById('satuan_tampilan').textContent = satuan;
-    });
+    function isiBarang(bu, pilih) {
+        barangTS.clear(true);
+        barangTS.clearOptions();
+        satuanEl.textContent = '-';
+        if (!bu) {
+            barangTS.settings.placeholder = 'Pilih Unit Tujuan dulu...';
+            return;
+        }
+        semuaBarang.filter(b => b.bu === String(bu)).forEach(b => {
+            barangTS.addOption({ value: b.id, text: b.text });
+        });
+        barangTS.settings.placeholder = 'Ketik untuk mencari barang...';
+        barangTS.refreshOptions(false);
+        if (pilih) { barangTS.setValue(pilih); }
+    }
 
     // Unit Tujuan: searchable juga
-    new TomSelect('#id_bisnis_unit_tujuan', {
+    const tujuanTS = new TomSelect('#id_bisnis_unit_tujuan', {
         create: false,
         sortField: { field: "text", direction: "asc" },
-        placeholder: 'Ketik untuk mencari unit...'
+        placeholder: 'Ketik untuk mencari unit...',
+        onChange: function (value) { isiBarang(value, null); }
     });
+    if (tujuanTS.getValue()) { isiBarang(tujuanTS.getValue(), oldBarang); }
 });
 </script>
 @endsection
