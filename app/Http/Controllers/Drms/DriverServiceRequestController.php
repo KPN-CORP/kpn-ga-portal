@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Drms\Repair;
 use App\Models\Drms\ServiceSchedule;
 use App\Models\Drms\Vehicle;
+use App\Models\User;
 use App\Services\DrmsServiceNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -79,11 +81,25 @@ class DriverServiceRequestController extends Controller
             ]);
             unset($data['type']);
 
-            $item = ServiceSchedule::create($data + [
-                'cost'       => 0,
-                'status'     => 'open',
-                'created_by' => Auth::id(),
-            ]);
+            // Mutex per user + tolak pengajuan identik yang masih open (cegah klik ganda / kirim ulang)
+            $item = DB::transaction(function () use ($data) {
+                User::whereKey(Auth::id())->lockForUpdate()->first();
+
+                $dupe = ServiceSchedule::where('created_by', Auth::id())
+                    ->where('vehicle_id', $data['vehicle_id'])
+                    ->whereDate('service_date', $data['service_date'])
+                    ->where('status', 'open')
+                    ->exists();
+                if ($dupe) {
+                    return null;
+                }
+
+                return ServiceSchedule::create($data + [
+                    'cost'       => 0,
+                    'status'     => 'open',
+                    'created_by' => Auth::id(),
+                ]);
+            });
         } else {
             $data = $request->validate([
                 'vehicle_id' => $vehicleRule,
@@ -91,12 +107,31 @@ class DriverServiceRequestController extends Controller
                 'notes'      => 'nullable|string|max:2000',
             ]);
 
-            $item = Repair::create($data + [
-                'report_date' => now()->toDateString(),
-                'status'      => 'open',
-                'reported_by' => Auth::id(),
-                'created_by'  => Auth::id(),
-            ]);
+            $item = DB::transaction(function () use ($data) {
+                User::whereKey(Auth::id())->lockForUpdate()->first();
+
+                $dupe = Repair::where('reported_by', Auth::id())
+                    ->where('vehicle_id', $data['vehicle_id'])
+                    ->where('complaint', $data['complaint'])
+                    ->where('status', 'open')
+                    ->exists();
+                if ($dupe) {
+                    return null;
+                }
+
+                return Repair::create($data + [
+                    'report_date' => now()->toDateString(),
+                    'status'      => 'open',
+                    'reported_by' => Auth::id(),
+                    'created_by'  => Auth::id(),
+                ]);
+            });
+        }
+
+        if (!$item) {
+            return back()
+                ->withErrors(['error' => 'Pengajuan yang sama sudah ada dan masih menunggu. Cek daftar pengajuan Anda.'])
+                ->withInput();
         }
 
         // Admin GA tetap dapat notif pengajuan (+ penerima tambahan dari tabel pengaturan)

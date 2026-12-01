@@ -1,7 +1,7 @@
 @extends('layouts.app_car_drive_sidebar')
 
 @section('content')
-<div class="container mx-auto max-w-2xl px-4 py-6" x-data="{ type: '{{ old('type', request('type') === 'repair' ? 'repair' : 'service') }}' }">
+<div class="container mx-auto max-w-2xl px-4 py-6" x-data="{ type: '{{ old('type', request('type') === 'repair' ? 'repair' : 'service') }}', sending: false }">
     <div class="flex justify-between items-center mb-4">
         <h1 class="text-2xl font-bold">Ajukan Servis / Perbaikan</h1>
         <a href="{{ route('drms.driver.service.index') }}" class="text-blue-600 hover:underline text-sm">← Kembali</a>
@@ -13,7 +13,8 @@
         </div>
     @endif
 
-    <form action="{{ route('drms.driver.service.store') }}" method="POST" class="bg-white p-6 rounded shadow">
+    <form action="{{ route('drms.driver.service.store') }}" method="POST" class="bg-white p-6 rounded shadow"
+          @submit="if (sending) { $event.preventDefault(); return; } sending = true">
         @csrf
 
         <div class="mb-4">
@@ -93,7 +94,7 @@
 
         <div class="flex justify-end space-x-2">
             <a href="{{ route('drms.driver.service.index') }}" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Batal</a>
-            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Ajukan</button>
+            <button type="submit" :disabled="sending" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Ajukan</button>
         </div>
     </form>
 </div>
