@@ -1,10 +1,7 @@
-@extends('layouts.app-sidebar')
+@extends('layouts.founddesk_sidebar')
 
 @section('title', 'Serahkan Barang')
 
-@section('sidebar_navigation')
-@include('founddesk.founddesk_sidebar')
-@endsection
 
 @push('styles')
 @include('founddesk.founddesk_styles')

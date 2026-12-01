@@ -1,10 +1,7 @@
-@extends('layouts.app-sidebar')
+@extends('layouts.founddesk_sidebar')
 
 @section('title', 'Rekap Barang Temuan')
 
-@section('sidebar_navigation')
-@include('founddesk.founddesk_sidebar')
-@endsection
 
 @push('styles')
 @include('founddesk.founddesk_styles')
@@ -41,11 +38,10 @@
         </select>
     </form>
 
-    <div class="fd-strip n4">
+    <div class="fd-strip">
         <div><span>Ditemukan</span><b>{{ $rekap['total'] }}</b></div>
         <div><span>Diserahkan</span><b>{{ $rekap['handed'] }}</b></div>
         <div><span>Masih tersimpan</span><b>{{ $rekap['stored'] }}</b></div>
-        <div><span>Lewat {{ \App\Http\Controllers\Founddesk\FounddeskController::STORAGE_LIMIT_DAYS }} hari</span><b style="color:var(--amb)">{{ $rekap['overdue'] }}</b></div>
     </div>
 
     <div class="fd-g2">

@@ -18,12 +18,6 @@ class FounddeskController extends Controller
     /** Status barang (lama, tidak digabung). */
     public const STATUSES = ['tersedia', 'diklaim', 'dikirim', 'diserahkan', 'kadaluarsa'];
 
-    /** Status yang masih menunggu penyerahan (dipakai untuk masa simpan). */
-    public const ACTIVE_STATUSES = ['tersedia', 'diklaim', 'dikirim'];
-
-    /** Batas masa simpan sebelum diberi penanda "Lewat 30 hari". */
-    public const STORAGE_LIMIT_DAYS = 30;
-
     /**
      * Daftar barang + panel detail.
      */
@@ -45,9 +39,6 @@ class FounddeskController extends Controller
             ->pluck('total', 'status')
             ->all();
         $stats['all'] = array_sum($stats);
-        $stats['overdue'] = FounddeskItem::whereIn('status', self::ACTIVE_STATUSES)
-            ->whereDate('found_date', '<', now()->subDays(self::STORAGE_LIMIT_DAYS)->toDateString())
-            ->count();
 
         // Data panel detail (dipakai JS di halaman daftar)
         $panel = $items->getCollection()->mapWithKeys(fn ($item) => [$item->id => $this->panelData($item)]);
@@ -305,11 +296,6 @@ class FounddeskController extends Controller
 
         $handed = $items->where('status', 'diserahkan')->count();
 
-        $overdue = $scope(FounddeskItem::query())
-            ->whereIn('status', self::ACTIVE_STATUSES)
-            ->whereDate('found_date', '<', now()->subDays(self::STORAGE_LIMIT_DAYS)->toDateString())
-            ->count();
-
         $dispositions = FounddeskDisposition::with(['item', 'creator'])
             ->where('status', 'diserahkan')
             ->whereBetween('disposition_date', [$start->toDateString(), $end->toDateString()])
@@ -323,7 +309,6 @@ class FounddeskController extends Controller
             'total'        => $items->count(),
             'handed'       => $handed,
             'stored'       => $items->count() - $handed,
-            'overdue'      => $overdue,
             'by_location'  => $group('location'),
             'by_category'  => $group('category'),
             'dispositions' => $dispositions,
@@ -337,9 +322,6 @@ class FounddeskController extends Controller
 
         $disps = $item->dispositions->sortBy('created_at')->values();
         $active = $disps->where('status', 'diserahkan')->last();
-
-        $days = $item->found_date ? (int) $item->found_date->diffInDays(now()->startOfDay()) : 0;
-        $isActive = in_array($item->status, self::ACTIVE_STATUSES, true);
 
         $log = [
             ['t' => 'Ditemukan', 's' => trim(($item->found_by ?: '-') . ', ' . $fmt($item->found_date)), 'bad' => false],
@@ -377,10 +359,6 @@ class FounddeskController extends Controller
             'description'     => $item->description ?: '-',
             'stock'           => $item->current_stock . ' ' . ($item->unit ?: 'pcs'),
             'photo'           => $item->photo ? route('founddesk.photo', $item->id) : null,
-            'days'            => $days,
-            'limit'           => self::STORAGE_LIMIT_DAYS,
-            'gauge'           => $isActive,
-            'overdue'         => $isActive && $days > self::STORAGE_LIMIT_DAYS,
             'can_handover'    => $item->status === 'tersedia' && $item->current_stock > 0,
             'handover_url'    => route('founddesk.disposition.create', ['item_id' => $item->id]),
             'can_cancel'      => (bool) $active,

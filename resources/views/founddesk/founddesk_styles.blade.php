@@ -22,8 +22,6 @@
 .fd-nm{display:flex;gap:11px;align-items:center}.fd-th{width:44px;height:44px;border-radius:10px;background:var(--ph);color:var(--mut);display:grid;place-items:center;flex:none;overflow:hidden}.fd-th img{width:100%;height:100%;object-fit:cover}
 .fd-nm b{display:block;font-size:14.5px}.fd-mt{font-size:12.5px;color:var(--mut);margin:0}
 .fd-it{display:flex;gap:12px;align-items:center;width:100%;border:0;border-top:1px solid var(--ln);background:none;text-align:left;padding:12px 14px;cursor:pointer}.fd-it:first-child{border-top:0}
-.fd-gz{height:5px;border-radius:9px;background:var(--ph);overflow:hidden;margin-top:7px}.fd-gz i{display:block;height:100%;border-radius:9px;background:var(--pri)}.fd-gz.w i{background:#D98A1E}.fd-gz.x i{background:var(--red)}
-.fd-gt{font-size:11.5px;color:var(--mut);margin-top:4px}.fd-gt.w{color:var(--amb)}.fd-gt.x{color:var(--red);font-weight:600}
 .fd-chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--pt);color:var(--pri);white-space:nowrap}
 .fd-chip.diklaim,.fd-chip.w{background:var(--at);color:var(--amb)}.fd-chip.dikirim{background:var(--bt);color:var(--blu)}.fd-chip.diserahkan{background:var(--it);color:var(--ind)}.fd-chip.kadaluarsa{background:var(--rt);color:var(--red)}
 .fd-empty{padding:28px;text-align:center;color:var(--mut);font-size:13.5px}

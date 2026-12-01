@@ -1,10 +1,7 @@
-@extends('layouts.app-sidebar')
+@extends('layouts.founddesk_sidebar')
 
 @section('title', 'Barang Temuan')
 
-@section('sidebar_navigation')
-@include('founddesk.founddesk_sidebar')
-@endsection
 
 @push('styles')
 @include('founddesk.founddesk_styles')
@@ -12,17 +9,9 @@
 
 @section('content')
 @php
-    $limit = \App\Http\Controllers\Founddesk\FounddeskController::STORAGE_LIMIT_DAYS;
     $tabs = ['' => 'Semua'] + collect($statuses)->mapWithKeys(fn ($s) => [$s => ucfirst($s)])->all();
     $tabUrl = fn ($s) => route('founddesk.index', array_merge(request()->except(['status', 'page']), $s === '' ? [] : ['status' => $s]));
     $hasFilter = request()->hasAny(['category_id', 'location_id', 'condition_id', 'found_date_from', 'found_date_to']);
-    $gauge = function ($p) use ($limit) {
-        if (!$p['gauge']) return '';
-        $cls = $p['days'] > $limit ? 'x' : ($p['days'] >= 21 ? 'w' : '');
-        $w = min($p['days'] / $limit, 1) * 100;
-        $txt = $p['days'] > $limit ? 'Lewat batas, ' . ($p['days'] - $limit) . ' hari' : $p['days'] . ' dari ' . $limit . ' hari';
-        return '<div class="fd-gz ' . $cls . '"><i style="width:' . $w . '%"></i></div><div class="fd-gt ' . $cls . '">' . e($txt) . '</div>';
-    };
 @endphp
 
 <div class="fd">
@@ -33,9 +22,9 @@
     </div>
 
     <div class="fd-strip">
+        <div><span>Total barang</span><b>{{ $stats['all'] ?? 0 }}</b></div>
         <div><span>Tersedia</span><b>{{ $stats['tersedia'] ?? 0 }}</b></div>
         <div><span>Diserahkan</span><b>{{ $stats['diserahkan'] ?? 0 }}</b></div>
-        <div><span>Lewat {{ $limit }} hari</span><b style="color:var(--amb)">{{ $stats['overdue'] ?? 0 }}</b></div>
     </div>
 
     <form method="GET" action="{{ route('founddesk.index') }}" style="display:flex;flex-direction:column;gap:12px">
@@ -69,7 +58,7 @@
             {{-- DESKTOP / TABLET --}}
             <div class="fd-dsk">
                 <table class="fd-tbl">
-                    <thead><tr><th>Barang</th><th>Lokasi</th><th>Masa simpan</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Barang</th><th>Lokasi</th><th>Status</th></tr></thead>
                     <tbody>
                     @foreach($items as $item)
                         @php $p = $panel[$item->id]; @endphp
@@ -77,8 +66,7 @@
                             <td><div class="fd-nm"><div class="fd-th">@if($p['photo'])<img src="{{ $p['photo'] }}" alt="" loading="lazy">@else<i class="fas fa-camera"></i>@endif</div>
                                 <div><b>{{ $item->name }}</b><p class="fd-mt">{{ $item->item_code }}</p></div></div></td>
                             <td>{{ $p['location'] }}</td>
-                            <td style="min-width:130px">@if($p['gauge']){!! $gauge($p) !!}@else<span class="fd-mt">Selesai</span>@endif</td>
-                            <td><span class="fd-chip {{ $item->status }}">{{ ucfirst($item->status) }}</span>@if($p['overdue'])<br><span class="fd-chip w" style="margin-top:4px">Lewat {{ $limit }} hari</span>@endif</td>
+                            <td><span class="fd-chip {{ $item->status }}">{{ ucfirst($item->status) }}</span></td>
                         </tr>
                     @endforeach
                     </tbody>
@@ -92,7 +80,7 @@
                         <div class="fd-th" style="width:54px;height:54px">@if($p['photo'])<img src="{{ $p['photo'] }}" alt="" loading="lazy">@else<i class="fas fa-camera"></i>@endif</div>
                         <div style="flex:1;min-width:0"><b style="font-size:14.5px">{{ $item->name }}</b>
                             <p class="fd-mt">{{ $item->item_code }}, {{ $p['location'] }}</p>
-                            @if($p['gauge']){!! $gauge($p) !!}@else<div class="fd-gt">{{ ucfirst($item->status) }}</div>@endif
+                            <span class="fd-chip {{ $item->status }}" style="margin-top:6px">{{ ucfirst($item->status) }}</span>
                         </div>
                         <i class="fas fa-chevron-right" style="color:var(--mut)"></i>
                     </button>
@@ -146,12 +134,6 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const isMobile = () => window.matchMedia('(max-width:1023px)').matches;
 
-    function gauge(p) {
-        if (!p.gauge) return '';
-        const cls = p.days > p.limit ? 'x' : (p.days >= 21 ? 'w' : '');
-        const txt = p.days > p.limit ? `Lewat batas, ${p.days - p.limit} hari` : `${p.days} dari ${p.limit} hari`;
-        return `<div class="fd-gz ${cls}"><i style="width:${Math.min(p.days / p.limit, 1) * 100}%"></i></div><div class="fd-gt ${cls}">${esc(txt)}</div>`;
-    }
     const pic = (url, label) => url ? `<a href="#" data-img="${esc(url)}" data-title="${esc(label)}"><img src="${esc(url)}" alt="${esc(label)}"></a>` : `<a style="cursor:default">${esc(label)}</a>`;
 
     function render(id) {
@@ -161,7 +143,7 @@
           <button class="fd-x" type="button" aria-label="Tutup" id="fdClose"><i class="fas fa-times"></i></button>
           <div class="fd-ph">${p.photo ? `<img src="${esc(p.photo)}" alt="Foto barang" data-img="${esc(p.photo)}" data-title="${esc(p.name)}">` : '<i class="fas fa-camera fa-2x"></i>'}</div>
           <div><div class="fd-tt"><h2>${esc(p.name)}</h2><span class="fd-chip ${esc(p.status)}">${esc(p.status_label)}</span></div>
-            <p class="fd-mt">${esc(p.code)}</p>${gauge(p)}${p.overdue ? '<span class="fd-chip w" style="margin-top:8px">Lewat ' + p.limit + ' hari</span>' : ''}</div>
+            <p class="fd-mt">${esc(p.code)}</p></div>
           <dl class="fd-dl"><dt>Kategori</dt><dd>${esc(p.category)}</dd><dt>Lokasi ditemukan</dt><dd>${esc(p.location)}${p.location_detail ? '<br><span class="fd-mt">' + esc(p.location_detail) + '</span>' : ''}</dd>
             <dt>Tanggal ditemukan</dt><dd>${esc(p.found_date)}</dd><dt>Ditemukan oleh</dt><dd>${esc(p.found_by)}</dd><dt>Kondisi</dt><dd>${esc(p.condition)}</dd>
             <dt>Jumlah tersedia</dt><dd>${esc(p.stock)}</dd><dt>Deskripsi</dt><dd>${esc(p.description)}</dd></dl>
