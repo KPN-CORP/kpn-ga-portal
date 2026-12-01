@@ -106,7 +106,8 @@ class StockDashboardDrillController extends Controller
              COALESCE(sb.jumlah_pengganti, p.jumlah) as qty,
              p.id_user_pemohon as pemohon,
              u.name as pemohon_nama,
-             p.alasan_tolak as alasan"
+             p.alasan_tolak as alasan,
+             p.keterangan as ket"
         )->get();
 
         // Barang dipisah per Bisnis Unit (tiap BU punya id barang sendiri). Di dashboard, barang dengan KODE yang
@@ -143,6 +144,7 @@ class StockDashboardDrillController extends Controller
                 (int) $r->pemohon, // r[8] = id user pemohon (nama ada di payload 'pemohon')
                 // r[9] = alasan tolak (hanya untuk status Ditolak; selain itu kosong)
                 $r->status === 'ditolak' ? trim((string) ($r->alasan ?? '')) : '',
+                trim((string) ($r->ket ?? '')), // r[10] = keterangan permintaan
             ];
             $barangIds[$grup] = true;
             $pemohonNama[(int) $r->pemohon] = $r->pemohon_nama ?: ('User #' . (int) $r->pemohon);

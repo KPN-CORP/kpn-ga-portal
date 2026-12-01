@@ -33,8 +33,10 @@ class FounddeskController extends Controller
         $conditions = FounddeskCondition::all();
         $statuses = self::STATUSES;
 
-        // Ringkasan (dihitung dari seluruh data, bukan hanya halaman ini)
-        $stats = FounddeskItem::selectRaw('status, COUNT(*) as total')
+        // Ringkasan (KPI + angka tab): mengikuti pencarian & filter, tapi tidak
+        // mengikuti tab status supaya tiap status tetap punya angkanya sendiri.
+        $stats = $this->filteredQuery($request, false)
+            ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status')
             ->all();
@@ -235,8 +237,8 @@ class FounddeskController extends Controller
     // Helper
     // ---------------------------------------------------------------------
 
-    /** Query dengan filter daftar (dipakai index & export). */
-    private function filteredQuery(Request $request)
+    /** Query dengan filter daftar (dipakai index, export & ringkasan). */
+    private function filteredQuery(Request $request, bool $withStatus = true)
     {
         $query = FounddeskItem::query();
 
@@ -248,7 +250,11 @@ class FounddeskController extends Controller
                     ->orWhere('found_by', 'like', "%{$search}%");
             });
         }
-        foreach (['status', 'category_id', 'location_id', 'condition_id'] as $f) {
+        $filters = ['category_id', 'location_id', 'condition_id'];
+        if ($withStatus) {
+            array_unshift($filters, 'status');
+        }
+        foreach ($filters as $f) {
             if ($request->filled($f)) {
                 $query->where($f, $request->input($f));
             }

@@ -244,6 +244,8 @@
         </div>
     </section>
 
+    {{-- Disembunyikan: Kondisi stok saat ini & Risiko stok per Bisnis Unit. Hapus @if(false) dan @endif untuk menampilkan lagi. --}}
+    @if(false)
     <section class="space-y-3">
         <h2 class="{{ $sec }}">Kondisi stok saat ini</h2>
         <div class="space-y-4">
@@ -278,6 +280,7 @@
         </div>
         </div>
     </section>
+    @endif
 
     {{-- Panel data (kanan) --}}
     <template x-if="sp">
@@ -311,8 +314,8 @@
                         <template x-for="(row, i) in spHal" :key="i">
                             <tr class="border-t border-slate-100 align-top">
                                 <template x-for="(cell, j) in row.c" :key="j">
-                                    <td class="py-2 px-1" :class="[spCols[j].r ? 'text-right whitespace-nowrap' : '', j === 0 ? 'whitespace-nowrap text-slate-500' : (cell === 'Harga belum ada' ? 'text-slate-400 text-xs' : 'text-slate-700')]">
-                                        <span x-show="spCols[j].k === 'st'" class="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" :style="`background:${row.w}`"></span><span x-text="cell"></span>
+                                    <td class="py-2 px-1" :class="[spCols[j].r ? 'text-right whitespace-nowrap' : '', j === 0 ? 'whitespace-nowrap text-slate-500' : (cell === 'Harga belum ada' ? 'text-slate-400 text-xs' : 'text-slate-700')]" :style="spCols[j].k === 'ket' ? 'max-width:14rem' : ''">
+                                        <span x-text="cell"></span>
                                         <template x-if="j === 1 && row.sub"><div class="text-[11px] text-slate-400" x-text="row.sub"></div></template>
                                     </td>
                                 </template>
@@ -514,7 +517,7 @@ function dashboardPage(D) {
         get spCols() {
             const k = this.sp ? this.sp.kind : 'req';
             if (k === 'stok') return [{ h: 'Area' }, { h: 'Stok cukup', r: 1 }, { h: 'Menipis', r: 1 }, { h: 'Habis', r: 1 }, { h: 'Total', r: 1 }];
-            return [{ h: 'Tanggal' }, { h: 'Pemohon' }, { h: 'Barang' }, { h: 'Status', k: 'st' }, { h: 'Qty', r: 1 }, { h: 'Nilai', r: 1 }];
+            return [{ h: 'Tanggal' }, { h: 'Pemohon' }, { h: 'Barang' }, { h: 'Ket', k: 'ket' }, { h: 'Qty', r: 1 }, { h: 'Nilai', r: 1 }];
         },
         get spHal() { return this.sp ? this.spAll.slice(this.sp.pg * PG, (this.sp.pg + 1) * PG) : []; },
         get spJmlHal() { return Math.max(1, Math.ceil(this.spAll.length / PG)); },
@@ -524,7 +527,7 @@ function dashboardPage(D) {
             let rows = [];
             if (kind === 'req') {
                 rows = this.saring(skip).filter(pred).sort((a, b) => b[0].localeCompare(a[0])).map(r => ({
-                    c: [fmtTgl(r[0]), pemohonNama[r[8]] || '-', barangNama[r[4]] || ('#' + r[4]), STATUS_NAMA[r[5]], angka(qtyBaris(r)), r[6] === 0 ? 'Harga belum ada' : rupiah(r[6])],
+                    c: [fmtTgl(r[0]), pemohonNama[r[8]] || '-', barangNama[r[4]] || ('#' + r[4]), (String(r[9] || '').trim() || '-'), angka(qtyBaris(r)), r[6] === 0 ? 'Harga belum ada' : rupiah(r[6])],
                     sub: (D.units[r[3]] || '-') + ' › ' + (areaNama[r[2]] || '-') + ' › ' + (buNama[r[1]] || '-'), ex: '', w: WARNA[r[5]], m: [1, qtyBaris(r), r[6]],
                 }));
             } else {
