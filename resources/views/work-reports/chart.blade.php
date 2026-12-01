@@ -187,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         drawBorder: false
                     },
                     ticks: {
-                        stepSize: 1,
+                        stepSize: 2, // garis & angka sumbu Y hanya kelipatan 2 (0, 2, 4, ...)
                         color: '#6B7280',
                         font: { size: 11 }
                     }
