@@ -40,15 +40,12 @@ class FounddeskDispositionController extends Controller
             'recipient_id'      => 'required|string|min:4|max:100',
             'recipient_contact' => 'nullable|string|max:50',
             'notes'             => 'nullable|string',
-            'id_card_photo'     => 'required|image|max:5120',
             'handover_photo'    => 'required|image|max:5120',
         ], [
             'recipient_name.required' => 'Nama penerima wajib diisi',
             'recipient_id.required'   => 'No. identitas karyawan wajib diisi',
             'recipient_id.min'        => 'No. identitas minimal 4 karakter',
-            'id_card_photo.required'  => 'Foto kartu identitas wajib diunggah',
             'handover_photo.required' => 'Foto serah terima wajib diunggah',
-            'id_card_photo.max'       => 'Ukuran foto maksimal 5 MB',
             'handover_photo.max'      => 'Ukuran foto maksimal 5 MB',
         ]);
 
@@ -66,13 +63,10 @@ class FounddeskDispositionController extends Controller
                 return back()->withInput()->withErrors(['quantity' => 'Stok tidak mencukupi. Stok tersedia: ' . $item->current_stock]);
             }
 
-            $data = $request->except(['id_card_photo', 'handover_photo', '_token']);
+            $data = $request->except(['handover_photo', '_token']);
             $data['disposition_no'] = FounddeskDisposition::generateDispositionNo();
             $data['created_by'] = Auth::id();
             $data['status'] = 'diserahkan';
-
-            $f = $request->file('id_card_photo');
-            $data['id_card_photo'] = $f->storeAs('founddesk/dispositions/idcard', time() . '_id_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $f->getClientOriginalName()), 'private');
 
             $f = $request->file('handover_photo');
             $data['handover_photo'] = $f->storeAs('founddesk/dispositions/handover', time() . '_handover_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $f->getClientOriginalName()), 'private');
@@ -105,12 +99,15 @@ class FounddeskDispositionController extends Controller
     }
 
     /**
-     * Foto kartu identitas / serah terima.
+     * Foto serah terima.
      */
     public function showPhoto($id, $type)
     {
         $disposition = FounddeskDisposition::findOrFail($id);
-        $field = $type === 'idcard' ? 'id_card_photo' : 'handover_photo';
+        if ($type !== 'handover') {
+            abort(404);
+        }
+        $field = 'handover_photo';
 
         if (!$disposition->$field || !Storage::disk('private')->exists($disposition->$field)) {
             abort(404);

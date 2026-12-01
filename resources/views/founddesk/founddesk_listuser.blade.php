@@ -148,7 +148,7 @@
             <dt>Tanggal ditemukan</dt><dd>${esc(p.found_date)}</dd><dt>Ditemukan oleh</dt><dd>${esc(p.found_by)}</dd><dt>Kondisi</dt><dd>${esc(p.condition)}</dd>
             <dt>Jumlah tersedia</dt><dd>${esc(p.stock)}</dd><dt>Deskripsi</dt><dd>${esc(p.description)}</dd></dl>
           ${r ? `<h3>Penerima</h3><dl class="fd-dl"><dt>Nama</dt><dd>${esc(r.name)}</dd><dt>No. identitas</dt><dd>${esc(r.id)}</dd><dt>Kontak</dt><dd>${esc(r.contact)}</dd><dt>Tanggal</dt><dd>${esc(r.date)}</dd></dl>
-            <div class="fd-ps">${pic(r.idcard, 'Foto kartu identitas')}${pic(r.handover, 'Foto serah terima')}</div>` : ''}
+            <div class="fd-ps">${pic(r.handover, 'Foto serah terima')}</div>` : ''}
           <h3>Riwayat</h3>
           <ol class="fd-tl">${p.log.map(e => `<li class="${e.bad ? 'bad' : ''}">${esc(e.t)}<small>${esc(e.s)}</small></li>`).join('')}${p.pending ? '<li class="pend">Menunggu penyerahan</li>' : ''}</ol>
           ${p.can_handover ? `<a class="fd-btn block" href="${esc(p.handover_url)}">Serahkan barang</a>` : ''}

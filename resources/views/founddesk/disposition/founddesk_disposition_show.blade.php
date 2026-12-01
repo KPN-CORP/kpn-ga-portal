@@ -60,10 +60,9 @@
     <div class="fd-sec">
         <h3 style="margin:0">Foto</h3>
         <div class="fd-pics">
-            @if($disposition->id_card_photo)<figure><img src="{{ route('founddesk.disposition.photo', [$disposition->id, 'idcard']) }}" alt="Foto kartu identitas" data-img onclick="showImage(this.src, 'Foto kartu identitas')"><figcaption>Kartu identitas</figcaption></figure>@endif
             @if($disposition->handover_photo)<figure><img src="{{ route('founddesk.disposition.photo', [$disposition->id, 'handover']) }}" alt="Foto serah terima" onclick="showImage(this.src, 'Foto serah terima')"><figcaption>Serah terima</figcaption></figure>@endif
             @if($item && $item->photo)<figure><img src="{{ route('founddesk.photo', $item->id) }}" alt="Foto barang" onclick="showImage(this.src, 'Foto barang')"><figcaption>Barang</figcaption></figure>@endif
-            @if(!$disposition->id_card_photo && !$disposition->handover_photo && !($item && $item->photo))<p class="fd-mt">Tidak ada foto.</p>@endif
+            @if(!$disposition->handover_photo && !($item && $item->photo))<p class="fd-mt">Tidak ada foto.</p>@endif
         </div>
     </div>
 

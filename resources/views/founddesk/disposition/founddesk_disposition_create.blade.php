@@ -67,15 +67,7 @@
                         <label class="fd-l" for="notes">Catatan</label>
                         <input class="fd-in" id="notes" name="notes" type="text" value="{{ old('notes') }}">
                     </div>
-                    <div>
-                        <label class="fd-l">Foto kartu identitas <em>*</em></label>
-                        <div class="fd-up @error('id_card_photo') bad @enderror" role="button" tabindex="0" id="upId">
-                            <input type="file" name="id_card_photo" accept="image/*" capture="environment">
-                            <div class="lbl"><i class="fas fa-camera fa-lg"></i><br>Ambil foto atau pilih file</div>
-                        </div>
-                        @error('id_card_photo')<div class="fd-err">{{ $message }}</div>@enderror
-                    </div>
-                    <div>
+                    <div class="full">
                         <label class="fd-l">Foto serah terima <em>*</em></label>
                         <div class="fd-up @error('handover_photo') bad @enderror" role="button" tabindex="0" id="upHand">
                             <input type="file" name="handover_photo" accept="image/*" capture="environment">
@@ -137,7 +129,7 @@
         else if (f.recipient_id.value.trim().length < 4) { fdErr(f.recipient_id, 'No. identitas minimal 4 karakter'); bad = true; }
         const stock = parseInt(opt()?.dataset.stock || '1', 10), q = parseInt(qty.value || '0', 10);
         if (sel.value && (q < 1 || q > stock)) { fdErr(qty, 'Jumlah harus 1 sampai ' + stock); bad = true; }
-        [['upId', 'Foto kartu identitas wajib diunggah'], ['upHand', 'Foto serah terima wajib diunggah']].forEach(([id, msg]) => {
+        [['upHand', 'Foto serah terima wajib diunggah']].forEach(([id, msg]) => {
             const box = document.getElementById(id);
             if (!box.querySelector('input').files.length) { box.classList.add('bad'); fdErr(box, msg); bad = true; }
         });
@@ -150,7 +142,7 @@
             `<dt>Penerima</dt><dd>${esc(f.recipient_name.value)}</dd><dt>No. identitas</dt><dd>${esc(f.recipient_id.value)}</dd>` +
             `<dt>Kontak</dt><dd>${esc(f.recipient_contact.value || '-')}</dd><dt>Tanggal</dt><dd>{{ $todayLabel }}</dd>`;
         document.getElementById('sumPics').innerHTML =
-            `<a><img src="${pic('upId')}" alt="Foto kartu identitas"></a><a><img src="${pic('upHand')}" alt="Foto serah terima"></a>`;
+            `<a><img src="${pic('upHand')}" alt="Foto serah terima"></a>`;
         s1.style.display = 'none'; s2.style.display = 'flex'; stp(2); window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     document.getElementById('toS1').onclick = () => { s2.style.display = 'none'; s1.style.display = 'flex'; stp(1); };

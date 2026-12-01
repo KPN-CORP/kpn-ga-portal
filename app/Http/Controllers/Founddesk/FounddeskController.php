@@ -374,7 +374,6 @@ class FounddeskController extends Controller
                 'id'         => $active->recipient_id ?: '-',
                 'contact'    => $active->recipient_contact ?: '-',
                 'date'       => $fmt($active->disposition_date),
-                'idcard'     => $active->id_card_photo ? route('founddesk.disposition.photo', [$active->id, 'idcard']) : null,
                 'handover'   => $active->handover_photo ? route('founddesk.disposition.photo', [$active->id, 'handover']) : null,
                 'detail_url' => route('founddesk.disposition.show', $active->id),
             ] : null,
