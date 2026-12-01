@@ -798,6 +798,8 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/{id}', [FounddeskController::class, 'destroy'])->name('destroy');
             Route::get('/photo/{id}', [FounddeskController::class, 'showPhoto'])->name('photo');
             Route::get('/export/csv', [FounddeskController::class, 'export'])->name('export');
+            Route::get('/rekap', [FounddeskController::class, 'rekap'])->name('rekap');
+            Route::get('/rekap/export', [FounddeskController::class, 'rekapExport'])->name('rekap.export');
 
             Route::prefix('disposition')->name('disposition.')->group(function () {
                 Route::get('/create', [FounddeskDispositionController::class, 'create'])->name('create');
