@@ -26,12 +26,16 @@ class FounddeskDisposition extends Model
         'status',
         'created_by',
         'approved_by',
-        'approved_at'
+        'approved_at',
+        'cancel_reason',
+        'cancelled_by',
+        'cancelled_at'
     ];
 
     protected $casts = [
         'disposition_date' => 'date',
         'approved_at' => 'datetime',
+        'cancelled_at' => 'datetime',
         'quantity' => 'integer'
     ];
 
@@ -43,6 +47,11 @@ class FounddeskDisposition extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function canceller()
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 
     public function approver()
