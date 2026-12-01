@@ -172,7 +172,7 @@
                         {{-- ===================== DASHBOARD E-STATIONERY (admin & superadmin) ===================== --}}
                         @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
                         <li>
-                            <a href="{{ route('stock-ctl.dashboard-drill') }}" title="Dashboard"
+                            <a href="{{ route('stock-ctl.dashboard') }}" title="Dashboard"
                                class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.dashboard') ? 'active' : '' }}">
                                 <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
                                 <span>Dashboard</span>
@@ -276,18 +276,63 @@
                                             <span>Transfer</span>
                                         </a>
                                     </li>
-                                    @if(Route::has('stock-ctl.antar-unit.index'))
-                                    <li>
-                                        <a href="{{ route('stock-ctl.antar-unit.index') }}"
-                                           class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('stock-ctl.antar-unit.index') ? 'active' : '' }}">
-                                            <i class="fas fa-share-square w-4 mr-3"></i>
-                                            <span>Permintaan Antar Unit</span>
-                                        </a>
-                                    </li>
-                                    @endif
                                 </ul>
                             </div>
                         </li>
+                        @endif
+
+                        {{-- ===================== ANTAR UNIT (DROPDOWN) ===================== --}}
+                        @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
+                            @php
+                                $antarUnitIndexRouteExists    = Route::has('stock-ctl.antar-unit.index');
+                                $antarUnitApprovalRouteExists = Route::has('stock-ctl.antar-unit.approval');
+                                $pendingAntarUnitCount = 0;
+                                if ($antarUnitApprovalRouteExists) {
+                                    $pendingAntarUnitCount = \App\Models\StockCtl\AntarUnitRequest::where('status', 'pending')
+                                        ->where('id_bisnis_unit_tujuan', $access['id_bisnis_unit'] ?? 0)
+                                        ->count();
+                                }
+                            @endphp
+                            @if($antarUnitIndexRouteExists || $antarUnitApprovalRouteExists)
+                            <li class="nav-group" :class="{ open: openGroup === 'antarunit' }">
+                                <div @click="toggleGroup('antarunit')" title="Antar Unit"
+                                     class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-globe w-5 mr-3 text-gray-400"></i>
+                                        <span class="font-medium">Antar Unit</span>
+                                        @if($pendingAntarUnitCount > 0)
+                                            <span class="badge-count ml-2 text-white text-xs rounded-full px-2 py-0.5" x-show="openGroup !== 'antarunit'">{{ $pendingAntarUnitCount }}</span>
+                                        @endif
+                                    </div>
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                                <div class="dropdown-content" :class="openGroup === 'antarunit' ? 'open' : 'closed'">
+                                    <ul class="dropdown-child space-y-1 pb-2">
+                                        @if($antarUnitIndexRouteExists)
+                                        <li>
+                                            <a href="{{ route('stock-ctl.antar-unit.index') }}"
+                                               class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('stock-ctl.antar-unit.index') ? 'active' : '' }}">
+                                                <i class="fas fa-share-square w-4 mr-3"></i>
+                                                <span>Permintaan Antar Unit</span>
+                                            </a>
+                                        </li>
+                                        @endif
+                                        @if($antarUnitApprovalRouteExists)
+                                        <li>
+                                            <a href="{{ route('stock-ctl.antar-unit.approval') }}"
+                                               class="sidebar-link flex items-center rounded-lg relative {{ request()->routeIs('stock-ctl.antar-unit.approval') ? 'active' : '' }}">
+                                                <i class="fas fa-check-double w-4 mr-3"></i>
+                                                <span>Approval Antar Unit</span>
+                                                @if($pendingAntarUnitCount > 0)
+                                                    <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingAntarUnitCount }}</span>
+                                                @endif
+                                            </a>
+                                        </li>
+                                        @endif
+                                    </ul>
+                                </div>
+                            </li>
+                            @endif
                         @endif
 
                         {{-- ===================== PERMINTAAN SAYA ===================== --}}
@@ -327,31 +372,6 @@
                                 @endif
                             </a>
                         </li>
-                        @endif
-
-                        {{-- ===================== APPROVAL ANTAR UNIT ===================== --}}
-                        @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
-                            @php
-                                $antarUnitApprovalRouteExists = Route::has('stock-ctl.antar-unit.approval');
-                                $pendingAntarUnitCount = 0;
-                                if ($antarUnitApprovalRouteExists) {
-                                    $pendingAntarUnitCount = \App\Models\StockCtl\AntarUnitRequest::where('status', 'pending')
-                                        ->where('id_bisnis_unit_tujuan', $access['id_bisnis_unit'] ?? 0)
-                                        ->count();
-                                }
-                            @endphp
-                            @if($antarUnitApprovalRouteExists)
-                            <li>
-                                <a href="{{ route('stock-ctl.antar-unit.approval') }}" title="Approval Antar Unit"
-                                   class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 relative {{ request()->routeIs('stock-ctl.antar-unit.approval') ? 'active' : '' }}">
-                                    <i class="fas fa-globe w-5 mr-3 text-gray-400"></i>
-                                    <span>Approval Antar Unit</span>
-                                    @if($pendingAntarUnitCount > 0)
-                                        <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingAntarUnitCount }}</span>
-                                    @endif
-                                </a>
-                            </li>
-                            @endif
                         @endif
                     @endif
                 </ul>
@@ -413,7 +433,7 @@
         document.addEventListener('alpine:init', () => {
             window.sidebarComponent = function() {
                 return {
-                    // Accordion: hanya satu group yang bisa terbuka ('management' | 'transaksi' | null)
+                    // Accordion: hanya satu group yang bisa terbuka ('management' | 'transaksi' | 'antarunit' | null)
                     openGroup: null,
 
                     initSidebar() {
@@ -423,13 +443,14 @@
                             '/stock-ctl/area', '/stock-ctl/user-profil', '/stock-ctl/barang',
                             '/stock-ctl/stok', '/stock-ctl/opname', '/stock-ctl/laporan',
                         ];
-                        const transaksiPaths = [
-                            '/stock-ctl/transaksi', '/stock-ctl/antar-unit',
-                        ];
+                        const transaksiPaths = ['/stock-ctl/transaksi'];
+                        const antarUnitPaths = ['/stock-ctl/antar-unit'];
 
                         if (managementPaths.some(p => path.startsWith(p))) {
                             this.openGroup = 'management';
-                        } else if (transaksiPaths.some(p => path.startsWith(p)) && !path.startsWith('/stock-ctl/antar-unit/approval')) {
+                        } else if (antarUnitPaths.some(p => path.startsWith(p))) {
+                            this.openGroup = 'antarunit';
+                        } else if (transaksiPaths.some(p => path.startsWith(p))) {
                             this.openGroup = 'transaksi';
                         }
                     },

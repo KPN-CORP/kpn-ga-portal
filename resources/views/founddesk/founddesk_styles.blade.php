@@ -27,7 +27,7 @@
 .fd-empty{padding:28px;text-align:center;color:var(--mut);font-size:13.5px}
 .fd-panel{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
 @media(min-width:1024px){.fd-panel{position:sticky;top:12px;max-height:calc(100vh - 40px);overflow:auto}}
-@media(max-width:1023px){.fd-panel{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;z-index:70;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .25s}.fd-panel.open{transform:none}}
+@media(max-width:1023px){.fd-panel{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;z-index:70;border-radius:22px 22px 0 0;max-height:88dvh;transform:translateY(105%);transition:transform .25s}.fd-panel.open{transform:none}}
 .fd-ov{position:fixed;inset:0;background:rgba(8,16,14,.5);z-index:65;display:none}.fd-ov.open{display:block}
 .fd-x{display:none;align-self:flex-end;border:1px solid var(--ln);background:var(--sf);border-radius:10px;width:36px;height:36px;cursor:pointer}@media(max-width:1023px){.fd-x{display:block}}
 .fd-ph{height:170px;border-radius:14px;background:repeating-linear-gradient(135deg,var(--ph) 0 10px,transparent 10px 20px),var(--ph);display:grid;place-items:center;color:var(--mut);overflow:hidden;cursor:default}.fd-ph img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
@@ -39,6 +39,8 @@
 .fd-tl li:after{content:"";position:absolute;left:7px;top:16px;bottom:-3px;width:1.5px;background:var(--ln)}.fd-tl li:last-child:after{display:none}.fd-tl li.bad:before{background:var(--red)}.fd-tl li.pend:before{background:transparent;border:2px solid var(--ln)}.fd-tl li.pend{color:var(--mut)}.fd-tl small{display:block;color:var(--mut);font-size:12px}
 .fd-pg{padding:12px 14px;border-top:1px solid var(--ln)}
 .fd-dsk{display:none}.fd-mob{display:block}@media(min-width:768px){.fd-dsk{display:block;overflow-x:auto}.fd-mob{display:none}}
+/* HP: ukuran dirapatkan supaya setara modul lain (layout memakai zoom .8 seperti modul lain) */
+@media(max-width:767px){.fd{gap:12px}.fd-hd h1{font-size:20px;min-width:0}.fd-btn{min-height:38px;font-size:13.5px;padding:0 14px}.fd-btn.block{min-height:42px}.fd-srch{min-height:40px}.fd-srch input{min-height:38px}.fd-flt{padding:12px;gap:10px}.fd-flt select,.fd-flt input{min-height:38px}.fd-in{min-height:40px;font-size:14px}textarea.fd-in{min-height:80px}.fd-foot .fd-btn{min-height:42px}.fd-strip b{font-size:22px}.fd-strip>div{padding:10px 12px}.fd-panel,.fd-sec{padding:14px}.fd-up{min-height:84px}}
 @media(prefers-reduced-motion:reduce){.fd *{transition:none!important}}
 
 .fd-btn.dng{background:var(--rt);color:var(--red)}.fd-btn.sd{background:var(--red);color:#fff}.fd-btn:disabled{opacity:.55;cursor:not-allowed}
