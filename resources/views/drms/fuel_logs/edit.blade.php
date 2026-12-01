@@ -110,7 +110,13 @@
                     <span class="text-red-500">*</span>
                 @endif
             </label>
-            <input type="file" name="receipt_file" accept="image/*" capture="environment"
+            @php
+                $receiptVehicle = $vehicles->firstWhere('id', old('vehicle_id', $log->vehicle_id));
+                $receiptIsElectric = strtolower((string) optional($receiptVehicle)->fuel_type) === 'listrik';
+            @endphp
+            {{-- Kendaraan listrik: struk boleh dari galeri (tanpa capture). Lainnya: wajib kamera. --}}
+            <input type="file" id="receipt_file" name="receipt_file" accept="image/*"
+                   @if(!$receiptIsElectric) capture="environment" @endif
                    @if(!$log->receipt_file) required @endif
                    class="w-full border rounded px-3 py-2 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
             @if($log->receipt_file)
@@ -141,6 +147,29 @@
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
+    // Mobil listrik: struk boleh dari galeri (tanpa capture). Mobil lain: wajib kamera.
+    // iOS Safari tidak menghormati perubahan atribut capture pada input yang sudah ada,
+    // jadi input dibuat ulang (sama seperti di create.blade.php).
+    function updateReceiptCaptureMode(fuelType) {
+        const oldInput = document.getElementById('receipt_file');
+        if (!oldInput) return;
+        const isElectric = !!fuelType && String(fuelType).toLowerCase() === 'listrik';
+        if (isElectric !== oldInput.hasAttribute('capture')) return;
+
+        const newInput = document.createElement('input');
+        newInput.type = 'file';
+        newInput.id = oldInput.id;
+        newInput.name = oldInput.name;
+        newInput.accept = 'image/*';
+        newInput.className = oldInput.className;
+        newInput.required = oldInput.required;
+        if (!isElectric) newInput.setAttribute('capture', 'environment');
+        try {
+            if (oldInput.files && oldInput.files.length > 0) newInput.files = oldInput.files;
+        } catch (err) { /* abaikan */ }
+        oldInput.replaceWith(newInput);
+    }
+
     $(document).ready(function() {
         $('#vehicle_id').select2({
             placeholder: 'Cari kendaraan...',
@@ -156,6 +185,7 @@
                 label = 'kWh';
             }
             $('#fuel_unit_label').html(label + ' <span class="text-red-500">*</span>');
+            updateReceiptCaptureMode(fuelType);
         });
 
         if ($('#vehicle_id').val()) {
