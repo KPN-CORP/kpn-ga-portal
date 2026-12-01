@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\RequestApprovedL1Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 class AppL1Controller extends Controller
@@ -52,11 +53,28 @@ class AppL1Controller extends Controller
 
     public function approve($id)
     {
-        $driverRequest = DriverRequest::where('approver_l1_id', Auth::id())->findOrFail($id);
-        $driverRequest->update([
-            'status' => 'approved_l1',
-            'approved_l1_at' => now(),
-        ]);
+        $driverRequest = DB::transaction(function () use ($id) {
+            $req = DriverRequest::where('approver_l1_id', Auth::id())
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            // Sudah diproses (mis. klik ganda) -> jangan proses & notifikasi lagi
+            if ($req->status !== 'pending_l1') {
+                return null;
+            }
+
+            $req->update([
+                'status' => 'approved_l1',
+                'approved_l1_at' => now(),
+            ]);
+
+            return $req;
+        });
+
+        if (!$driverRequest) {
+            return redirect()->route('drms.approval.l1.index')
+                ->with('error', 'Request ini sudah diproses.');
+        }
 
         $requester = $driverRequest->requester;
         $profile = $requester->drmsProfile;
@@ -91,11 +109,27 @@ class AppL1Controller extends Controller
             'rejection_reason' => 'required|string'
         ]);
 
-        $driverRequest = DriverRequest::where('approver_l1_id', Auth::id())->findOrFail($id);
-        $driverRequest->update([
-            'status' => 'rejected_l1',
-            'rejection_reason' => $data['rejection_reason'],
-        ]);
+        $processed = DB::transaction(function () use ($id, $data) {
+            $req = DriverRequest::where('approver_l1_id', Auth::id())
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($req->status !== 'pending_l1') {
+                return false;
+            }
+
+            $req->update([
+                'status' => 'rejected_l1',
+                'rejection_reason' => $data['rejection_reason'],
+            ]);
+
+            return true;
+        });
+
+        if (!$processed) {
+            return redirect()->route('drms.approval.l1.index')
+                ->with('error', 'Request ini sudah diproses.');
+        }
 
         return redirect()->route('drms.approval.l1.index')
             ->with('success', 'Request ditolak.');

@@ -113,7 +113,6 @@ class RequestController extends Controller
             $data['return_time'] = $data['end_time'];
         }
 
-        $data['request_no']   = 'DRQ' . date('Ymd') . rand(100, 999);
         $data['requester_id'] = Auth::id();
 
         // Ambil profil DRMS user yang sedang login
@@ -133,6 +132,31 @@ class RequestController extends Controller
         $storedPaths = [];
         DB::beginTransaction();
         try {
+            // Mutex per user: submit paralel dari user yang sama diantre satu-satu
+            User::whereKey(Auth::id())->lockForUpdate()->first();
+
+            // Tolak kalau pengajuan identik sudah ada (cegah klik ganda / kirim ulang)
+            $dupe = DriverRequest::where('requester_id', Auth::id())
+                ->whereNotIn('status', ['cancelled', 'rejected_l1', 'rejected_admin'])
+                ->whereDate('usage_date', $data['usage_date'])
+                ->where('start_time', $data['start_time'])
+                ->where('end_time', $data['end_time'])
+                ->where('pickup_location', $data['pickup_location'])
+                ->where('destination', $data['destination'])
+                ->exists();
+
+            if ($dupe) {
+                DB::rollBack();
+                return back()
+                    ->withErrors(['error' => 'Pengajuan yang sama sudah ada. Cek daftar permintaan Anda.'])
+                    ->withInput();
+            }
+
+            // Nomor request unik
+            do {
+                $data['request_no'] = 'DRQ' . date('Ymd') . str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+            } while (DriverRequest::where('request_no', $data['request_no'])->exists());
+
             $driverRequest = DriverRequest::create($data);
 
             // Simpan lampiran (jika ada). Info file dibaca SEBELUM disimpan helper.

@@ -282,7 +282,9 @@
                     </ul>
                 </div>
             @endif
-            <form method="POST" action="{{ route('drms.requests.store') }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('drms.requests.store') }}" enctype="multipart/form-data"
+                  x-data="{ sending: false }"
+                  @submit="if (sending) { $event.preventDefault(); return; } sending = true">
                 @csrf
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-600 mb-1">Tipe Perjalanan</label>
@@ -387,7 +389,9 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="createModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Ajukan</button>
+                    <button type="submit" :disabled="sending" class="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span x-text="sending ? 'Mengirim...' : 'Ajukan'">Ajukan</span>
+                    </button>
                 </div>
             </form>
         </div>
