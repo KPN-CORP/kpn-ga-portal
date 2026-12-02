@@ -1,0 +1,84 @@
+@extends('layouts.app_work_sidebar')
+
+@section('title', 'Target Pekerjaan')
+@section('breadcrumb', 'Target')
+
+@section('content')
+<div class="bg-white p-6 rounded-lg shadow max-w-3xl">
+    <div class="flex flex-wrap justify-between items-end gap-3 mb-2">
+        <div>
+            <h2 class="text-xl font-semibold">Target Pekerjaan Tahun {{ $year }}</h2>
+            <p class="text-sm text-gray-500 mt-1">Isi jumlah target pengerjaan selama 1 tahun per kategori. Di grafik, target bulanan dihitung target tahunan ÷ 12. Kosongkan kolom jika kategori tidak punya target.</p>
+        </div>
+        <form method="GET" action="{{ route('work-reports.targets.index') }}" class="flex items-end gap-2">
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Tahun</label>
+                <select name="year" class="rounded-md border-gray-300 py-1.5 px-3" onchange="this.form.submit()">
+                    @foreach($years as $y)
+                        <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </form>
+    </div>
+
+    @if(session('success'))
+        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded my-4">{{ session('success') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded my-4">
+            @foreach($errors->all() as $err)<div>{{ $err }}</div>@endforeach
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('work-reports.targets.store') }}" class="mt-4">
+        @csrf
+        <input type="hidden" name="year" value="{{ $year }}">
+
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+                <tr>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kategori</th>
+                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Target / Tahun</th>
+                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">≈ / Bulan</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @forelse($categories as $cat)
+                    @php $val = old('target.' . $cat->id, $targets->get($cat->id)); @endphp
+                    <tr>
+                        <td class="px-4 py-3">{{ $cat->name }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <input type="number" min="0" step="1" inputmode="numeric"
+                                   name="target[{{ $cat->id }}]" value="{{ $val }}"
+                                   data-perbulan="perbulan-{{ $cat->id }}"
+                                   class="target-input w-32 text-right rounded-md border-gray-300 py-1.5 px-3" placeholder="-">
+                        </td>
+                        <td class="px-4 py-3 text-right text-gray-500" id="perbulan-{{ $cat->id }}">-</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="3" class="px-4 py-6 text-center text-gray-400">Belum ada kategori.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        <div class="flex justify-end gap-2 mt-6">
+            <a href="{{ route('work-reports.chart', ['chart_type' => 'target', 'view' => 'year', 'year' => $year]) }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md">Lihat Grafik</a>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md">Simpan Target</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Perkiraan target per bulan (target tahunan ÷ 12), diperbarui saat mengetik
+    function hitungPerBulan(input) {
+        const el = document.getElementById(input.dataset.perbulan);
+        const v = parseInt(input.value, 10);
+        el.textContent = isNaN(v) ? '-' : (v / 12).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+    }
+    document.querySelectorAll('.target-input').forEach(function (i) {
+        hitungPerBulan(i);
+        i.addEventListener('input', function () { hitungPerBulan(i); });
+    });
+</script>
+@endsection

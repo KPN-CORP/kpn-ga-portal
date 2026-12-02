@@ -305,6 +305,12 @@ class User extends Authenticatable
         return $this->accessMenu && $this->accessMenu->work_admin == 1;
     }
 
+    /** Boleh mengisi target tahunan Work Reports (kolom work_target di tb_access_menu). */
+    public function canSetWorkTarget()
+    {
+        return $this->accessMenu && $this->accessMenu->work_target == 1;
+    }
+
     public function driver()
     {
         return $this->hasOne(\App\Models\Drms\Driver::class, 'username', 'username');

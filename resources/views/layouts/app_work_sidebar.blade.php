@@ -149,6 +149,15 @@
                             <span>Statistik Grafik</span>
                         </a>
                     </li>
+                    @if(auth()->user() && auth()->user()->canSetWorkTarget())
+                    <li>
+                        <a href="{{ route('work-reports.targets.index') }}" title="Target Pekerjaan"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('work-reports.targets.*') ? 'active' : '' }}">
+                            <i class="fas fa-bullseye w-5 mr-3 text-gray-400"></i>
+                            <span>Target Pekerjaan</span>
+                        </a>
+                    </li>
+                    @endif
                     @if(auth()->user() && auth()->user()->isWorkAdmin())
                     <li>
                         <a href="{{ route('work-reports.categories.index') }}" title="Kategori Pekerjaan"

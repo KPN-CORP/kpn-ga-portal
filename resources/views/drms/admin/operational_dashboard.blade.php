@@ -230,9 +230,10 @@
             <button class="tab-btn px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="distance">📏 Jarak</button>
         </div>
 
-        <div class="relative" style="height: 200px; zoom: 1.25;">
+        <div class="relative" id="perVehicleWrap" style="height: 200px; zoom: 1.25;">
             <canvas id="perVehicleChart"></canvas>
         </div>
+        <p class="hidden text-center text-gray-400 text-sm py-8" id="perVehicleEmpty"></p>
         <p class="text-sm text-gray-500 mt-2 text-center" id="chartTotalLabel"></p>
         @else
         <p class="text-center text-gray-400 text-sm py-4">Tidak ada data untuk filter yang dipilih</p>
@@ -650,13 +651,13 @@ document.addEventListener('DOMContentLoaded', function() {
         // ---- BBM / EV Charging (tab Biaya & Jarak) ----
         const fuelTabs = {
             cost: {
-                rows: rowsFor('fuel_cost', false),
+                rows: rowsFor('fuel_cost', true),
                 label: 'Biaya BBM/EV (Rp)',
                 color: 'rgba(59,130,246,0.7)', border: 'rgba(59,130,246,1)',
                 format: fmtRp
             },
             distance: {
-                rows: rowsFor('distance', false),
+                rows: rowsFor('distance', true),
                 label: 'Jarak (km)',
                 color: 'rgba(16,185,129,0.7)', border: 'rgba(16,185,129,1)',
                 format: fmtKm
@@ -665,6 +666,26 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function renderFuelTab(tab) {
             const t = fuelTabs[tab];
+            const wrap = document.getElementById('perVehicleWrap');
+            const emptyEl = document.getElementById('perVehicleEmpty');
+            const totalEl = document.getElementById('chartTotalLabel');
+            // Kendaraan tanpa data (0) disembunyikan; kalau semua kosong tampilkan pesan.
+            // Canvas tidak dihapus supaya tab Biaya/Jarak tetap bisa dipindah-pindah.
+            if (t.rows.length === 0) {
+                if (vehicleCharts['perVehicleChart']) {
+                    vehicleCharts['perVehicleChart'].destroy();
+                    delete vehicleCharts['perVehicleChart'];
+                }
+                wrap.classList.add('hidden');
+                emptyEl.textContent = tab === 'cost'
+                    ? 'Belum ada biaya BBM/EV Charging pada periode ini'
+                    : 'Belum ada data jarak pada periode ini';
+                emptyEl.classList.remove('hidden');
+                totalEl.textContent = '';
+                return;
+            }
+            wrap.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
             renderVehicleChart('perVehicleChart', t.rows, {
                 label: t.label, color: t.color, border: t.border, format: t.format,
                 url: drilldownBaseUrl.fuel, totalId: 'chartTotalLabel'

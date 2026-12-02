@@ -313,7 +313,7 @@
                                             <a href="{{ route('stock-ctl.antar-unit.index') }}"
                                                class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('stock-ctl.antar-unit.index') ? 'active' : '' }}">
                                                 <i class="fas fa-share-square w-4 mr-3"></i>
-                                                <span>Permintaan Antar Unit</span>
+                                                <span>Permintaan</span>
                                             </a>
                                         </li>
                                         @endif
@@ -322,7 +322,7 @@
                                             <a href="{{ route('stock-ctl.antar-unit.approval') }}"
                                                class="sidebar-link flex items-center rounded-lg relative {{ request()->routeIs('stock-ctl.antar-unit.approval') ? 'active' : '' }}">
                                                 <i class="fas fa-check-double w-4 mr-3"></i>
-                                                <span>Approval Antar Unit</span>
+                                                <span>Approval</span>
                                                 @if($pendingAntarUnitCount > 0)
                                                     <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingAntarUnitCount }}</span>
                                                 @endif

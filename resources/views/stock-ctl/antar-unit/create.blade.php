@@ -48,16 +48,22 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.3.1/css/tom-select.min.css" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.3.1/js/tom-select.complete.min.js"></script>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    // Katalog barang per Bisnis Unit
-    const semuaBarang = @json($barang->map(fn ($b) => [
+@php
+    // Disiapkan di sini (bukan di dalam @json) karena @json Blade memecah argumen
+    // berdasarkan koma, sehingga array dengan banyak koma menyebabkan ParseError.
+    $semuaBarangJs = $barang->map(fn ($b) => [
         'id' => (string) $b->id_barang,
         'text' => $b->kode_barang . ' - ' . $b->nama_barang,
         'satuan' => $b->satuan,
         'bu' => (string) $b->id_bisnis_unit,
-    ])->values());
-    const oldBarang = @json((string) old('id_barang'));
+    ])->values();
+    $oldBarangJs = (string) old('id_barang');
+@endphp
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Katalog barang per Bisnis Unit
+    const semuaBarang = @json($semuaBarangJs);
+    const oldBarang = @json($oldBarangJs);
     const satuanEl = document.getElementById('satuan_tampilan');
 
     // Barang: searchable, isinya mengikuti Unit Tujuan

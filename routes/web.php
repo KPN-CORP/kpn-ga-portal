@@ -60,6 +60,7 @@ use App\Http\Controllers\Drms\FuelLogController;
 use App\Http\Controllers\Drms\AdminExpenseReportController;
 use App\Http\Controllers\Work\WorkReportController;
 use App\Http\Controllers\Work\WorkReportCategoryController;
+use App\Http\Controllers\Work\WorkReportTargetController;
 use App\Http\Controllers\Memos\MemosController;
 use App\Http\Controllers\Memos\MemoTemplateController;
 use App\Http\Controllers\Apartemen\EmployeeSearchController;
@@ -766,6 +767,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [WorkReportController::class, 'store'])->name('store');
         Route::get('/export', [WorkReportController::class, 'export'])->name('export');
         Route::get('/chart', [WorkReportController::class, 'chart'])->name('chart');
+        Route::get('/targets', [WorkReportTargetController::class, 'index'])->name('targets.index');
+        Route::post('/targets', [WorkReportTargetController::class, 'store'])->name('targets.store');
         Route::get('/{workReport}/edit', [WorkReportController::class, 'edit'])->name('edit');
         Route::put('/{workReport}', [WorkReportController::class, 'update'])->name('update');
         Route::delete('/{workReport}', [WorkReportController::class, 'destroy'])->name('destroy');

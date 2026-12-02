@@ -40,6 +40,7 @@ class AccessMenu extends Model
         'drms_superadmin',
         'work_user',      // tambah
         'work_admin',     // tambah
+        'work_target',    // boleh mengisi target tahunan Work Reports
         'drms_all_bu_access',
     ];
     
@@ -73,6 +74,7 @@ class AccessMenu extends Model
         'drms_superadmin'=> 'boolean',
         'work_user' => 'boolean',   // tambah
         'work_admin' => 'boolean',  // tambah
+        'work_target' => 'boolean', // boleh mengisi target tahunan Work Reports
         'is_superadmin' => 'boolean',
         'kompres_access' => 'boolean',
     ];
