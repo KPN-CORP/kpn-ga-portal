@@ -18,11 +18,18 @@
                 @foreach($tikets as $t)
                     <option value="{{ $t->id }}" {{ (string) $selectedTiket === (string) $t->id ? 'selected' : '' }}>
                         {{ $t->nomor_tiket }} - {{ \Illuminate\Support\Str::limit($t->judul, 70) }}
+                        @if($bantuSemua && $t->ditugaskan_ke != $pelId)
+                            (PIC: {{ optional($t->ditugaskanKe)->nama_lengkap ?? '-' }})
+                        @endif
                     </option>
                 @endforeach
             </select>
             <p class="text-xs text-gray-500 mt-1">
-                Hanya tiket ON_PROCESS yang Anda tangani. Data tiket & foto pertamanya diambil otomatis.
+                @if($bantuSemua)
+                    Semua tiket ON_PROCESS (akses penuh); tiket PIC lain diberi keterangan PIC. Data tiket & foto pertamanya diambil otomatis.
+                @else
+                    Hanya tiket ON_PROCESS yang Anda tangani. Data tiket & foto pertamanya diambil otomatis.
+                @endif
                 Saat laporan disimpan, hasil pekerjaan dan foto dikirim ke tiket, lalu tiket <strong>langsung CLOSED</strong>.
             </p>
             @error('help_tiket_id')
@@ -175,7 +182,7 @@ document.addEventListener('DOMContentLoaded', function() {
         box.classList.remove('hidden');
         document.getElementById('tiketNomor').textContent = t.nomor;
         document.getElementById('tiketJudul').textContent = t.judul || '';
-        document.getElementById('tiketInfo').textContent  = t.kategori ? 'Kategori helpdesk: ' + t.kategori : '';
+        document.getElementById('tiketInfo').textContent  = [t.kategori ? 'Kategori helpdesk: ' + t.kategori : '', t.pic ? 'PIC: ' + t.pic : ''].filter(Boolean).join(' | ');
         if (t.foto_url) {
             img.src = t.foto_url; link.href = t.foto_url; link.classList.remove('hidden');
         } else {

@@ -70,8 +70,10 @@ class WorkReportController extends Controller
     {
         $categories = WorkReportCategory::orderBy('name')->get();
 
-        // Tiket helpdesk (ON_PROCESS) yang ditangani user ini -> bisa dipilih untuk diambil datanya
+        // Tiket helpdesk (ON_PROCESS) yang ditangani user ini (full akses: semua tiket) -> bisa dipilih untuk diambil datanya
         $tikets = WorkReportHelpdeskSync::tiketUntukUser(Auth::user());
+        $bantuSemua = WorkReportHelpdeskSync::bisaBantuSemua(Auth::user());
+        $pelId = WorkReportHelpdeskSync::pelangganId(Auth::user());
         $catByName = $categories->keyBy(function ($c) {
             return mb_strtolower(trim($c->name));
         });
@@ -87,6 +89,7 @@ class WorkReportController extends Controller
                 'judul'       => $t->judul,
                 'deskripsi'   => $t->deskripsi,
                 'kategori'    => $katNama,
+                'pic'         => optional($t->ditugaskanKe)->nama_lengkap,
                 'category_id' => $match ? $match->id : null,
                 'foto_url'    => $foto ? route('help.proses.lampiran.preview', $foto->id) : null,
             ];
@@ -94,7 +97,7 @@ class WorkReportController extends Controller
 
         $selectedTiket = old('help_tiket_id', request('tiket'));
 
-        return view('work-reports.create', compact('categories', 'tikets', 'tiketData', 'selectedTiket'));
+        return view('work-reports.create', compact('categories', 'tikets', 'tiketData', 'selectedTiket', 'bantuSemua', 'pelId'));
     }
 
     public function store(Request $request)

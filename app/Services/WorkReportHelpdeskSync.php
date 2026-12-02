@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Sinkron Laporan Pekerjaan (work-reports) <-> Tiket Helpdesk.
  *
- * - Work report bisa mengambil data + foto pertama dari tiket (status ON_PROCESS milik PIC yang login).
+ * - Work report bisa mengambil data + foto pertama dari tiket (status ON_PROCESS milik PIC yang login;
+ *   user dengan ga_help_full_akses boleh membantu semua tiket ON_PROCESS).
  * - Saat work report disimpan, tiket otomatis diisi hasil pekerjaan + foto,
  *   lalu langsung ditutup (ON_PROCESS -> DONE -> CLOSED).
  */
@@ -24,7 +25,16 @@ class WorkReportHelpdeskSync
         return optional(optional($user)->pelanggan)->id_pelanggan;
     }
 
-    /** Tiket ON_PROCESS yang ditangani user (PIC) -> dipilih di form laporan. */
+    /** User dengan ga_help_full_akses boleh membantu memproses tiket ON_PROCESS milik PIC lain. */
+    public static function bisaBantuSemua($user)
+    {
+        return $user && $user->hasFullGaHelpAccess();
+    }
+
+    /**
+     * Tiket ON_PROCESS yang bisa dipilih di form laporan.
+     * Biasa: hanya yang ditangani user (PIC). Full akses: semua tiket ON_PROCESS (tiket sendiri di urutan atas).
+     */
     public static function tiketUntukUser($user)
     {
         $pelId = self::pelangganId($user);
@@ -32,14 +42,21 @@ class WorkReportHelpdeskSync
             return collect();
         }
 
-        return HelpTiket::with(['kategori', 'lampiran'])
-            ->where('ditugaskan_ke', $pelId)
-            ->where('status', 'ON_PROCESS')
+        $query = HelpTiket::with(['kategori', 'lampiran', 'ditugaskanKe'])
+            ->where('status', 'ON_PROCESS');
+
+        if (self::bisaBantuSemua($user)) {
+            return $query->orderByRaw('CASE WHEN ditugaskan_ke = ? THEN 0 ELSE 1 END', [$pelId])
+                ->orderByDesc('id')
+                ->get();
+        }
+
+        return $query->where('ditugaskan_ke', $pelId)
             ->orderByDesc('id')
             ->get();
     }
 
-    /** Validasi tiket yang dipilih: harus PIC-nya user dan masih ON_PROCESS. */
+    /** Validasi tiket yang dipilih: masih ON_PROCESS dan PIC-nya user (kecuali full akses). */
     public static function ambilTiketValid($tiketId, $user)
     {
         $pelId = self::pelangganId($user);
@@ -47,10 +64,13 @@ class WorkReportHelpdeskSync
             return null;
         }
 
-        return HelpTiket::where('id', $tiketId)
-            ->where('ditugaskan_ke', $pelId)
-            ->where('status', 'ON_PROCESS')
-            ->first();
+        $query = HelpTiket::where('id', $tiketId)->where('status', 'ON_PROCESS');
+
+        if (!self::bisaBantuSemua($user)) {
+            $query->where('ditugaskan_ke', $pelId);
+        }
+
+        return $query->first();
     }
 
     /** Foto pertama tiket (lampiran awal bertipe gambar). */
@@ -106,12 +126,22 @@ class WorkReportHelpdeskSync
         }
 
         $tiket = HelpTiket::lockForUpdate()->find($tiket->id);
-        if (!$tiket || $tiket->status !== 'ON_PROCESS' || $tiket->ditugaskan_ke != $pelId) {
+        $bantu = self::bisaBantuSemua($user);
+        if (!$tiket || $tiket->status !== 'ON_PROCESS' || (!$bantu && $tiket->ditugaskan_ke != $pelId)) {
             throw new WorkReportHelpdeskException('Tiket tidak lagi berstatus ON_PROCESS atau bukan tanggung jawab Anda (mungkin sudah ditutup).');
         }
 
         $namaUser = $user->name ?? $user->username;
         $now      = now();
+
+        // Dibantu user full akses: PIC tiket tidak diubah, tapi pelaku dicatat di log/komentar
+        $dibantu = $tiket->ditugaskan_ke != $pelId;
+        $namaPic = null;
+        if ($dibantu) {
+            $pic     = $tiket->ditugaskan_ke ? $tiket->load('ditugaskanKe')->ditugaskanKe : null;
+            $namaPic = $pic ? ($pic->nama_lengkap ?? ('ID ' . $tiket->ditugaskan_ke)) : 'belum ada PIC';
+        }
+        $ketBantu = $dibantu ? ' (membantu PIC: ' . $namaPic . ')' : '';
 
         // Foto hasil -> lampiran tiket (tipe COMPLETION).
         // File yang sama dipakai bersama (tidak disalin) supaya tidak tersimpan dobel.
@@ -146,7 +176,7 @@ class WorkReportHelpdeskSync
             . "\n\nLokasi: Lantai " . $report->floor . ' - ' . $report->location
             . "\nTanggal: " . $report->date_label
             . "\nJam: " . $jam
-            . "\n(Laporan Pekerjaan #" . $report->id . ' oleh ' . $namaUser . ')';
+            . "\n(Laporan Pekerjaan #" . $report->id . ' oleh ' . $namaUser . $ketBantu . ')';
 
         // Waktu DONE dibuat 1 detik lebih awal dari CLOSED agar urutan log/timeline pasti benar
         $doneAt   = $now->copy()->subSecond();
@@ -166,7 +196,7 @@ class WorkReportHelpdeskSync
             'pengguna_id' => $pelId,
             'status_lama' => 'ON_PROCESS',
             'status_baru' => 'DONE',
-            'catatan'     => 'Tiket diselesaikan oleh ' . $namaUser . ' melalui Laporan Pekerjaan #' . $report->id,
+            'catatan'     => 'Tiket diselesaikan oleh ' . $namaUser . $ketBantu . ' melalui Laporan Pekerjaan #' . $report->id,
             'created_at'  => $doneAt,
             'updated_at'  => $doneAt,
         ]);
