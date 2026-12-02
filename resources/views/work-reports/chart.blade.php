@@ -71,9 +71,11 @@
                 foreach ($chartLabels as $i => $label) {
                     $t = $targetData[$i] ?? null; $r = $chartData[$i] ?? 0;
                     if ($categoryId && $categories[$i]->id != $categoryId) continue;
-                    $pct = ($t !== null && $t > 0) ? round($r / $t * 100, 1) : null;
-                    if ($t !== null) { $tgtTotal += $t; $realTotal += $r; }
-                    $rows[] = ['label' => $label, 'target' => $t, 'real' => $r, 'pct' => $pct];
+                    // Kategori yang targetnya belum diisi (atau 0) tidak ditampilkan di perbandingan
+                    if ($t === null || $t <= 0) continue;
+                    $pct = round($r / $t * 100, 1);
+                    $tgtTotal += $t; $realTotal += $r;
+                    $rows[] = ['id' => $categories[$i]->id, 'label' => $label, 'target' => $t, 'real' => $r, 'pct' => $pct];
                 }
                 $totalPct = $tgtTotal > 0 ? round($realTotal / $tgtTotal * 100, 1) : null;
                 $periodeLabel = ($view ?? 'month') === 'year' ? 'Tahun ' . $year : \Carbon\Carbon::parse($month)->isoFormat('MMMM Y');
@@ -81,7 +83,7 @@
             <div class="text-center mb-3 flex-shrink-0">
                 <h2 class="text-2xl md:text-3xl font-black text-gray-800">Realisasi vs Target per Kategori</h2>
                 <p class="text-sm text-gray-500 mt-1">
-                    {{ $periodeLabel }}
+                    Klik batang untuk melihat detail laporan di panel kanan &middot; {{ $periodeLabel }}
                     @if(($view ?? 'month') !== 'year') &middot; target bulanan = target tahun {{ $targetYear }} &divide; 12 @endif
                 </p>
             </div>
@@ -126,13 +128,11 @@
                             @foreach($rows as $row)
                                 <tr class="border-b last:border-0">
                                     <td class="py-2 px-3 font-medium text-gray-800">{{ $row['label'] }}</td>
-                                    <td class="py-2 px-3 text-right">{{ $row['target'] === null ? '-' : rtrim(rtrim(number_format($row['target'], 1, ',', '.'), '0'), ',') }}</td>
+                                    <td class="py-2 px-3 text-right">{{ rtrim(rtrim(number_format($row['target'], 1, ',', '.'), '0'), ',') }}</td>
                                     <td class="py-2 px-3 text-right">{{ $row['real'] }}</td>
-                                    <td class="py-2 px-3 text-right font-semibold">{{ $row['pct'] === null ? '-' : $row['pct'] . '%' }}</td>
+                                    <td class="py-2 px-3 text-right font-semibold">{{ $row['pct'] }}%</td>
                                     <td class="py-2 px-3">
-                                        @if($row['pct'] === null)
-                                            <span class="text-gray-400">Belum ada target</span>
-                                        @elseif($row['pct'] > 100)
+                                        @if($row['pct'] > 100)
                                             <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">Melebihi target +{{ round($row['pct'] - 100, 1) }}%</span>
                                         @elseif($row['pct'] == 100)
                                             <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">Tercapai</span>
@@ -149,7 +149,7 @@
                 <div class="flex-1 flex items-center justify-center">
                     <div class="text-center">
                         <div class="text-6xl mb-4">🎯</div>
-                        <h3 class="text-2xl font-bold text-gray-600">Belum ada target tahun {{ $targetYear }}</h3>
+                        <h3 class="text-2xl font-bold text-gray-600">Belum ada target {{ $categoryId ? 'untuk kategori ini pada ' : '' }}tahun {{ $targetYear }}</h3>
                         <p class="text-gray-400">
                             @if(auth()->user() && auth()->user()->canSetWorkTarget())
                                 <a href="{{ route('work-reports.targets.index', ['year' => $targetYear]) }}" class="text-blue-600 underline">Isi target sekarang</a>
@@ -163,6 +163,7 @@
         @else
         <div class="text-center mb-2 flex-shrink-0">
             <h2 class="text-2xl md:text-3xl font-black text-gray-800">Jumlah Laporan per Kategori</h2>
+            <p class="text-sm text-gray-500 mt-1">Klik batang untuk melihat detail laporan di panel kanan</p>
         </div>
 
         @if(count($chartLabels) > 0 && array_sum($chartData) > 0)
@@ -187,12 +188,121 @@
         @endif
     </div>
 </div>
+
+{{-- Panel detail (kanan) - muncul saat batang grafik diklik --}}
+<aside id="wrPanel" aria-label="Detail laporan"
+       style="display:none;position:fixed;top:0;right:0;height:100%;width:580px;max-width:100%;z-index:60;box-shadow:-8px 0 24px rgba(15,23,42,.12)"
+       class="bg-white border-l border-gray-200 flex-col">
+    <div class="flex items-start justify-between gap-3 px-4 pt-4 pb-3 border-b border-gray-100">
+        <div class="min-w-0">
+            <h3 id="wrTitle" class="text-base font-bold text-gray-900 truncate"></h3>
+            <p id="wrPeriod" class="text-xs text-gray-400 mt-0.5"></p>
+        </div>
+        <button type="button" id="wrClose" class="w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 text-xl leading-none" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="px-4 py-3 space-y-3 overflow-y-auto flex-1">
+        <input type="search" id="wrSearch" placeholder="Cari lokasi, deskripsi, tanggal, atau pembuat"
+               class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" aria-label="Cari">
+        <div id="wrSummary" class="grid grid-cols-3 gap-2"></div>
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-gray-400 text-left">
+                    <th class="font-medium pb-2 px-1">Tanggal</th>
+                    <th class="font-medium pb-2 px-1">Lokasi</th>
+                    <th class="font-medium pb-2 px-1">Deskripsi</th>
+                </tr>
+            </thead>
+            <tbody id="wrBody"></tbody>
+        </table>
+    </div>
+    <div class="flex items-center justify-between gap-2 px-4 py-3 border-t border-gray-100 text-xs text-gray-500">
+        <button type="button" id="wrPrev" class="px-2.5 py-1 rounded-md border border-gray-200 hover:bg-gray-50 disabled:opacity-40">&lsaquo; Sebelumnya</button>
+        <span id="wrPageInfo" class="text-center"></span>
+        <button type="button" id="wrNext" class="px-2.5 py-1 rounded-md border border-gray-200 hover:bg-gray-50 disabled:opacity-40">Berikutnya &rsaquo;</button>
+    </div>
+</aside>
 @endsection
 
 @push('scripts')
 <!-- Chart.js & Plugin Datalabels -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+@php
+    $periodeLabelJs = ($view ?? 'month') === 'year' ? 'Tahun ' . $year : \Carbon\Carbon::parse($month)->isoFormat('MMMM Y');
+@endphp
+<script>
+// ===== Panel detail di kanan (klik batang grafik) =====
+window.WR = (function () {
+    const REPORTS = @json($reportRows);
+    const PERIOD = @json($periodeLabelJs);
+    const PG = 10;
+    const $ = id => document.getElementById(id);
+    let st = null; // { cid, name, info, q, pg }
+
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const angka = v => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+    function list() {
+        const q = st.q.trim().toLowerCase();
+        return REPORTS.filter(r => r.cid === st.cid && (!q ||
+            [r.tgl_label, r.tgl, r.lokasi, r.desk, r.oleh, r.jam].join(' ').toLowerCase().includes(q)));
+    }
+
+    function render() {
+        const all = list();
+        const pages = Math.max(1, Math.ceil(all.length / PG));
+        st.pg = Math.min(st.pg, pages - 1);
+        const rows = all.slice(st.pg * PG, (st.pg + 1) * PG);
+
+        $('wrTitle').textContent = st.name;
+        $('wrPeriod').textContent = 'Periode ' + PERIOD;
+
+        const cards = [['Jumlah Laporan', angka(REPORTS.filter(r => r.cid === st.cid).length)]];
+        if (st.info && st.info.target != null) {
+            cards.push(['Target', angka(st.info.target)]);
+            cards.push(['Pencapaian', st.info.pct + '%']);
+        }
+        $('wrSummary').innerHTML = cards.map(c =>
+            '<div class="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2"><p class="text-[11px] text-gray-400">' + esc(c[0]) +
+            '</p><p class="text-base font-bold text-gray-900 mt-0.5">' + esc(c[1]) + '</p></div>').join('');
+
+        $('wrBody').innerHTML = rows.length ? rows.map(r =>
+            '<tr class="border-t border-gray-100 align-top">' +
+            '<td class="py-2 px-1 whitespace-nowrap text-gray-600">' + esc(r.tgl_label) +
+                (r.jam ? '<div class="text-[11px] text-gray-400">' + esc(r.jam) + '</div>' : '') + '</td>' +
+            '<td class="py-2 px-1 text-gray-700">' + esc(r.lokasi || '-') + '</td>' +
+            '<td class="py-2 px-1 text-gray-700">' + esc(r.desk || '-') +
+                '<div class="text-[11px] text-gray-400 mt-0.5">Oleh ' + esc(r.oleh) + '</div></td></tr>').join('')
+            : '<tr><td colspan="3" class="py-8 text-center text-gray-400">Tidak ada laporan yang sesuai.</td></tr>';
+
+        $('wrPageInfo').textContent = 'Halaman ' + (st.pg + 1) + ' dari ' + pages +
+            (all.length ? ' · ' + (st.pg * PG + 1) + '-' + Math.min(all.length, (st.pg + 1) * PG) + ' dari ' + angka(all.length) : '');
+        $('wrPrev').disabled = st.pg === 0;
+        $('wrNext').disabled = st.pg >= pages - 1;
+    }
+
+    function open(cid, name, info) {
+        // klik kategori yang sama lagi = tutup panel
+        if (st && st.cid === cid && $('wrPanel').style.display === 'flex') { close(); return; }
+        st = { cid: Number(cid), name: name, info: info || null, q: '', pg: 0 };
+        $('wrSearch').value = '';
+        $('wrPanel').style.display = 'flex';
+        render();
+    }
+    function close() { $('wrPanel').style.display = 'none'; st = null; }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        $('wrClose').addEventListener('click', close);
+        $('wrSearch').addEventListener('input', e => { if (st) { st.q = e.target.value; st.pg = 0; render(); } });
+        $('wrPrev').addEventListener('click', () => { if (st) { st.pg--; render(); } });
+        $('wrNext').addEventListener('click', () => { if (st) { st.pg++; render(); } });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && st) close(); });
+    });
+
+    return { open: open, close: close };
+})();
+</script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -217,17 +327,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const labels = [];
         const data = [];
         const bg = [];
+        const idx = [];
         allLabels.forEach((label, i) => {
             if (!hidden.has(i)) {
                 labels.push(label);
                 data.push(allData[i]);
                 bg.push(colors[i]);
+                idx.push(i);
             }
         });
-        return { labels, data, bg };
+        return { labels, data, bg, idx };
     }
 
+    const allIds = @json($categoryIds);
     const initial = getVisibleDataset();
+    let visibleIdx = initial.idx; // posisi batang -> index kategori asli (berubah saat legend disembunyikan)
 
     const chart = new Chart(ctx, {
         type: 'bar',
@@ -246,6 +360,12 @@ document.addEventListener('DOMContentLoaded', function () {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            onClick: (e, els) => {
+                if (!els.length) return;
+                const i = visibleIdx[els[0].index];
+                WR.open(allIds[i], allLabels[i], null);
+            },
+            onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
             layout: {
                 padding: {
                     top: 50,
@@ -336,6 +456,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 const updated = getVisibleDataset();
+                visibleIdx = updated.idx;
                 chart.data.labels = updated.labels;
                 chart.data.datasets[0].data = updated.data;
                 chart.data.datasets[0].backgroundColor = updated.bg;
@@ -400,6 +521,12 @@ document.addEventListener('DOMContentLoaded', function () {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            onClick: (e, els) => {
+                if (!els.length) return;
+                const r = rows[els[0].index];
+                WR.open(r.id, r.label, { target: r.target, pct: r.pct });
+            },
+            onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
             layout: { padding: { top: 40, bottom: 10, left: 10, right: 10 } },
             plugins: {
                 legend: { display: true, position: 'top' },

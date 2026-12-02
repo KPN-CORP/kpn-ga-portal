@@ -6,6 +6,7 @@ use App\Exports\WorkReportsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Work\WorkReport;
 use App\Models\Work\WorkReportCategory;
+use App\Models\Work\WorkReportTarget;
 use App\Models\Work\WorkReportLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -285,6 +286,8 @@ class WorkReportController extends Controller
         $year = $request->get('year', now()->format('Y'));
         $categoryId = $request->get('category_id');
         $location = $request->get('location');
+        // 'count' = grafik jumlah laporan (lama), 'target' = grafik realisasi vs target
+        $chartType = $request->get('chart_type') === 'target' ? 'target' : 'count';
 
         if ($view === 'year') {
             $startDate = \Carbon\Carbon::createFromDate($year, 1, 1)->startOfYear();
@@ -319,6 +322,33 @@ class WorkReportController extends Controller
             $chartData[] = $categoryStats->get($cat->id, 0);
         }
 
+        // Target (hanya dipakai saat chart_type = target). Target disimpan per tahun;
+        // tampilan bulanan memakai target tahunan / 12. Null = belum ada target.
+        $targetYear = $view === 'year' ? (int) $year : (int) $startDate->format('Y');
+        $targetsByCategory = WorkReportTarget::where('year', $targetYear)->pluck('target', 'category_id');
+        $targetDivisor = $view === 'year' ? 1 : 12;
+        $targetData = [];
+        foreach ($categories as $cat) {
+            $t = $targetsByCategory->get($cat->id);
+            $targetData[] = $t === null ? null : round($t / $targetDivisor, 1);
+        }
+
+        // Data detail untuk panel kanan saat grafik diklik (laporan pada periode & filter yang sedang tampil)
+        $categoryIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $reportRows = $reports->sortByDesc('report_date')->values()->map(function ($r) {
+            $mulai = $r->getRawOriginal('start_time');
+            $selesai = $r->getRawOriginal('end_time');
+            return [
+                'cid'       => (int) $r->category_id,
+                'tgl'       => $r->report_date->format('Y-m-d'),
+                'tgl_label' => $r->report_date->isoFormat('D MMM Y'),
+                'jam'       => $mulai ? substr($mulai, 0, 5) . ($selesai ? ' - ' . substr($selesai, 0, 5) : '') : '',
+                'lokasi'    => implode(' · ', array_filter([(string) $r->floor, (string) $r->location])),
+                'desk'      => (string) $r->description,
+                'oleh'      => optional($r->creator)->name ?? '-',
+            ];
+        })->all();
+
         // Statistik harian
         $dailyStats = $reports->groupBy(function ($item) {
             return $item->report_date->format('Y-m-d');
@@ -349,7 +379,8 @@ class WorkReportController extends Controller
 
         return view('work-reports.chart', compact(
             'view', 'month', 'year', 'years', 'months', 'categories', 'categoryId', 'location',
-            'chartLabels', 'chartData', 'dailyLabels', 'dailyData'
+            'chartLabels', 'chartData', 'dailyLabels', 'dailyData',
+            'chartType', 'targetData', 'targetYear', 'categoryIds', 'reportRows'
         ));
     }
 }
