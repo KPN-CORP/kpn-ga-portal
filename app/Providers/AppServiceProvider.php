@@ -120,7 +120,7 @@ class AppServiceProvider extends ServiceProvider
             $atkMenu = [];
             if (!empty($access)) {
                 if (($access['is_admin'] ?? false) || ($access['is_super'] ?? false)) {
-                    $atkMenu[] = ['title' => 'Dashboard ATK', 'url' => route('stock-ctl.dashboard'), 'icon' => 'fas fa-chart-pie'];
+                    $atkMenu[] = ['title' => 'Dashboard ATK', 'url' => route('stock-ctl.dashboard-drill'), 'icon' => 'fas fa-chart-pie'];
                 }
                 if ($access['is_super'] ?? false) {
                     $atkMenu[] = ['title' => 'Area Kerja', 'url' => route('stock-ctl.area.index'), 'icon' => 'fas fa-map-marker-alt'];

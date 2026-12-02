@@ -34,6 +34,9 @@
                 <button type="button" @click="ukuran = 'baris'" class="px-3 py-1 rounded-md transition"
                         :class="ukuran === 'baris' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:bg-slate-50'">Permintaan</button>
             </div>
+            <a href="{{ route('stock-ctl.dashboard-drill') }}" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
+                <i class="fas fa-chart-pie mr-1 text-[10px]"></i> Dashboard baru
+            </a>
             <button type="button" @click="resetFilter()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
                 <i class="fas fa-rotate-left mr-1 text-[10px]"></i> Reset
             </button>

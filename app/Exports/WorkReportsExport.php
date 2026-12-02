@@ -29,7 +29,8 @@ class WorkReportsExport implements FromCollection, WithHeadings, WithMapping, Wi
         $endDate = \Carbon\Carbon::parse($this->month)->endOfMonth();
 
         $query = WorkReport::with(['category', 'creator'])
-            ->whereBetween('report_date', [$startDate, $endDate]);
+            ->where('report_date', '<=', $endDate)
+            ->whereRaw('COALESCE(report_date_end, report_date) >= ?', [$startDate->toDateString()]);
 
         if ($this->categoryId) {
             $query->where('category_id', $this->categoryId);
@@ -67,7 +68,7 @@ class WorkReportsExport implements FromCollection, WithHeadings, WithMapping, Wi
             $report->category->name,
             $report->floor,
             $report->location,
-            \Carbon\Carbon::parse($report->report_date)->isoFormat('D MMMM Y'),
+            $report->date_label,
             \Carbon\Carbon::parse($report->start_time)->format('H:i'),
             \Carbon\Carbon::parse($report->end_time)->format('H:i'),
             $report->description,

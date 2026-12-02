@@ -172,8 +172,8 @@
                         {{-- ===================== DASHBOARD E-STATIONERY (admin & superadmin) ===================== --}}
                         @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
                         <li>
-                            <a href="{{ route('stock-ctl.dashboard') }}" title="Dashboard"
-                               class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.dashboard') ? 'active' : '' }}">
+                            <a href="{{ route('stock-ctl.dashboard-drill') }}" title="Dashboard"
+                               class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.dashboard-drill') ? 'active' : '' }}">
                                 <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
                                 <span>Dashboard</span>
                             </a>

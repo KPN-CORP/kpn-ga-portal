@@ -67,8 +67,20 @@
         <!-- Tanggal -->
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Tanggal Pekerjaan</label>
-            <input type="date" name="report_date" value="{{ old('report_date', now()->format('Y-m-d')) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
+            <div class="grid grid-cols-2 gap-4 mt-1">
+                <div>
+                    <span class="block text-xs text-gray-500 mb-1">Mulai</span>
+                    <input type="date" name="report_date" id="report_date" value="{{ old('report_date', now()->format('Y-m-d')) }}" class="block w-full rounded-md border-gray-300 shadow-sm" required>
+                </div>
+                <div>
+                    <span class="block text-xs text-gray-500 mb-1">Selesai (opsional, isi jika lebih dari 1 hari)</span>
+                    <input type="date" name="report_date_end" id="report_date_end" value="{{ old('report_date_end') }}" class="block w-full rounded-md border-gray-300 shadow-sm">
+                </div>
+            </div>
             @error('report_date')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            @error('report_date_end')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
         </div>
@@ -109,6 +121,20 @@
 @endsection
 
 @push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const s = document.getElementById('report_date');
+    const e = document.getElementById('report_date_end');
+    if (!s || !e) return;
+    function sync() {
+        e.min = s.value || '';
+        if (e.value && s.value && e.value < s.value) e.value = s.value;
+    }
+    s.addEventListener('change', sync);
+    sync();
+});
+</script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('reportForm');

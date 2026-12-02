@@ -37,7 +37,8 @@ class WorkReportController extends Controller
         $endDate = \Carbon\Carbon::parse($month)->endOfMonth();
 
         $query = WorkReport::with(['category', 'creator'])
-            ->whereBetween('report_date', [$startDate, $endDate]);
+            ->where('report_date', '<=', $endDate)
+            ->whereRaw('COALESCE(report_date_end, report_date) >= ?', [$startDate->toDateString()]);
 
         if ($categoryId) {
             $query->where('category_id', $categoryId);
@@ -76,12 +77,14 @@ class WorkReportController extends Controller
             'floor'         => 'required|string|max:50',
             'location'      => 'required|string|max:100',
             'report_date'   => 'required|date',
+            'report_date_end' => 'nullable|date|after_or_equal:report_date',
             'start_time'    => 'required',
             'end_time'      => 'required|after:start_time',
             'description'   => 'required|string',
         ]);
 
         $data = $validated;
+        $data['report_date_end'] = $this->normalizeEndDate($data);
         $data['created_by'] = Auth::id();
 
         $data['photo_before'] = $this->compressAndStoreImage($request->file('photo_before'));
@@ -131,6 +134,7 @@ class WorkReportController extends Controller
             'floor'         => 'required|string|max:50',
             'location'      => 'required|string|max:100',
             'report_date'   => 'required|date',
+            'report_date_end' => 'nullable|date|after_or_equal:report_date',
             'start_time'    => 'required',
             'end_time'      => 'required|after:start_time',
             'description'   => 'required|string',
@@ -138,6 +142,7 @@ class WorkReportController extends Controller
 
         $oldData = $workReport->toArray();
         $data    = $validated;
+        $data['report_date_end'] = $this->normalizeEndDate($data);
 
         if ($request->hasFile('photo_before')) {
             if ($workReport->photo_before && Storage::disk('private')->exists($workReport->photo_before)) {
@@ -177,6 +182,16 @@ class WorkReportController extends Controller
 
         return redirect()->route('work-reports.index')
                          ->with('success', 'Laporan berhasil diperbarui.');
+    }
+
+    /** Tanggal selesai kosong atau sama dengan tanggal mulai dianggap 1 hari (null). */
+    private function normalizeEndDate(array $data)
+    {
+        $end = $data['report_date_end'] ?? null;
+        if (!$end || $end === $data['report_date']) {
+            return null;
+        }
+        return $end;
     }
 
     public function destroy(WorkReport $workReport)
