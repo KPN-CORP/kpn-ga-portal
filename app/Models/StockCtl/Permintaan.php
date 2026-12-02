@@ -159,6 +159,53 @@ class Permintaan extends Model
     }
 
     /**
+     * BU "pemilik" permintaan = BU dari area kerja yang tersimpan saat permintaan dibuat.
+     * Tidak ikut berubah kalau pemohon mutasi ke BU lain, sehingga beban/riwayat tetap di BU lama.
+     * Permintaan lama tanpa id_area_kerja memakai BU profil pemohon sebagai cadangan.
+     */
+    public function scopeUntukBisnisUnit($query, $idBu)
+    {
+        $idBu = (int) $idBu;
+        $t    = $this->getTable();
+
+        return $query->where(function ($w) use ($idBu, $t) {
+            $w->whereExists(function ($s) use ($idBu, $t) {
+                $s->select(DB::raw(1))
+                  ->from('stock_ctl_area_kerja')
+                  ->whereColumn('stock_ctl_area_kerja.id_area_kerja', $t . '.id_area_kerja')
+                  ->where('stock_ctl_area_kerja.id_bisnis_unit', $idBu);
+            })->orWhere(function ($x) use ($idBu, $t) {
+                $x->whereNull($t . '.id_area_kerja')
+                  ->whereExists(function ($s) use ($idBu, $t) {
+                      $s->select(DB::raw(1))
+                        ->from('stock_ctl_user_profil')
+                        ->whereColumn('stock_ctl_user_profil.id_user', $t . '.id_user_pemohon')
+                        ->where('stock_ctl_user_profil.id_bisnis_unit', $idBu);
+                  });
+            });
+        });
+    }
+
+    /** ID BU pemilik permintaan ini (lihat scopeUntukBisnisUnit). */
+    public function idBisnisUnit(): ?int
+    {
+        if ($this->id_area_kerja) {
+            $bu = DB::table('stock_ctl_area_kerja')
+                ->where('id_area_kerja', $this->id_area_kerja)
+                ->value('id_bisnis_unit');
+            if ($bu) {
+                return (int) $bu;
+            }
+        }
+
+        $bu = DB::table('stock_ctl_user_profil')
+            ->where('id_user', $this->id_user_pemohon)
+            ->value('id_bisnis_unit');
+
+        return $bu ? (int) $bu : null;
+    }
+
+    /**
      * Relasi ke area kerja
      */
     public function areaKerja()

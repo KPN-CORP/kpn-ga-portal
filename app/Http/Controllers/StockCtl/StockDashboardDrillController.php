@@ -85,13 +85,9 @@ class StockDashboardDrillController extends Controller
             ->orderBy('p.id_permintaan');
 
         if (!$isSuper) {
-            // sama dengan Laporan: hanya permintaan dari pemohon di Bisnis Unit akun ini
-            $q->whereExists(function ($s) use ($access) {
-                $s->select(DB::raw(1))
-                    ->from('stock_ctl_user_profil')
-                    ->whereColumn('stock_ctl_user_profil.id_user', 'p.id_user_pemohon')
-                    ->where('stock_ctl_user_profil.id_bisnis_unit', $access['id_bisnis_unit']);
-            });
+            // sama dengan Laporan: hanya permintaan dari area di Bisnis Unit akun ini
+            // (area tersimpan di permintaan, tidak ikut pindah kalau pemohon mutasi)
+            $q->where('a.id_bisnis_unit', $access['id_bisnis_unit']);
         }
 
         $hasil = $q->selectRaw(

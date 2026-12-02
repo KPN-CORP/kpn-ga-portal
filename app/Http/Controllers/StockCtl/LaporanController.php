@@ -555,12 +555,8 @@ class LaporanController extends Controller
 
         if (!$f['is_super']) {
             $idBuAkses = $f['access']['id_bisnis_unit'];
-            $query->whereExists(function ($q) use ($idBuAkses) {
-                $q->select(DB::raw(1))
-                    ->from('stock_ctl_user_profil')
-                    ->whereColumn('stock_ctl_user_profil.id_user', 'stock_ctl_permintaan.id_user_pemohon')
-                    ->where('stock_ctl_user_profil.id_bisnis_unit', $idBuAkses);
-            });
+            // BU dari area permintaan (tidak ikut pindah kalau pemohon mutasi)
+            $query->untukBisnisUnit($idBuAkses);
         }
 
         if ($f['id_area']) {

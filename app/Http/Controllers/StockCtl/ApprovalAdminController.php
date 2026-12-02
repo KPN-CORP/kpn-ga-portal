@@ -61,12 +61,8 @@ class ApprovalAdminController extends Controller
         // Filter bersama (scope unit + filter pencarian), dipakai untuk daftar dan hitungan tab
         $terapkanFilter = function ($q) use ($request, $unitAktif, $defaultBulan, $awalBulan, $akhirBulan) {
             if ($unitAktif) {
-                $q->whereExists(function ($sub) use ($unitAktif) {
-                    $sub->select(DB::raw(1))
-                        ->from('stock_ctl_user_profil')
-                        ->whereColumn('stock_ctl_user_profil.id_user', 'stock_ctl_permintaan.id_user_pemohon')
-                        ->where('stock_ctl_user_profil.id_bisnis_unit', $unitAktif);
-                });
+                // BU dari area permintaan (tidak ikut pindah kalau pemohon mutasi)
+                $q->untukBisnisUnit($unitAktif);
             }
             if ($request->filled('search')) {
                 $search = $request->search;
@@ -514,10 +510,7 @@ class ApprovalAdminController extends Controller
         $permintaan = Permintaan::with('pemohon', 'barang', 'areaKerja')->findOrFail($id);
 
         if (empty($access['is_super'])) {
-            $unitPemohon = DB::table('stock_ctl_user_profil')
-                ->where('id_user', $permintaan->id_user_pemohon)
-                ->value('id_bisnis_unit');
-            if ($unitPemohon != ($access['id_bisnis_unit'] ?? null)) {
+            if ($permintaan->idBisnisUnit() != ($access['id_bisnis_unit'] ?? null)) {
                 abort(403, 'Unit bisnis tidak sesuai.');
             }
         }
@@ -564,7 +557,7 @@ class ApprovalAdminController extends Controller
 
         // Notifikasi ke admin unit setelah commit; kegagalan notifikasi tidak membatalkan approve
         try {
-            foreach ($this->getAdminUsersByUnit($permintaan->id_user_pemohon) as $admin) {
+            foreach ($this->getAdminUsersByUnit($permintaan) as $admin) {
                 $admin->notify(new PermintaanMenungguAdmin($permintaan));
             }
         } catch (\Throwable $e) {
@@ -617,13 +610,11 @@ class ApprovalAdminController extends Controller
     }
 
     /**
-     * Admin unit bisnis pemohon (sama dengan penerima notifikasi pada approve L1 biasa).
+     * Admin unit bisnis pemilik permintaan (BU area permintaan; sama dengan penerima notifikasi pada approve L1 biasa).
      */
-    private function getAdminUsersByUnit($idPemohon)
+    private function getAdminUsersByUnit(Permintaan $permintaan)
     {
-        $unitPemohon = DB::table('stock_ctl_user_profil')
-            ->where('id_user', $idPemohon)
-            ->value('id_bisnis_unit');
+        $unitPemohon = $permintaan->idBisnisUnit();
         if (!$unitPemohon) {
             return collect();
         }
@@ -664,11 +655,7 @@ class ApprovalAdminController extends Controller
             abort(403, 'Anda bukan admin.');
         }
 
-        $unitPemohon = DB::table('stock_ctl_user_profil')
-            ->where('id_user', $permintaan->id_user_pemohon)
-            ->value('id_bisnis_unit');
-
-        if (!$access['is_super'] && $unitPemohon != $access['id_bisnis_unit']) {
+        if (!$access['is_super'] && $permintaan->idBisnisUnit() != $access['id_bisnis_unit']) {
             abort(403, 'Unit bisnis tidak sesuai.');
         }
 

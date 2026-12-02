@@ -106,12 +106,8 @@ class DashboardBadgeService
         if (!$isSuper) {
             $profil = UserProfil::where('id_user', $user->id)->first();
             $bisnisUnitId = $profil->id_bisnis_unit ?? null;
-            $query->whereExists(function ($q) use ($bisnisUnitId) {
-                $q->select(DB::raw(1))
-                  ->from('stock_ctl_user_profil')
-                  ->whereColumn('stock_ctl_user_profil.id_user', 'stock_ctl_permintaan.id_user_pemohon')
-                  ->where('stock_ctl_user_profil.id_bisnis_unit', $bisnisUnitId);
-            });
+            // BU dari area permintaan (tidak ikut pindah kalau pemohon mutasi)
+            $query->untukBisnisUnit($bisnisUnitId);
         }
 
         return $query->count();

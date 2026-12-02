@@ -136,7 +136,11 @@ class ApprovalL1Controller extends Controller
 
     private function getAdminUsersByArea($idAreaKerja, $idPemohon)
     {
-        $unitPemohon = DB::table('stock_ctl_user_profil')
+        // BU dari area permintaan (tidak ikut pindah kalau pemohon mutasi); cadangan: BU profil pemohon
+        $unitPemohon = $idAreaKerja
+            ? DB::table('stock_ctl_area_kerja')->where('id_area_kerja', $idAreaKerja)->value('id_bisnis_unit')
+            : null;
+        $unitPemohon = $unitPemohon ?: DB::table('stock_ctl_user_profil')
             ->where('id_user', $idPemohon)
             ->value('id_bisnis_unit');
         if (!$unitPemohon) {
