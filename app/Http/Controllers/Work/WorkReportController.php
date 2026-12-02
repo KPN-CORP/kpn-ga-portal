@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Work;
 use App\Exports\WorkReportsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Work\WorkReport;
+use App\Models\help_m\HelpLampiran;
+use App\Services\WorkReportHelpdeskException;
+use App\Services\WorkReportHelpdeskSync;
+use Illuminate\Validation\ValidationException;
 use App\Models\Work\WorkReportCategory;
 use App\Models\Work\WorkReportTarget;
 use App\Models\Work\WorkReportLog;
@@ -36,7 +40,7 @@ class WorkReportController extends Controller
         $startDate = \Carbon\Carbon::parse($month)->startOfMonth();
         $endDate = \Carbon\Carbon::parse($month)->endOfMonth();
 
-        $query = WorkReport::with(['category', 'creator'])
+        $query = WorkReport::with(['category', 'creator', 'tiket'])
             ->where('report_date', '<=', $endDate)
             ->whereRaw('COALESCE(report_date_end, report_date) >= ?', [$startDate->toDateString()]);
 
@@ -65,12 +69,38 @@ class WorkReportController extends Controller
     public function create()
     {
         $categories = WorkReportCategory::orderBy('name')->get();
-        return view('work-reports.create', compact('categories'));
+
+        // Tiket helpdesk (ON_PROCESS) yang ditangani user ini -> bisa dipilih untuk diambil datanya
+        $tikets = WorkReportHelpdeskSync::tiketUntukUser(Auth::user());
+        $catByName = $categories->keyBy(function ($c) {
+            return mb_strtolower(trim($c->name));
+        });
+
+        $tiketData = $tikets->map(function ($t) use ($catByName) {
+            $foto = WorkReportHelpdeskSync::fotoPertama($t);
+            $katNama = optional($t->kategori)->nama;
+            $match = $katNama ? $catByName->get(mb_strtolower(trim($katNama))) : null;
+
+            return [
+                'id'          => $t->id,
+                'nomor'       => $t->nomor_tiket,
+                'judul'       => $t->judul,
+                'deskripsi'   => $t->deskripsi,
+                'kategori'    => $katNama,
+                'category_id' => $match ? $match->id : null,
+                'foto_url'    => $foto ? route('help.proses.lampiran.preview', $foto->id) : null,
+            ];
+        })->values();
+
+        $selectedTiket = old('help_tiket_id', request('tiket'));
+
+        return view('work-reports.create', compact('categories', 'tikets', 'tiketData', 'selectedTiket'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'help_tiket_id' => 'nullable|integer',
             'category_id'   => 'required|exists:work_report_categories,id',
             'photo_before'  => 'nullable|image|max:50000',
             'photo_after'   => 'nullable|image|max:50000',
@@ -83,21 +113,66 @@ class WorkReportController extends Controller
             'description'   => 'required|string',
         ]);
 
+        // Tiket helpdesk (opsional): harus milik PIC yang login & masih ON_PROCESS
+        $tiket = null;
+        if (!empty($validated['help_tiket_id'])) {
+            $tiket = WorkReportHelpdeskSync::ambilTiketValid($validated['help_tiket_id'], Auth::user());
+            if (!$tiket) {
+                throw ValidationException::withMessages([
+                    'help_tiket_id' => 'Tiket tidak ditemukan, bukan tanggung jawab Anda, atau statusnya bukan ON_PROCESS.',
+                ]);
+            }
+        }
+
         $data = $validated;
+        $data['help_tiket_id']   = $tiket ? $tiket->id : null;
         $data['report_date_end'] = $this->normalizeEndDate($data);
         $data['created_by'] = Auth::id();
 
+        // Foto progres: upload sendiri, kalau kosong & ada tiket -> pakai foto pertama dari tiket
+        $fotoBeforeDariTiket = false;
         $data['photo_before'] = $this->compressAndStoreImage($request->file('photo_before'));
+        if (!$data['photo_before'] && $tiket) {
+            $data['photo_before'] = WorkReportHelpdeskSync::rujukFotoPertama($tiket);
+            $fotoBeforeDariTiket  = (bool) $data['photo_before'];
+        }
         $data['photo_after']  = $this->compressAndStoreImage($request->file('photo_after'));
 
-        $report = WorkReport::create($data);
+        try {
+            $report = DB::transaction(function () use ($data, $tiket, $fotoBeforeDariTiket) {
+                $report = WorkReport::create($data);
 
-        WorkReportLog::create([
-            'work_report_id' => $report->id,
-            'user_id'        => Auth::id(),
-            'action'         => 'created',
-            'new_data'       => $report->toArray(),
-        ]);
+                WorkReportLog::create([
+                    'work_report_id' => $report->id,
+                    'user_id'        => Auth::id(),
+                    'action'         => 'created',
+                    'new_data'       => $report->toArray(),
+                ]);
+
+                // Kirim balik ke helpdesk: data + foto, lalu langsung CLOSED
+                if ($tiket) {
+                    $fotoBaru = [];
+                    if ($report->photo_before && !$fotoBeforeDariTiket) {
+                        $fotoBaru[] = ['path' => $report->photo_before, 'label' => 'progres'];
+                    }
+                    if ($report->photo_after) {
+                        $fotoBaru[] = ['path' => $report->photo_after, 'label' => 'selesai'];
+                    }
+                    WorkReportHelpdeskSync::selesaikanDanTutup($report, $tiket, Auth::user(), $fotoBaru);
+                }
+
+                return $report;
+            });
+        } catch (\Throwable $e) {
+            // Transaksi gagal -> hapus file yang baru dibuat (file tiket / file yang dipakai bersama tidak ikut terhapus)
+            $this->hapusFileJikaTidakDipakai($data['photo_before'] ?? null);
+            $this->hapusFileJikaTidakDipakai($data['photo_after'] ?? null);
+
+            if ($e instanceof WorkReportHelpdeskException) {
+                throw ValidationException::withMessages(['help_tiket_id' => $e->getMessage()]);
+            }
+            throw $e;
+        }
 
         // ========== TAMBAHAN UNTUK AJAX ==========
         if ($request->expectsJson() || $request->ajax()) {
@@ -108,7 +183,9 @@ class WorkReportController extends Controller
         }
 
         return redirect()->route('work-reports.index')
-                         ->with('success', 'Laporan berhasil ditambahkan.');
+                         ->with('success', $tiket
+                            ? 'Laporan berhasil ditambahkan dan tiket ' . $tiket->nomor_tiket . ' otomatis ditutup.'
+                            : 'Laporan berhasil ditambahkan.');
     }
 
     public function edit(WorkReport $workReport)
@@ -144,25 +221,34 @@ class WorkReportController extends Controller
         $data    = $validated;
         $data['report_date_end'] = $this->normalizeEndDate($data);
 
+        $fotoLama = [];
+
         if ($request->hasFile('photo_before')) {
-            if ($workReport->photo_before && Storage::disk('private')->exists($workReport->photo_before)) {
-                Storage::disk('private')->delete($workReport->photo_before);
+            $baru = $this->compressAndStoreImage($request->file('photo_before'));
+            $data['photo_before'] = $baru ?: $workReport->photo_before;
+            if ($baru) {
+                $fotoLama[] = $workReport->photo_before;
             }
-            $data['photo_before'] = $this->compressAndStoreImage($request->file('photo_before'));
         } else {
             $data['photo_before'] = $workReport->photo_before;
         }
 
         if ($request->hasFile('photo_after')) {
-            if ($workReport->photo_after && Storage::disk('private')->exists($workReport->photo_after)) {
-                Storage::disk('private')->delete($workReport->photo_after);
+            $baru = $this->compressAndStoreImage($request->file('photo_after'));
+            $data['photo_after'] = $baru ?: $workReport->photo_after;
+            if ($baru) {
+                $fotoLama[] = $workReport->photo_after;
             }
-            $data['photo_after'] = $this->compressAndStoreImage($request->file('photo_after'));
         } else {
             $data['photo_after'] = $workReport->photo_after;
         }
 
         $workReport->update($data);
+
+        // File lama dihapus hanya jika tidak dipakai tiket helpdesk / laporan lain
+        foreach ($fotoLama as $lama) {
+            $this->hapusFileJikaTidakDipakai($lama);
+        }
 
         WorkReportLog::create([
             'work_report_id' => $workReport->id,
@@ -184,6 +270,27 @@ class WorkReportController extends Controller
                          ->with('success', 'Laporan berhasil diperbarui.');
     }
 
+    /**
+     * Hapus file foto hanya bila TIDAK dipakai lampiran tiket helpdesk dan TIDAK dipakai laporan lain.
+     * (File dipakai bersama antara laporan & tiket, jadi tidak boleh asal dihapus.)
+     */
+    private function hapusFileJikaTidakDipakai($path)
+    {
+        if (!$path || !Storage::disk('private')->exists($path)) {
+            return;
+        }
+        if (HelpLampiran::where('path_file', $path)->exists()) {
+            return;
+        }
+        $dipakaiLaporan = WorkReport::where(function ($q) use ($path) {
+            $q->where('photo_before', $path)->orWhere('photo_after', $path);
+        })->exists();
+        if ($dipakaiLaporan) {
+            return;
+        }
+        Storage::disk('private')->delete($path);
+    }
+
     /** Tanggal selesai kosong atau sama dengan tanggal mulai dianggap 1 hari (null). */
     private function normalizeEndDate(array $data)
     {
@@ -202,13 +309,6 @@ class WorkReportController extends Controller
 
         $oldData = $workReport->toArray();
 
-        if ($workReport->photo_before && Storage::disk('private')->exists($workReport->photo_before)) {
-            Storage::disk('private')->delete($workReport->photo_before);
-        }
-        if ($workReport->photo_after && Storage::disk('private')->exists($workReport->photo_after)) {
-            Storage::disk('private')->delete($workReport->photo_after);
-        }
-
         DB::transaction(function () use ($workReport, $oldData) {
             WorkReportLog::create([
                 'work_report_id' => $workReport->id,
@@ -218,6 +318,10 @@ class WorkReportController extends Controller
             ]);
             $workReport->delete();
         });
+
+        // Foto dihapus setelah laporan terhapus, dan hanya jika tidak dipakai tiket helpdesk / laporan lain
+        $this->hapusFileJikaTidakDipakai($oldData['photo_before'] ?? null);
+        $this->hapusFileJikaTidakDipakai($oldData['photo_after'] ?? null);
 
         return redirect()->route('work-reports.index')
                          ->with('success', 'Laporan dihapus.');

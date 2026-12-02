@@ -10,7 +10,7 @@ class WorkReport extends Model
     protected $table = 'work_reports';
 
     protected $fillable = [
-        'category_id', 'photo_before', 'photo_after', 'floor', 'location',
+        'category_id', 'help_tiket_id', 'photo_before', 'photo_after', 'floor', 'location',
         'report_date', 'report_date_end', 'start_time', 'end_time', 'description', 'created_by'
     ];
 
@@ -24,6 +24,11 @@ class WorkReport extends Model
     public function category()
     {
         return $this->belongsTo(WorkReportCategory::class, 'category_id');
+    }
+
+    public function tiket()
+    {
+        return $this->belongsTo(\App\Models\help_m\HelpTiket::class, 'help_tiket_id');
     }
 
     public function creator()

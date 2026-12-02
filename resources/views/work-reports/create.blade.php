@@ -10,6 +10,37 @@
     <form method="POST" action="{{ route('work-reports.store') }}" enctype="multipart/form-data" id="reportForm">
         @csrf
 
+        <!-- Tiket Helpdesk (opsional) -->
+        <div class="mb-4 p-4 rounded-lg border border-blue-100 bg-blue-50/50">
+            <label class="block text-sm font-medium text-gray-700">Tiket Helpdesk (opsional)</label>
+            <select name="help_tiket_id" id="help_tiket_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                <option value="">Tidak terkait tiket</option>
+                @foreach($tikets as $t)
+                    <option value="{{ $t->id }}" {{ (string) $selectedTiket === (string) $t->id ? 'selected' : '' }}>
+                        {{ $t->nomor_tiket }} - {{ \Illuminate\Support\Str::limit($t->judul, 70) }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="text-xs text-gray-500 mt-1">
+                Hanya tiket ON_PROCESS yang Anda tangani. Data tiket & foto pertamanya diambil otomatis.
+                Saat laporan disimpan, hasil pekerjaan dan foto dikirim ke tiket, lalu tiket <strong>langsung CLOSED</strong>.
+            </p>
+            @error('help_tiket_id')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+
+            <div id="tiketPreview" class="hidden mt-3 flex gap-3 items-start">
+                <a id="tiketFotoLink" href="#" target="_blank" class="hidden shrink-0">
+                    <img id="tiketFoto" src="" alt="Foto tiket" class="w-24 h-24 object-cover rounded-md border">
+                </a>
+                <div class="text-sm text-gray-700 min-w-0">
+                    <div class="font-semibold" id="tiketNomor"></div>
+                    <div id="tiketJudul"></div>
+                    <div class="text-xs text-gray-500 mt-1" id="tiketInfo"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- Kategori -->
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Kategori Pekerjaan</label>
@@ -30,7 +61,7 @@
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Foto Progres (opsional)</label>
             <input type="file" name="photo_before" accept="image/*" class="mt-1 block w-full" id="photo_before">
-            <p class="text-xs text-gray-500 mt-1">Bisa ambil langsung dari kamera HP. Maksimal 20 MB (akan dikompres).</p>
+            <p class="text-xs text-gray-500 mt-1" id="photoBeforeHint">Bisa ambil langsung dari kamera HP. Maksimal 20 MB (akan dikompres). Jika memilih tiket dan dikosongkan, foto pertama dari tiket dipakai.</p>
             @error('photo_before')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
@@ -121,6 +152,53 @@
 @endsection
 
 @push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tikets = @json($tiketData);
+    const sel   = document.getElementById('help_tiket_id');
+    if (!sel) return;
+    const box   = document.getElementById('tiketPreview');
+    const img   = document.getElementById('tiketFoto');
+    const link  = document.getElementById('tiketFotoLink');
+    const desc  = document.querySelector('textarea[name="description"]');
+    const cat   = document.querySelector('select[name="category_id"]');
+    let autoDesc = null;
+
+    function apply() {
+        const t = tikets.find(x => String(x.id) === String(sel.value));
+        if (!t) {
+            box.classList.add('hidden');
+            if (desc && autoDesc !== null && desc.value === autoDesc) desc.value = '';
+            autoDesc = null;
+            return;
+        }
+        box.classList.remove('hidden');
+        document.getElementById('tiketNomor').textContent = t.nomor;
+        document.getElementById('tiketJudul').textContent = t.judul || '';
+        document.getElementById('tiketInfo').textContent  = t.kategori ? 'Kategori helpdesk: ' + t.kategori : '';
+        if (t.foto_url) {
+            img.src = t.foto_url; link.href = t.foto_url; link.classList.remove('hidden');
+        } else {
+            img.removeAttribute('src'); link.classList.add('hidden');
+        }
+
+        // Isi keterangan dari tiket (tidak menimpa ketikan sendiri)
+        if (desc) {
+            const text = [t.judul, t.deskripsi].filter(Boolean).join('\n');
+            if (desc.value.trim() === '' || (autoDesc !== null && desc.value === autoDesc)) {
+                desc.value = text;
+                autoDesc = text;
+            }
+        }
+        // Kategori: pilih otomatis kalau nama kategori helpdesk sama dengan kategori pekerjaan
+        if (cat && t.category_id && !cat.value) cat.value = String(t.category_id);
+    }
+
+    sel.addEventListener('change', apply);
+    apply();
+});
+</script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const s = document.getElementById('report_date');
@@ -224,8 +302,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } else {
                 // Coba ambil pesan error dari response
-                const text = await response.text();
-                alert('Error: ' + text);
+                let msg = 'Terjadi kesalahan (' + response.status + ').';
+                try {
+                    const j = await response.json();
+                    if (j.errors) {
+                        msg = Object.values(j.errors).flat().join('\n');
+                    } else if (j.message) {
+                        msg = j.message;
+                    }
+                } catch (e) { /* biarkan pesan default */ }
+                alert(msg);
             }
         } catch (err) {
             alert('Network error: ' + err.message);

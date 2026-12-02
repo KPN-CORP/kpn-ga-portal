@@ -123,6 +123,9 @@
                         <p><i class="fas fa-layer-group w-5"></i> <strong>Lantai:</strong> {{ $report->floor }}</p>
                         <p><i class="fas fa-map-marker-alt w-5"></i> <strong>Lokasi:</strong> {{ $report->location }}</p>
                         <p><i class="fas fa-calendar-alt w-5"></i> <strong>Tanggal:</strong> {{ $report->date_label }}</p>
+                        @if($report->tiket)
+                            <p><i class="fas fa-ticket-alt w-5"></i> <strong>Tiket:</strong> {{ $report->tiket->nomor_tiket }}</p>
+                        @endif
                         <p><i class="fas fa-clock w-5"></i> <strong>Jam:</strong> {{ \Carbon\Carbon::parse($report->start_time)->format('H:i') }} - {{ \Carbon\Carbon::parse($report->end_time)->format('H:i') }}</p>
                         <p class="mt-2 pt-2 border-t"><i class="fas fa-tasks w-5"></i> <strong>Keterangan:</strong> {{ $report->description }}</p>
                     </div>
