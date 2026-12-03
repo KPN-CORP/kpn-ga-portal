@@ -640,7 +640,7 @@ class HelpTiketApprovalController extends Controller
     }
 
     /**
-     * Complete ticket (ON_PROCESS -> DONE).
+     * Complete ticket (ON_PROCESS -> CLOSED; log DONE dicatat bersama CLOSED).
      */
     public function complete(Request $request, HelpTiket $tiket)
     {
@@ -664,34 +664,52 @@ class HelpTiketApprovalController extends Controller
             DB::beginTransaction();
             
             $oldStatus = $tiket->status;
-            
-            // Update tiket
+            $pelId     = $user->pelanggan->id_pelanggan;
+            $nama      = $user->name ?? $user->username;
+
+            // Selesai = langsung ditutup. Log tetap dicatat ON_PROCESS -> DONE -> CLOSED
+            // (DONE 1 detik lebih awal dari CLOSED) supaya Timeline & Grafik tetap membaca waktu selesai.
+            $closedAt = now();
+            $doneAt   = $closedAt->copy()->subSecond();
+
             $tiket->update([
-                'status' => self::STATUS_TIKET['DONE'],
-                'diselesaikan_pada' => now()
+                'status'            => self::STATUS_TIKET['CLOSED'],
+                'diselesaikan_pada' => $doneAt,
+                'ditutup_pada'      => $closedAt,
             ]);
-            
-            // Log status
+
             HelpLogStatus::create([
-                'tiket_id' => $tiket->id,
-                'pengguna_id' => $user->pelanggan->id_pelanggan,
+                'tiket_id'    => $tiket->id,
+                'pengguna_id' => $pelId,
                 'status_lama' => $oldStatus,
                 'status_baru' => self::STATUS_TIKET['DONE'],
-                'catatan' => 'Tiket diselesaikan oleh ' . ($user->name ?? $user->username)
+                'catatan'     => 'Tiket diselesaikan oleh ' . $nama,
+                'created_at'  => $doneAt,
+                'updated_at'  => $doneAt,
             ]);
-            
+
+            HelpLogStatus::create([
+                'tiket_id'    => $tiket->id,
+                'pengguna_id' => $pelId,
+                'status_lama' => self::STATUS_TIKET['DONE'],
+                'status_baru' => self::STATUS_TIKET['CLOSED'],
+                'catatan'     => 'Tiket ditutup otomatis setelah diselesaikan',
+                'created_at'  => $closedAt,
+                'updated_at'  => $closedAt,
+            ]);
+
             // Komentar sistem
             HelpKomentar::create([
                 'tiket_id' => $tiket->id,
-                'pengguna_id' => $user->pelanggan->id_pelanggan,
-                'komentar' => 'Tiket telah diselesaikan',
+                'pengguna_id' => $pelId,
+                'komentar' => 'Tiket telah diselesaikan dan ditutup',
                 'pesan_sistem' => true,
                 'tipe_pesan_sistem' => 'STATUS_CHANGED'
             ]);
-            
+
             DB::commit();
             
-            return back()->with('success', 'Tiket berhasil diselesaikan!');
+            return back()->with('success', 'Tiket berhasil diselesaikan dan ditutup!');
                 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -883,72 +901,6 @@ class HelpTiketApprovalController extends Controller
             ]);
             
             return back()->with('error', 'Gagal mengubah status: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Close ticket (DONE -> CLOSED).
-     */
-    public function close(Request $request, HelpTiket $tiket)
-    {
-        $user = Auth::user();
-        
-        if (!$user->pelanggan) {
-            abort(403, 'Data pelanggan belum terhubung.');
-        }
-        
-        // Validasi: hanya penanggung jawab
-        if ($tiket->ditugaskan_ke !== $user->pelanggan->id_pelanggan) {
-            return back()->with('error', 'Hanya yang menangani tiket yang dapat menutup.');
-        }
-        
-        // Validasi status
-        if ($tiket->status !== self::STATUS_TIKET['DONE']) {
-            return back()->with('error', 'Hanya tiket dengan status DONE yang dapat ditutup.');
-        }
-
-        try {
-            DB::beginTransaction();
-            
-            $oldStatus = $tiket->status;
-            
-            // Update tiket
-            $tiket->update([
-                'status' => self::STATUS_TIKET['CLOSED'],
-                'ditutup_pada' => now()
-            ]);
-            
-            // Log status
-            HelpLogStatus::create([
-                'tiket_id' => $tiket->id,
-                'pengguna_id' => $user->pelanggan->id_pelanggan,
-                'status_lama' => $oldStatus,
-                'status_baru' => self::STATUS_TIKET['CLOSED'],
-                'catatan' => 'Tiket ditutup'
-            ]);
-            
-            // Komentar sistem
-            HelpKomentar::create([
-                'tiket_id' => $tiket->id,
-                'pengguna_id' => $user->pelanggan->id_pelanggan,
-                'komentar' => 'Tiket telah ditutup',
-                'pesan_sistem' => true,
-                'tipe_pesan_sistem' => 'STATUS_CHANGED'
-            ]);
-            
-            DB::commit();
-            
-            return back()->with('success', 'Tiket berhasil ditutup!');
-                
-        } catch (\Exception $e) {
-            DB::rollBack();
-            
-            Log::error('Gagal menutup tiket', [
-                'tiket_id' => $tiket->id,
-                'error' => $e->getMessage()
-            ]);
-            
-            return back()->with('error', 'Gagal menutup tiket: ' . $e->getMessage());
         }
     }
 

@@ -61,6 +61,7 @@
                         class="mt-1 w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                     <option value="">All Status</option>
                     @foreach(\App\Support\help_s\HelpStatus::LABEL as $kode => $teks)
+                        @continue($kode === 'DONE') {{-- DONE disembunyikan dari filter: tiket langsung CLOSED --}}
                         <option value="{{ $kode }}" {{ request('status') == $kode ? 'selected' : '' }}>{{ $teks }}</option>
                     @endforeach
                 </select>

@@ -65,42 +65,58 @@ class HelpProsesController extends Controller
         }
         // =============================================
 
-        // Filter lainnya (search, bisnis_unit, prioritas, kategori, tanggal)
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('nomor_tiket', 'LIKE', "%{$search}%")
-                ->orWhere('judul', 'LIKE', "%{$search}%")
-                ->orWhere('deskripsi', 'LIKE', "%{$search}%");
-            });
-        }
+        // Filter selain status (search, bisnis_unit, prioritas, kategori, tanggal).
+        // Dipakai untuk daftar tiket DAN badge jumlah di tab status, supaya angka tab ikut filter.
+        $terapkanFilter = function ($q) use ($request) {
+            if ($request->filled('search')) {
+                $search = $request->search;
+                $q->where(function ($w) use ($search) {
+                    $w->where('nomor_tiket', 'LIKE', "%{$search}%")
+                        ->orWhere('judul', 'LIKE', "%{$search}%")
+                        ->orWhere('deskripsi', 'LIKE', "%{$search}%");
+                });
+            }
 
-        if ($request->filled('bisnis_unit_id')) {
-            $query->where('bisnis_unit_id', $request->bisnis_unit_id);
-        }
+            if ($request->filled('bisnis_unit_id')) {
+                $q->where('bisnis_unit_id', $request->bisnis_unit_id);
+            }
 
-        if ($request->filled('prioritas')) {
-            $query->where('prioritas', $request->prioritas);
-        }
+            if ($request->filled('prioritas')) {
+                $q->where('prioritas', $request->prioritas);
+            }
 
-        if ($request->filled('kategori_id')) {
-            $query->where('kategori_id', $request->kategori_id);
-        }
+            if ($request->filled('kategori_id')) {
+                $q->where('kategori_id', $request->kategori_id);
+            }
 
-        if ($request->filled('start_date')) {
-            $startDate = Carbon::parse($request->start_date)->startOfDay();
-            $query->where('created_at', '>=', $startDate);
-        }
+            if ($request->filled('start_date')) {
+                $q->where('created_at', '>=', Carbon::parse($request->start_date)->startOfDay());
+            }
 
-        if ($request->filled('end_date')) {
-            $endDate = Carbon::parse($request->end_date)->endOfDay();
-            $query->where('created_at', '<=', $endDate);
+            if ($request->filled('end_date')) {
+                $q->where('created_at', '<=', Carbon::parse($request->end_date)->endOfDay());
+            }
+
+            return $q;
+        };
+
+        $terapkanFilter($query);
+
+        // Jumlah tiket per tab status (satu query, hak akses BU sama dengan daftar)
+        $hitungStatus = $terapkanFilter($this->aksesQuery($user))
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $tabCounts = [];
+        foreach (['HELP_GA_CORP', 'OPEN', 'ON_PROCESS', 'WAITING', 'CLOSED'] as $kodeStatus) {
+            $tabCounts[$kodeStatus] = (int) ($hitungStatus[$kodeStatus] ?? 0);
         }
 
         $query->orderBy('created_at', 'desc');
         $tiket = $query->paginate(15)->withQueryString();
 
-        return view('help_p.proses.index', compact('tiket', 'bisnisUnits', 'kategori'));
+        return view('help_p.proses.index', compact('tiket', 'bisnisUnits', 'kategori', 'tabCounts'));
     }
 
     /**

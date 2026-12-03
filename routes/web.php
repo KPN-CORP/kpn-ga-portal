@@ -222,8 +222,6 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/', [HelpTiketController::class, 'store'])->name('store');
             Route::get('/{tiket}', [HelpTiketController::class, 'show'])->name('show');
             Route::post('/{tiket}/komentar', [HelpTiketController::class, 'addKomentar'])->name('add-komentar');
-            Route::post('/{tiket}/konfirmasi', [HelpTiketController::class, 'konfirmasiSelesai'])->name('konfirmasi');
-            Route::post('/{tiket}/belum-selesai', [HelpTiketController::class, 'belumSelesai'])->name('belum-selesai');
             Route::prefix('lampiran')->name('lampiran.')->group(function () {
             Route::get('/{lampiran}/preview', [HelpTiketController::class, 'previewLampiran'])->name('preview');
             Route::get('/{lampiran}/download', [HelpTiketController::class, 'downloadLampiran'])->name('download');
@@ -246,7 +244,6 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('/{tiket}/waiting', [HelpTiketApprovalController::class, 'waiting'])->name('waiting');
                 Route::post('/{tiket}/resume', [HelpTiketApprovalController::class, 'resume'])->name('resume');
                 Route::post('/{tiket}/selesaikan', [HelpTiketApprovalController::class, 'complete'])->name('complete');
-                Route::post('/{tiket}/tutup', [HelpTiketApprovalController::class, 'close'])->name('close');
                 Route::post('/{tiket}/transfer-to-corp', [HelpTiketApprovalController::class, 'transferToCorp'])->name('transfer-to-corp');
                 Route::post('/{tiket}/vendor', [HelpTiketApprovalController::class, 'serahkanVendor'])->name('vendor.serahkan');
                 Route::post('/{tiket}/vendor/selesai', [HelpTiketApprovalController::class, 'selesaiVendor'])->name('vendor.selesai');

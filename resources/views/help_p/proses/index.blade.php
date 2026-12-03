@@ -1,11 +1,15 @@
 @extends('layouts.app-help-sidebar')
 
 @section('content')
+@php
+    $activeStatus = request('status', 'OPEN');
+@endphp
 <div class="space-y-6 text-sm text-gray-800 font-sans">
     {{-- HEADER --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h2 class="text-xl font-semibold text-gray-800">Proses Tiket</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Status: <span class="font-semibold text-gray-700">{{ $activeStatus !== '' ? str_replace('_', ' ', $activeStatus) : 'SEMUA' }}</span></p>
         </div>
 
         <div class="flex gap-2 w-full sm:w-auto">
@@ -22,43 +26,6 @@
                 Filters
             </button>
         </div>
-    </div>
-
-    {{-- ============ TOMBOL FILTER STATUS ============ --}}
-    @php
-        $activeStatus = request('status', 'OPEN');
-    @endphp
-    <div class="flex flex-wrap gap-2 px-2 sm:px-0">
-        <a href="{{ route('help.proses.index', array_merge(request()->except('status'), ['status' => 'HELP_GA_CORP'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'HELP_GA_CORP' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            HELP GA CORP
-        </a>
-        <a href="{{ route('help.proses.index', array_merge(request()->except('status'), ['status' => 'OPEN'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'OPEN' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            OPEN
-        </a>
-        <a href="{{ route('help.proses.index', array_merge(request()->except('status'), ['status' => 'ON_PROCESS'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'ON_PROCESS' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            ON PROCESS
-        </a>
-        <a href="{{ route('help.proses.index', array_merge(request()->except('status'), ['status' => 'WAITING'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'WAITING' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            WAITING
-        </a>
-        <a href="{{ route('help.proses.index', array_merge(request()->except('status'), ['status' => 'DONE'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'DONE' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            DONE
-        </a>
-        <a href="{{ route('help.proses.index', array_merge(request()->except('status'), ['status' => 'CLOSED'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'CLOSED' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            CLOSED
-        </a>
     </div>
 
     {{-- FILTER SECTION (lanjutan) --}}
@@ -81,7 +48,6 @@
                         <option value="OPEN" {{ request('status')=='OPEN'?'selected':'' }}>OPEN</option>
                         <option value="ON_PROCESS" {{ request('status')=='ON_PROCESS'?'selected':'' }}>ON PROCESS</option>
                         <option value="WAITING" {{ request('status')=='WAITING'?'selected':'' }}>WAITING</option>
-                        <option value="DONE" {{ request('status')=='DONE'?'selected':'' }}>DONE</option>
                         <option value="CLOSED" {{ request('status')=='CLOSED'?'selected':'' }}>CLOSED</option>
                     </select>
                 </div>
@@ -163,6 +129,40 @@
                 </div>
             </div>
         </form>
+    </div>
+
+    {{-- TAB STATUS (gaya sama dengan /drms/approval/admin): link biasa, filter ikut terbawa.
+         HP: grid 3 kolom tanpa geser samping. Desktop: tab garis bawah + badge jumlah. --}}
+    @php
+        $statusTabs = [
+            'HELP_GA_CORP' => 'HELP GA CORP',
+            'OPEN'         => 'OPEN',
+            'ON_PROCESS'   => 'ON PROCESS',
+            'WAITING'      => 'WAITING',
+            'CLOSED'       => 'CLOSED',
+        ];
+        $tabBadge = [
+            'HELP_GA_CORP' => 'bg-purple-100 text-purple-800',
+            'OPEN'         => 'bg-yellow-100 text-yellow-800',
+            'ON_PROCESS'   => 'bg-blue-100 text-blue-800',
+            'WAITING'      => 'bg-orange-100 text-orange-800',
+            'CLOSED'       => 'bg-gray-200 text-gray-700',
+        ];
+    @endphp
+    <div class="grid grid-cols-3 gap-2 md:flex md:gap-1 md:border-b md:border-gray-200">
+        @foreach($statusTabs as $kodeTab => $namaTab)
+            @php
+                $isActive = $activeStatus === $kodeTab;
+                $jumlah   = $tabCounts[$kodeTab] ?? 0;
+            @endphp
+            <a href="{{ route('help.proses.index', array_merge(request()->except(['status', 'page']), ['status' => $kodeTab])) }}"
+               class="flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold text-center transition
+                      md:flex-row md:gap-0 md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-sm md:-mb-px
+                      {{ $isActive ? 'bg-blue-600 border-blue-600 text-white md:bg-transparent md:text-blue-600' : 'bg-white border-gray-200 text-gray-600 md:bg-transparent md:border-transparent md:text-gray-500 md:hover:text-gray-700' }}">
+                <span>{{ $namaTab }}</span>
+                <span class="md:ml-1 px-2 py-0.5 rounded-full text-xs font-semibold {{ $jumlah > 0 ? ($tabBadge[$kodeTab] ?? 'bg-gray-100 text-gray-600') : 'bg-gray-100 text-gray-400' }}">{{ $jumlah }}</span>
+            </a>
+        @endforeach
     </div>
 
     {{-- MODAL DOWNLOAD REPORT --}}
@@ -319,8 +319,7 @@
         <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-50 rounded-full mb-4">
             <i class="fas fa-check-circle text-2xl text-blue-400"></i>
         </div>
-        <h3 class="text-lg font-medium text-gray-700 mb-2">Tidak ada tiket yang open</h3>
-        <p class="text-gray-500">Semua tiket ditangani atau belum ada tiket yang dibuat.</p>
+        <h3 class="text-lg font-medium text-gray-700 mb-2">Tidak ada tiket</h3>
     </div>
     @else
     <div class="bg-white border rounded-xl overflow-x-auto">
@@ -485,7 +484,7 @@ document.getElementById('toggleFilterBtn')?.addEventListener('click', () => {
 document.addEventListener('DOMContentLoaded', function() {
     const filterSection = document.getElementById('filterSection');
     const urlParams = new URLSearchParams(window.location.search);
-    const filterParams = ['search', 'status', 'bisnis_unit_id', 'prioritas', 'kategori_id', 'start_date', 'end_date'];
+    const filterParams = ['search', 'bisnis_unit_id', 'prioritas', 'kategori_id', 'start_date', 'end_date'];
     let hasRealFilter = false;
     for (let [key, value] of urlParams.entries()) {
         if (key === 'page') continue;

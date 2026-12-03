@@ -161,7 +161,6 @@
                 $showWaitingForm = ($tiket->status === 'ON_PROCESS' && $isAssigned);
                 $showResumeForm = ($tiket->status === 'WAITING' && $isAssigned);
                 $showCompleteButton = ($tiket->status === 'ON_PROCESS' && $isAssigned);
-                $showCloseButton = ($tiket->status === 'DONE' && $isAssigned);
                 $showTransferButton = (in_array($tiket->status, ['ON_PROCESS', 'WAITING']) && $isAssigned);
 
                 $hasFullAccess = $currentUser && $currentUser->hasFullGaHelpAccess();
@@ -194,7 +193,7 @@
                             <button type="button"
                                     onclick="confirmComplete(this)"
                                     class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
-                                <i class="fas fa-check-circle mr-2"></i> Selesaikan Tiket
+                                <i class="fas fa-check-circle mr-2"></i> Selesaikan &amp; Tutup Tiket
                             </button>
                         </form>
                     @endif
@@ -229,17 +228,6 @@
                                     onclick="confirmVendorSelesai(this)"
                                     class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition-colors">
                                 <i class="fas fa-flag-checkered mr-2"></i> Vendor Selesai ({{ $vendorAktif->nama_vendor }})
-                            </button>
-                        </form>
-                    @endif
-
-                    @if($showCloseButton)
-                        <form action="{{ route('help.proses.close', $tiket) }}" method="POST">
-                            @csrf
-                            <button type="button"
-                                    onclick="confirmClose(this)"
-                                    class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-gray-800 hover:bg-gray-900 text-white font-medium rounded-lg transition-colors">
-                                <i class="fas fa-lock mr-2"></i> Tutup Tiket
                             </button>
                         </form>
                     @endif
@@ -630,22 +618,6 @@
             confirmButtonText: 'Ya, Selesaikan',
             cancelButtonText: 'Batal',
             confirmButtonColor: '#22c55e',
-        }).then((result) => {
-            if (result.isConfirmed) {
-                button.closest('form').submit();
-            }
-        });
-    };
-
-    window.confirmClose = function(button) {
-        Swal.fire({
-            title: 'Tutup Tiket',
-            text: 'Tiket tidak dapat diubah lagi. Lanjutkan?',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Ya, Tutup',
-            cancelButtonText: 'Batal',
-            confirmButtonColor: '#6b7280',
         }).then((result) => {
             if (result.isConfirmed) {
                 button.closest('form').submit();
