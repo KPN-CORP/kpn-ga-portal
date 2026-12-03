@@ -58,3 +58,18 @@
     <textarea name="deskripsi" rows="3" 
         class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">{{ old('deskripsi', $barang->deskripsi ?? '') }}</textarea>
 </div>
+
+<div class="mb-4" x-data="{ preview: null }">
+    <label class="block text-sm font-medium text-gray-600 mb-1">Foto Barang (opsional)</label>
+    <div class="flex items-center gap-3">
+        <div class="h-16 w-16 rounded-lg bg-gray-100 text-gray-300 flex items-center justify-center overflow-hidden shrink-0">
+            <template x-if="preview"><img :src="preview" class="h-full w-full object-cover" alt="Pratinjau foto"></template>
+            <template x-if="!preview"><span class="text-xs">Foto</span></template>
+        </div>
+        <input type="file" name="gambar" accept="image/jpeg,image/png,image/webp"
+               @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null"
+               class="text-xs text-gray-600 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100">
+    </div>
+    <p class="text-xs text-gray-500 mt-1">JPG, PNG, atau WebP, maksimal 2 MB. Foto dikecilkan otomatis.</p>
+    @error('gambar') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+</div>

@@ -6,7 +6,10 @@ use App\Models\BisnisUnit;
 use App\Models\StockCtl\Barang;
 use App\Models\StockCtl\Stok;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class BarangController extends Controller
@@ -61,11 +64,16 @@ class BarangController extends Controller
             'satuan'      => 'nullable|string|max:20',
             'harga'       => 'nullable|numeric|min:0',
             'deskripsi'   => 'nullable|string',
+            'gambar'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        Barang::create($request->only(['kode_barang', 'nama_barang', 'satuan', 'harga', 'deskripsi']) + [
-            'id_bisnis_unit' => $idBu,
-        ]);
+        $data = $request->only(['kode_barang', 'nama_barang', 'satuan', 'harga', 'deskripsi']);
+        $data['id_bisnis_unit'] = $idBu;
+        if ($request->hasFile('gambar')) {
+            $data['gambar'] = $this->simpanGambar($request->file('gambar'));
+        }
+
+        Barang::create($data);
 
         return redirect()->route('stock-ctl.barang.index')
             ->with('success', 'Barang berhasil ditambahkan.');
@@ -96,13 +104,28 @@ class BarangController extends Controller
             'satuan'         => 'nullable|string|max:20',
             'harga'          => 'nullable|numeric|min:0',
             'deskripsi'      => 'nullable|string',
+            'gambar'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'hapus_gambar'   => 'nullable|boolean',
         ]);
 
         $data = $request->only(['kode_barang', 'nama_barang', 'satuan', 'harga', 'deskripsi']);
         if ($barang->id_bisnis_unit === null && $idBu !== null) {
             $data['id_bisnis_unit'] = $idBu;
         }
+
+        // Foto: ganti dengan yang baru, atau hapus bila dicentang
+        $gambarLama = $barang->gambar;
+        if ($request->hasFile('gambar')) {
+            $data['gambar'] = $this->simpanGambar($request->file('gambar'));
+        } elseif ($request->boolean('hapus_gambar')) {
+            $data['gambar'] = null;
+        }
+
         $barang->update($data);
+
+        if ($gambarLama && array_key_exists('gambar', $data) && $data['gambar'] !== $gambarLama) {
+            Barang::bersihkanFileGambar($gambarLama);
+        }
 
         return redirect()->route('stock-ctl.barang.index')
             ->with('success', 'Barang berhasil diperbarui.');
@@ -131,12 +154,55 @@ class BarangController extends Controller
                 ->with('success', 'Barang dihapus. Riwayat permintaan dan transaksi barang ini tetap tersimpan.');
         }
 
+        $gambar = $barang->gambar;
         DB::transaction(function () use ($barang) {
             Stok::where('id_barang', $barang->id_barang)->delete(); // hanya baris stok kosong
             $barang->forceDelete();
         });
+        Barang::bersihkanFileGambar($gambar);
 
         return redirect()->route('stock-ctl.barang.index')
             ->with('success', 'Barang dihapus permanen (belum pernah dipakai).');
+    }
+
+    /**
+     * Simpan foto barang di disk public (storage/app/public/stock-ctl/barang).
+     * Bila ekstensi GD aktif, foto dikecilkan (maks 800 px) dan disimpan sebagai JPG
+     * supaya modal permintaan tetap ringan di HP.
+     */
+    private function simpanGambar(UploadedFile $file): string
+    {
+        $dir = 'stock-ctl/barang';
+
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
+            return $file->store($dir, 'public');
+        }
+
+        $src = @imagecreatefromstring(file_get_contents($file->getRealPath()));
+        if (!$src) {
+            return $file->store($dir, 'public');
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $maks = 800;
+        $skala = max($w, $h) > $maks ? $maks / max($w, $h) : 1;
+        $nw = max(1, (int) round($w * $skala));
+        $nh = max(1, (int) round($h * $skala));
+
+        $dst = imagecreatetruecolor($nw, $nh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // latar putih untuk PNG transparan
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+
+        ob_start();
+        imagejpeg($dst, null, 82);
+        $bin = ob_get_clean();
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        $path = $dir . '/' . Str::uuid() . '.jpg';
+        Storage::disk('public')->put($path, $bin);
+
+        return $path;
     }
 }

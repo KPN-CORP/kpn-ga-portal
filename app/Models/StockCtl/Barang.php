@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class Barang extends Model
@@ -22,9 +23,33 @@ class Barang extends Model
         'satuan',
         'harga',
         'deskripsi',
+        'gambar',
         'is_msl_only',
         'id_bisnis_unit',
     ];
+
+    // gambar_url ikut ke JSON (dipakai modal edit dan form permintaan)
+    protected $appends = ['gambar_url'];
+
+    /** URL foto barang, atau null bila belum ada foto (tampilan memakai placeholder). */
+    public function getGambarUrlAttribute(): ?string
+    {
+        return $this->gambar ? asset('storage/' . $this->gambar) : null;
+    }
+
+    /**
+     * Hapus file foto dari disk bila sudah tidak dipakai barang mana pun
+     * (barang salinan antar Bisnis Unit memakai file yang sama).
+     */
+    public static function bersihkanFileGambar(?string $path): void
+    {
+        if (!$path) {
+            return;
+        }
+        if (!static::withTrashed()->where('gambar', $path)->exists()) {
+            Storage::disk('public')->delete($path);
+        }
+    }
 
     // RELASI KE STOK (WAJIB ADA)
     public function stok()
@@ -106,6 +131,7 @@ class Barang extends Model
             'satuan'         => $this->satuan,
             'harga'          => $this->harga,
             'deskripsi'      => $this->deskripsi,
+            'gambar'         => $this->gambar,
             'is_msl_only'    => $this->is_msl_only,
             'id_bisnis_unit' => $idBu,
         ]);
