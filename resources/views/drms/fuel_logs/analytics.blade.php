@@ -150,6 +150,9 @@
                         Reset
                     </a>
                 @endif
+                <a href="{{ route('drms.fuel-logs.analytics.export', request()->query()) }}" class="flex-1 lg:flex-none text-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    📥 Excel
+                </a>
             </div>
         </form>
 

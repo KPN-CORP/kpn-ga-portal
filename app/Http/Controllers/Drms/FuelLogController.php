@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Shared\Date as XlDate;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use App\Exports\FuelLogAnalyticsExport;
+use App\Exports\FuelLogAnalyticsSheet;
 
 class FuelLogController extends Controller
 {
@@ -620,6 +625,194 @@ class FuelLogController extends Controller
             'result', 'summary', 'vehicles', 'vehicleDetail', 'businessUnits', 'filterBusinessUnitId',
             'year', 'month', 'dateFrom', 'dateTo'
         ));
+    }
+
+    /**
+     * Download analitik BBM/EV sebagai Excel (.xlsx) -- isi SAMA dengan halaman analytics
+     * (filter BU, kendaraan, tahun/bulan ikut), tapi lengkap sampai tiap pengisian.
+     * Memakai buildVehicleFillDetail() + baselineFillsBefore() yang sama dengan halaman,
+     * jadi angka jarak / efisiensi / deviasi dijamin identik dengan yang tampil.
+     */
+    public function exportAnalytics(Request $request)
+    {
+        $buId = $this->effectiveBusinessUnitId($request);
+        [$year, $month] = PeriodeFilter::resolve($request, false);
+        [$dateFrom, $dateTo] = PeriodeFilter::range($year, $month);
+
+        $query = FuelLog::with(['vehicle', 'driver', 'user', 'verifier'])
+            ->where('is_draft', 0)
+            ->when($buId, fn($q) => $q->whereHas('vehicle', fn($sq) => $sq->where('business_unit_id', $buId)));
+
+        if ($request->filled('vehicle_id')) {
+            $query->where('vehicle_id', $request->vehicle_id);
+        }
+        PeriodeFilter::apply($query, 'filling_date', $year, $month);
+
+        $logs = $query->orderBy('vehicle_id')->orderBy('filling_date')->get();
+        $logsById = $logs->keyBy('id');
+        $baselines = $this->baselineFillsBefore($logs, $dateFrom, $buId);
+        $buNames = \App\Models\BisnisUnit::pluck('nama_bisnis_unit', 'id_bisnis_unit');
+
+        $toXl = fn ($d) => $d ? XlDate::PHPToExcel(\Carbon\Carbon::parse($d)) : null;
+        $statusLabel = [
+            'normal' => 'Normal',
+            'yellow' => 'Warning Kuning (boros >5%)',
+            'red'    => 'Warning Merah (boros >10%)',
+        ];
+
+        $summaryRows = [];
+        $detailByPlate = [];
+
+        foreach ($logs->groupBy('vehicle_id') as $vehicleId => $items) {
+            $detail = $this->buildVehicleFillDetail($items, $baselines[$vehicleId] ?? null);
+            if (!$detail) continue;
+            $vehicle = $detail['vehicle'];
+            $standard = $detail['standard'];
+            $buName = $buNames[$vehicle->business_unit_id] ?? '-';
+            $rows = collect($detail['rows']);
+
+            // ----- Sheet 1: ringkasan per kendaraan (rumus sama dengan analytics()) -----
+            $validRows = $rows->filter(fn ($r) => $r['distance'] !== null && $r['efficiency'] !== null);
+            $actual = $validRows->isNotEmpty() ? round($validRows->avg('efficiency'), 2) : null;
+            $deviation = null;
+            $level = null;
+            if ($actual !== null) {
+                $deviation = round((($standard - $actual) / $standard) * 100, 1);
+                $level = $deviation > 10 ? 'red' : ($deviation > 5 ? 'yellow' : 'normal');
+            }
+            $lastRow = $rows->last();
+
+            $summaryRows[] = [
+                $vehicle->plate_number,
+                $vehicle->type,
+                $buName,
+                $vehicle->fuel_type ?: 'BBM',
+                $items->count(),
+                (float) $items->sum('fuel_liters'),
+                $detail['fuel_unit_label'],
+                (float) $items->sum('total_cost'),
+                (int) $rows->sum('distance'),
+                $standard,
+                $detail['unit_label'],
+                $actual,
+                $deviation,
+                $level ? $statusLabel[$level] : 'Belum ada pembanding',
+                $toXl($lastRow['current_date'] ?? null),
+                $lastRow['distance'] ?? null,
+                $lastRow['efficiency'] ?? null,
+                ($lastRow['warning_level'] ?? null) ? $statusLabel[$lastRow['warning_level']] : '-',
+            ];
+
+            // ----- Sheet 2: detail per pengisian -----
+            foreach ($rows as $r) {
+                $entry = $r['entries'][0] ?? [];
+                $log = $logsById[$entry['id'] ?? 0] ?? null;
+
+                if (!$r['carries_day_calc']) {
+                    $status = 'Digabung ke isi terakhir di hari yang sama';
+                } elseif ($r['warning_level']) {
+                    $status = $statusLabel[$r['warning_level']];
+                } else {
+                    $status = 'Belum ada pembanding (pengisian pertama)';
+                }
+
+                $detailByPlate[(string) $vehicle->plate_number . '|' . $vehicleId][] = [
+                    $vehicle->plate_number,
+                    $vehicle->type,
+                    $buName,
+                    $vehicle->fuel_type ?: 'BBM',
+                    $toXl($r['previous_date']),
+                    $r['previous_odometer'],
+                    $r['previous_date'] ? ($r['previous_outside'] ? 'Ya (sebelum periode)' : 'Tidak') : '-',
+                    $toXl($r['current_date']),
+                    $r['current_odometer'],
+                    $r['same_day_count'] > 1 ? $r['same_day_index'] . ' dari ' . $r['same_day_count'] : '1',
+                    (float) $r['liters'],
+                    $detail['fuel_unit_label'],
+                    $log && $log->fuel_price_per_liter !== null ? (float) $log->fuel_price_per_liter : null,
+                    (float) $r['cost'],
+                    $r['distance'],
+                    $r['eff_liters'] !== null ? (float) $r['eff_liters'] : null,
+                    $r['efficiency'],
+                    $detail['unit_label'],
+                    $standard,
+                    $r['deviation_percent'],
+                    $status,
+                    $entry['driver'] ?? '-',
+                    ($entry['approved'] ?? false) ? 'Sudah diverifikasi' : 'Menunggu verifikasi',
+                    $entry['approver'] ?? null,
+                    $log && $log->verified_at ? $toXl($log->verified_at) : null,
+                    $log->notes ?? null,
+                    $entry['id'] ?? null,
+                ];
+            }
+        }
+
+        // Ringkasan: pengisian terbaru di atas (sama seperti halaman); detail: per plat lalu kronologis
+        usort($summaryRows, fn ($a, $b) => ($b[14] ?? 0) <=> ($a[14] ?? 0));
+        ksort($detailByPlate);
+        $detailRows = [];
+        foreach ($detailByPlate as $rows) {
+            foreach ($rows as $row) $detailRows[] = $row;
+        }
+
+        $date = NumberFormat::FORMAT_DATE_DDMMYYYY;
+        $int  = '#,##0';
+        $dec  = '#,##0.00';
+
+        $summarySheet = new FuelLogAnalyticsSheet('Ringkasan Kendaraan', [
+            'Plat Nomor', 'Tipe', 'Business Unit', 'Jenis BBM', 'Jumlah Pengisian',
+            'Total Isi', 'Satuan', 'Total Biaya (Rp)', 'Total Jarak (km)',
+            'Standar Efisiensi', 'Satuan Efisiensi', 'Efisiensi Aktual (rata-rata)', 'Deviasi dari Standar (%)', 'Status',
+            'Tgl Pengisian Terakhir', 'Jarak Interval Terakhir (km)', 'Efisiensi Interval Terakhir', 'Status Interval Terakhir',
+        ], $summaryRows, [
+            'E' => $int, 'F' => $dec, 'H' => $int, 'I' => $int, 'J' => $dec, 'L' => $dec, 'M' => '0.0',
+            'O' => $date, 'P' => $int, 'Q' => $dec,
+        ]);
+
+        $detailSheet = new FuelLogAnalyticsSheet('Detail Pengisian', [
+            'Plat Nomor', 'Tipe', 'Business Unit', 'Jenis BBM',
+            'Tgl Pengisian Sebelumnya', 'Odometer Sebelumnya (km)', 'Pembanding dari Luar Periode',
+            'Tgl Pengisian', 'Odometer (km)', 'Isi ke- (hari itu)',
+            'Jumlah Isi', 'Satuan', 'Harga per Satuan (Rp)', 'Biaya (Rp)',
+            'Jarak Interval (km)', 'Total Isi Dipakai Hitung (hari itu)', 'Efisiensi Aktual', 'Satuan Efisiensi', 'Standar', 'Deviasi dari Standar (%)', 'Status Efisiensi',
+            'Driver', 'Status Verifikasi', 'Diverifikasi Oleh', 'Waktu Verifikasi', 'Catatan', 'ID Log',
+        ], $detailRows, [
+            'E' => $date, 'F' => $int, 'H' => $date, 'I' => $int,
+            'K' => $dec, 'M' => $int, 'N' => $int, 'O' => $int, 'P' => $dec, 'Q' => $dec, 'S' => $dec, 'T' => '0.0',
+            'Y' => 'dd/mm/yyyy hh:mm',
+        ]);
+
+        $periode = $year === null ? 'Semua data' : ($month ? sprintf('%02d/%d', $month, $year) : 'Tahun ' . $year);
+        $vehicleLabel = 'Semua kendaraan';
+        if ($request->filled('vehicle_id')) {
+            $v = Vehicle::find($request->vehicle_id);
+            $vehicleLabel = $v ? $v->plate_number . ' - ' . $v->type : 'ID ' . $request->vehicle_id;
+        }
+        $infoRows = [
+            ['Laporan', 'Analitik Konsumsi BBM / Listrik (DRMS Fuel Logs)'],
+            ['Business Unit', $buId ? ($buNames[$buId] ?? $buId) : 'Semua BU'],
+            ['Kendaraan', $vehicleLabel],
+            ['Periode', $periode],
+            ['Jumlah pengisian (non-draft)', $logs->count()],
+            ['Jumlah kendaraan', count($summaryRows)],
+            ['Diexport oleh', Auth::user()->name ?? '-'],
+            ['Tanggal export', now()->format('d/m/Y H:i')],
+            ['', ''],
+            ['Standar efisiensi', 'BBM 8 km/L, Listrik 6 km/kWh (CP Perjalanan Dinas MAR 2026)'],
+            ['Deviasi (%)', '(Standar - Efisiensi aktual) / Standar x 100. Positif = di bawah standar (boros), negatif = lebih irit dari standar.'],
+            ['Status', 'Merah: deviasi > 10%. Kuning: deviasi > 5%. Normal: deviasi <= 5% (termasuk yang lebih irit).'],
+            ['Jarak & efisiensi', 'Dihitung antar-HARI: odometer tertinggi hari ini - odometer tertinggi hari pengisian sebelumnya, dibagi total isi di hari itu. Hasilnya ditempel di pengisian terakhir hari itu; isi lain di hari yang sama ditandai "Digabung".'],
+            ['Pengisian pertama di periode', 'Dibandingkan dengan pengisian terakhir sebelum periode (kolom "Pembanding dari Luar Periode" = Ya).'],
+            ['Efisiensi Aktual (Ringkasan)', 'Rata-rata efisiensi semua interval yang valid pada periode.'],
+            ['Draft', 'Tidak ikut (draft belum punya jumlah isi / harga).'],
+            ['Verifikasi', 'Semua pengisian ikut dihitung, termasuk yang belum diverifikasi.'],
+        ];
+        $infoSheet = new FuelLogAnalyticsSheet('Info & Filter', ['Keterangan', 'Isi'], $infoRows, [], false);
+
+        $filename = 'analitik-bbm-' . now()->format('Ymd-His') . '.xlsx';
+
+        return Excel::download(new FuelLogAnalyticsExport([$summarySheet, $detailSheet, $infoSheet]), $filename);
     }
 
     /**

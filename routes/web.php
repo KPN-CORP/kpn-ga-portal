@@ -479,6 +479,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::get('fuel-logs/analytics', [FuelLogController::class, 'analytics'])->name('fuel-logs.analytics');
+        Route::get('fuel-logs/analytics/export', [FuelLogController::class, 'exportAnalytics'])->name('fuel-logs.analytics.export');
         Route::patch('fuel-logs/{id}/verify', [FuelLogController::class, 'verify'])->name('fuel-logs.verify');
 
         Route::middleware(['mobile.only'])->group(function () {
