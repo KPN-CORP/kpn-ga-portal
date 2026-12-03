@@ -111,8 +111,8 @@
     /* [BARU v3.3] sebelum Alpine memberi class open/closed, dropdown jangan memakan tempat (hindari menu di bawahnya bergeser) */
     .sidebar .dropdown-content:not(.open):not(.closed) { max-height: 0; }
     /* animasi hanya aktif setelah .sb-ready (yaitu saat user klik tombol minimize / Ctrl+B) */
-    html.sb-ready.sb-on .sidebar { transition: width .3s cubic-bezier(.4, 0, .2, 1), transform .3s cubic-bezier(.4, 0, .2, 1); }
-    html.sb-ready.sb-on [class*="ml-64"] { transition: margin-left .3s cubic-bezier(.4, 0, .2, 1) !important; }
+    html.sb-ready.sb-on .sidebar { transition: width .1s cubic-bezier(.4, 0, .2, 1), transform .1s cubic-bezier(.4, 0, .2, 1); }
+    html.sb-ready.sb-on [class*="ml-64"] { transition: margin-left .1s cubic-bezier(.4, 0, .2, 1) !important; }
 
     html.sb-on .sb-toggle {
         display: flex; align-items: center; justify-content: center;
@@ -125,12 +125,12 @@
     }
     html.sb-ready.sb-on .sb-toggle {                                       /* [BARU v3] transisi tombol hanya setelah .sb-ready */
         opacity: 1;
-        transition: left .3s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, transform .2s ease, color .2s ease, box-shadow .2s ease;
+        transition: left .1s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, transform .2s ease, color .2s ease, box-shadow .2s ease;
     }
     html.sb-on .sb-toggle:hover { color: rgb(var(--accent-dark)); box-shadow: 0 4px 14px rgba(var(--accent) / .30); transform: scale(1.1); }
     html.sb-on .sb-toggle:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
     .sb-toggle svg { width: .95rem; height: .95rem; }
-    html.sb-ready .sb-toggle svg { transition: transform .3s ease; }       /* [UBAH v3] */
+    html.sb-ready .sb-toggle svg { transition: transform .1s ease; }       /* [UBAH v3] */
     html.sb-collapsed .sb-toggle svg { transform: rotate(180deg); }
 
     /* tooltip label */
@@ -186,7 +186,7 @@
     /* [UBAH v3.3] dulu: display:none (loncat saat dibuka lagi). Sekarang dilipat: tinggi 0 + transparan + tidak bisa diklik/fokus */
     html.sb-on.sb-collapsed .sidebar nav .dropdown-content { max-height: 0 !important; opacity: 0 !important; visibility: hidden; pointer-events: none; }
     /* menutup: visibility baru "hidden" setelah animasi lipat selesai; membuka: langsung visible lalu tinggi tumbuh halus */
-    html.sb-ready.sb-on.sb-collapsed .sidebar nav .dropdown-content { transition: max-height .3s ease, opacity .25s ease, visibility 0s linear .3s; }
+    html.sb-ready.sb-on.sb-collapsed .sidebar nav .dropdown-content { transition: max-height .1s ease, opacity .1s ease, visibility 0s linear .1s; }
     html.sb-on.sb-collapsed .sidebar nav .sidebar-link.active { background: rgba(var(--accent) / .12); }
     html.sb-on.sb-collapsed .sidebar nav .sidebar-link.active::before { top: 10px; bottom: 10px; }
     html.sb-on.sb-collapsed .sidebar nav .dropdown-toggle.sb-fly-open { background-color: rgba(var(--accent) / .12); }
@@ -271,7 +271,7 @@
             closeFly(); hideTip(); sync();
             if (animate) ddTimer = setTimeout(function () {    // bersihkan setelah animasi selesai
                 dds.forEach(function (el) { el.style.maxHeight = ''; el.style.transition = ''; });
-            }, 380);
+            }, 160);
         }
         btn.addEventListener('click', function () { setCollapsed(!isCollapsed()); });
         document.addEventListener('keydown', function (e) {
@@ -325,6 +325,7 @@
         fly.setAttribute('role', 'menu');
         document.body.appendChild(fly);
         var flyHost = null, openT = null, closeT = null;
+        var pinned = false;                                   // [BARU] true = dropdown dikunci terbuka lewat klik (tidak menutup saat mouse pergi)
 
         function cleanClone(node) {
             // clone tidak boleh membawa atribut Alpine / id ganda
@@ -379,12 +380,13 @@
             fly.classList.add('show');
         }
         function closeFly() {
+            pinned = false;
             clearTimeout(openT); clearTimeout(closeT);
             fly.classList.remove('show');
             if (flyHost) flyHost.classList.remove('sb-fly-open');
             flyHost = null;
         }
-        function scheduleClose() { clearTimeout(closeT); closeT = setTimeout(closeFly, 220); }
+        function scheduleClose() { if (pinned) return; clearTimeout(closeT); closeT = setTimeout(closeFly, 220); }   // [UBAH] tidak menutup otomatis kalau sedang dikunci
         var kindOf = function (h) { return h.classList.contains('dropdown-toggle') ? 'group' : 'profile'; };
 
         // klik/tap: tampilkan panel (dan cegah Alpine ikut membuka/menutup grup bawaan)
@@ -393,12 +395,13 @@
             var host = e.target.closest('.dropdown-toggle') || e.target.closest('.sidebar > div:last-child button');
             if (!host) return;
             e.stopPropagation();
-            if (flyHost === host) closeFly(); else openFly(host, kindOf(host));
+            if (flyHost === host && pinned) closeFly();                       // [UBAH] klik lagi pada yang terkunci -> tutup
+            else { openFly(host, kindOf(host)); pinned = (flyHost === host); }             // klik -> buka & KUNCI (stay) sampai klik di luar / Esc / klik lagi
         }, true);
 
         // hover (mouse): buka sub-menu grup dengan jeda singkat
         sidebar.addEventListener('mouseover', function (e) {
-            if (!isOn() || !isCollapsed() || !hoverOK) return;
+            if (!isOn() || !isCollapsed() || !hoverOK || pinned) return;   // [UBAH] saat terkunci, hover tidak mengganti/menutup panel
             var t = e.target.closest('nav .dropdown-toggle');
             clearTimeout(openT);
             if (t) { clearTimeout(closeT); if (flyHost !== t) openT = setTimeout(function () { openFly(t, 'group'); }, 90); }

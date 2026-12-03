@@ -21,7 +21,7 @@
     @if(($draftCount ?? 0) > 0)
         <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded mb-4 flex flex-wrap items-center justify-between gap-2">
             <span>📝 Ada <strong>{{ $draftCount }}</strong> draft pengisian yang belum dilengkapi (terkunci {{ \App\Models\Drms\FuelLog::DRAFT_TTL_HOURS }} jam setelah dibuat){{ ($lockedDraftCount ?? 0) > 0 ? ', ' . $lockedDraftCount . ' di antaranya sudah terkunci' : '' }}.</span>
-            <a href="{{ route('drms.fuel-logs.index', ['status' => 'draft', 'month' => 'all']) }}" class="text-sm font-semibold underline">Lihat draft</a>
+            <a href="{{ route('drms.fuel-logs.index', ['status' => 'draft', 'year' => 'all']) }}" class="text-sm font-semibold underline">Lihat draft</a>
         </div>
     @endif
 
@@ -71,32 +71,12 @@
                     <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>📝 Draft</option>
                 </select>
             </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📅 Bulan</label>
-                <select name="month" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-                    <option value="all" {{ $month === 'all' ? 'selected' : '' }}>Semua Bulan</option>
-                    @foreach(collect(range(0, 11))->map(fn($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'))->unique() as $opt)
-                        <option value="{{ $opt }}" {{ $month === $opt ? 'selected' : '' }}>
-                            {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->translatedFormat('F Y') }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📅 Dari Tanggal</label>
-                <input type="date" name="date_from" value="{{ request('date_from') }}" 
-                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📅 Sampai Tanggal</label>
-                <input type="date" name="date_to" value="{{ request('date_to') }}" 
-                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-            </div>
+            <x-drms.filter-periode :year="$year" :month="$month" />
             <div class="flex gap-2 items-end md:col-span-2 lg:col-span-1">
                 <button type="submit" class="flex-1 lg:flex-none bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
                     🔍 Filter
                 </button>
-                @if(request()->anyFilled(['business_unit_id', 'vehicle_id', 'status', 'date_from', 'date_to']))
+                @if(request()->anyFilled(['business_unit_id', 'vehicle_id', 'status']))
                     <a href="{{ route('drms.fuel-logs.index') }}" class="flex-1 lg:flex-none text-center bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition">
                         Reset
                     </a>
@@ -208,7 +188,7 @@
                         <td colspan="8" class="px-6 py-10 text-center text-gray-500">
                             <div class="text-4xl mb-2">⛽</div>
                             <p>Belum ada log.</p>
-                            @if(request()->anyFilled(['business_unit_id', 'vehicle_id', 'status', 'date_from', 'date_to']))
+                            @if(request()->anyFilled(['business_unit_id', 'vehicle_id', 'status']))
                                 <p class="text-sm mt-1">Coba ubah filter pencarian.</p>
                             @endif
                         </td>
@@ -274,7 +254,7 @@
             <div class="px-4 py-10 text-center text-gray-500">
                 <div class="text-4xl mb-2">⛽</div>
                 <p>Belum ada log.</p>
-                @if(request()->anyFilled(['business_unit_id', 'vehicle_id', 'status', 'date_from', 'date_to']))
+                @if(request()->anyFilled(['business_unit_id', 'vehicle_id', 'status']))
                     <p class="text-sm mt-1">Coba ubah filter pencarian.</p>
                 @endif
             </div>

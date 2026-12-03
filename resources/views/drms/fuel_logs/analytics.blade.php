@@ -17,14 +17,11 @@
     {{-- FILTER --}}
     @php
         $today = Carbon::now();
-        $thisMonthFrom = $today->copy()->startOfMonth()->format('Y-m-d');
-        $thisMonthTo   = $today->copy()->endOfMonth()->format('Y-m-d');
         $lastMonth     = $today->copy()->subMonthNoOverflow();
-        $lastMonthFrom = $lastMonth->copy()->startOfMonth()->format('Y-m-d');
-        $lastMonthTo   = $lastMonth->copy()->endOfMonth()->format('Y-m-d');
 
-        $isThisMonth = request('date_from') === $thisMonthFrom && request('date_to') === $thisMonthTo;
-        $isLastMonth = request('date_from') === $lastMonthFrom && request('date_to') === $lastMonthTo;
+        // $year / $month dikirim dari controller (year null = semua tahun, month null = semua bulan)
+        $isThisMonth = $year === $today->year && $month === $today->month;
+        $isLastMonth = $year === $lastMonth->year && $month === $lastMonth->month;
 
         $bulanIndo = [
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
@@ -49,7 +46,7 @@
                 'odo_now'   => number_format($row['current_odometer'], 0, ',', '.'),
                 'odo_prev'  => number_format($row['previous_odometer'], 0, ',', '.'),
                 'distance'  => number_format($row['distance'], 0, ',', '.'),
-                'liters'    => number_format($row['liters'], 2, ',', '.'),
+                'liters'    => number_format($row['eff_liters'] ?? $row['liters'], 2, ',', '.'),
                 'fuel_unit' => $vd['fuel_unit_label'],
                 'unit'      => $vd['unit_label'],
                 'eff'       => number_format($row['efficiency'], 2),
@@ -60,7 +57,7 @@
 
         // Data untuk popup "Lihat hitungan" PARAMETER RATA-RATA per kendaraan (sesuai filter aktif):
         // daftar efisiensi tiap pengisian -> dijumlah -> dibagi jumlah pengisian -> deviasi dari standar.
-        $avgCalcPayload = function ($data) use ($devSteps) {
+        $avgCalcPayload = function ($data) use ($devSteps, $year, $month, $bulanIndo) {
             $rows = collect($data['rows'] ?? [])
                 ->filter(fn ($r) => $r['distance'] !== null && $r['efficiency'] !== null)
                 ->values();
@@ -74,11 +71,9 @@
                   ]
                 : null;
 
-            $from = request('date_from');
-            $to   = request('date_to');
-            $period = ($from || $to)
-                ? ($from ? Carbon::parse($from)->format('d M Y') : 'awal') . ' – ' . ($to ? Carbon::parse($to)->format('d M Y') : 'sekarang')
-                : 'Semua periode';
+            $period = $year === null
+                ? 'Semua periode'
+                : ($month ? $bulanIndo[$month] . ' ' . $year : 'Tahun ' . $year);
 
             $st = $devSteps($data['efficiency_standard'], $data['actual_efficiency']);
 
@@ -91,7 +86,7 @@
                 'items'     => $rows->map(fn ($r) => [
                     'date'     => $r['current_date']->format('d M Y'),
                     'distance' => number_format($r['distance'], 0, ',', '.'),
-                    'liters'   => number_format($r['liters'], 2, ',', '.'),
+                    'liters'   => number_format($r['eff_liters'] ?? $r['liters'], 2, ',', '.'),
                     'eff'      => number_format($r['efficiency'], 2),
                 ])->all(),
                 'n'         => $rows->count(),
@@ -145,16 +140,7 @@
                 <div id="vehicle_suggestions"
                      class="hidden absolute z-20 mt-1 w-full bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto"></div>
             </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📅 Dari Tanggal</label>
-                <input type="date" name="date_from" value="{{ request('date_from') }}"
-                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📅 Sampai Tanggal</label>
-                <input type="date" name="date_to" value="{{ request('date_to') }}"
-                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-            </div>
+            <x-drms.filter-periode :year="$year" :month="$month" />
             <div class="flex gap-2 items-end md:col-span-2 lg:col-span-1">
                 <button type="submit" class="flex-1 lg:flex-none bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
                     🔍 Tampilkan
@@ -167,25 +153,19 @@
             </div>
         </form>
 
-        @if(!empty($isDefaultPeriod))
-            <p class="text-xs text-blue-600 mt-3">
-                Menampilkan <strong>3 bulan terakhir</strong> (default). Klik <strong>Semua Periode</strong> atau ubah tanggal untuk periode lain.
-            </p>
-        @endif
-
         {{-- Quick filter periode --}}
         <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t">
             <span class="w-full sm:w-auto text-xs text-gray-500 sm:self-center sm:mr-1">Periode cepat:</span>
-            <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => request('vehicle_id'), 'date_from' => $thisMonthFrom, 'date_to' => $thisMonthTo])) }}"
+            <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => request('vehicle_id'), 'year' => $today->year, 'month' => $today->month])) }}"
                class="px-3 py-1.5 rounded-full text-xs font-medium {{ $isThisMonth ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                 Bulan Ini ({{ $thisMonthLabel }})
             </a>
-            <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => request('vehicle_id'), 'date_from' => $lastMonthFrom, 'date_to' => $lastMonthTo])) }}"
+            <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => request('vehicle_id'), 'year' => $lastMonth->year, 'month' => $lastMonth->month])) }}"
                class="px-3 py-1.5 rounded-full text-xs font-medium {{ $isLastMonth ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                 Bulan Lalu ({{ $lastMonthLabel }})
             </a>
-            @if(request()->filled('date_from') || request()->filled('date_to'))
-                <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => request('vehicle_id'), 'period' => 'all'])) }}"
+            @if($year !== null)
+                <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => request('vehicle_id'), 'year' => 'all'])) }}"
                    class="px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200">
                     Semua Periode
                 </a>
@@ -331,7 +311,9 @@
                     <dt class="text-xs text-gray-500">Biaya</dt>
                     <dd class="text-right">Rp {{ number_format($row['cost'], 0, ',', '.') }}</dd>
                     <dt class="text-xs text-gray-500">Parameter</dt>
-                    <dd class="text-right">{{ $row['efficiency'] !== null ? number_format($row['efficiency'], 2) . ' ' . $vehicleDetail['unit_label'] : '-' }}</dd>
+                    <dd class="text-right">{{ $row['efficiency'] !== null ? number_format($row['efficiency'], 2) . ' ' . $vehicleDetail['unit_label'] : '-' }}
+                        @if($row['efficiency'] === null && ($row['same_day_count'] ?? 1) > 1 && !($row['carries_day_calc'] ?? true))<div class="text-[11px] text-gray-400">dihitung di isi terakhir hari ini</div>@endif
+                    </dd>
                 </dl>
                 @if($row['efficiency'] !== null)
                 <div class="mt-2 pt-2 border-t text-right"><button type="button" class="calc-btn mt-1 text-[11px] text-blue-600 hover:underline" data-calc="{{ json_encode($calcPayload($row, $vehicleDetail)) }}">🧮 Lihat hitungan</button></div>
@@ -403,6 +385,7 @@
                                 {{ number_format($row['efficiency'], 2) }} {{ $vehicleDetail['unit_label'] }}
                             @else
                                 <span class="text-gray-400" title="Butuh pengisian sebelumnya untuk hitung jarak">-</span>
+                                @if(($row['same_day_count'] ?? 1) > 1 && !($row['carries_day_calc'] ?? true))<div class="text-[11px] text-gray-400">dihitung di isi terakhir hari ini</div>@endif
                             @endif
                         </td>
                         <td class="px-4 py-2">
@@ -468,7 +451,7 @@
         <div class="border rounded-lg shadow-sm p-4 {{ $cardBg }}">
             <div class="flex justify-between items-start gap-2 mb-3">
                 <div>
-                    <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => $data['vehicle_id'], 'date_from' => request('date_from'), 'date_to' => request('date_to')])) }}"
+                    <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => $data['vehicle_id'], 'year' => $year ?? 'all', 'month' => $month])) }}"
                        class="text-blue-600 hover:underline font-semibold">
                         {{ $data['plate_number'] }}
                     </a>
@@ -570,7 +553,7 @@
                 @endphp
                 <tr class="{{ $rowBg }} align-top">
                     <td class="px-6 py-4 font-medium">
-                        <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => $data['vehicle_id'], 'date_from' => request('date_from'), 'date_to' => request('date_to')])) }}"
+                        <a href="{{ route('drms.fuel-logs.analytics', array_filter(['business_unit_id' => request('business_unit_id'), 'vehicle_id' => $data['vehicle_id'], 'year' => $year ?? 'all', 'month' => $month])) }}"
                            class="text-blue-600 hover:underline">
                             {{ $data['plate_number'] }}
                         </a>

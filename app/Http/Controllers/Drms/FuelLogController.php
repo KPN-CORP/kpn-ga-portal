@@ -7,6 +7,7 @@ use App\Models\Drms\FuelLog;
 use App\Models\Drms\Vehicle;
 use App\Models\Drms\Driver;
 use App\Helpers\ImageHelper;
+use App\Support\PeriodeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -78,12 +79,6 @@ class FuelLogController extends Controller
         $buId = $this->effectiveBusinessUnitId($request);
         $query = FuelLog::with('vehicle', 'driver', 'user', 'verifier');
         $this->limitToScope($query, $buId);   // BU sendiri + kendaraan khusus (kalau ada)
-        if ($request->filled('date_from')) {
-            $query->whereDate('filling_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('filling_date', '<=', $request->date_to);
-        }
         if ($request->filled('vehicle_id')) {
             $query->where('vehicle_id', $request->vehicle_id);
         }
@@ -97,13 +92,10 @@ class FuelLogController extends Controller
             }
         }
 
-        // Filter Bulan (default: bulan sekarang), kecuali sudah pakai filter tanggal manual.
-        // Pilih "Semua Bulan" (month=all) untuk menonaktifkan filter ini.
-        $month = $request->get('month', now()->format('Y-m'));
-        if (!$request->filled('date_from') && !$request->filled('date_to') && $month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
-            [$year, $monthNum] = explode('-', $month);
-            $query->whereYear('filling_date', $year)->whereMonth('filling_date', $monthNum);
-        }
+        // Filter periode: pilih Tahun dulu, lalu Bulan (default: tahun + bulan sekarang).
+        // year=all => semua data; month=all => satu tahun penuh. Lihat App\Support\PeriodeFilter.
+        [$year, $month] = PeriodeFilter::resolve($request);
+        PeriodeFilter::apply($query, 'filling_date', $year, $month);
 
         // PENTING: hitung statistik dari QUERY PENUH (semua filter di atas sudah masuk,
         // sebelum di-paginate) — supaya angkanya total keseluruhan, bukan cuma 20 data
@@ -147,7 +139,7 @@ class FuelLogController extends Controller
         $businessUnits = $this->businessUnitOptions($lockedBuId);
         $filterBusinessUnitId = $buId;
         return view('drms.fuel_logs.index', compact(
-            'logs', 'vehicles', 'month', 'totalLogs', 'verifiedCount', 'pendingCount', 'draftCount', 'lockedDraftCount',
+            'logs', 'vehicles', 'year', 'month', 'totalLogs', 'verifiedCount', 'pendingCount', 'draftCount', 'lockedDraftCount',
             'totalLiters', 'totalCostBbm', 'totalKwh', 'totalCostListrik',
             'businessUnits', 'filterBusinessUnitId'
         ));
@@ -492,16 +484,11 @@ class FuelLogController extends Controller
         $lockedBuId = $this->getBusinessUnitId();           // null = superadmin
         $buId = $this->effectiveBusinessUnitId($request);
 
-        // Default periode: 3 bulan terakhir sampai hari ini, kalau tidak ada filter tanggal sama sekali.
-        // Pilih "Semua Periode" (period=all) atau kosongkan kedua tanggal lalu Tampilkan untuk melihat semuanya.
-        $isDefaultPeriod = false;
-        if (!$request->has('date_from') && !$request->has('date_to') && $request->query('period') !== 'all') {
-            $request->merge([
-                'date_from' => now()->subMonthsNoOverflow(3)->format('Y-m-d'),
-                'date_to'   => now()->format('Y-m-d'),
-            ]);
-            $isDefaultPeriod = true;
-        }
+        // Periode: pilih Tahun dulu, lalu Bulan (default: tahun ini, semua bulan).
+        // year=all => semua data. Dikonversi ke rentang tanggal supaya baseline
+        // (pengisian terakhir sebelum periode) tetap dihitung seperti sebelumnya.
+        [$year, $month] = PeriodeFilter::resolve($request, false);
+        [$dateFrom, $dateTo] = PeriodeFilter::range($year, $month);
 
         // Semua log masuk analitik, termasuk yang BELUM diverifikasi (tidak ada filter is_verified).
         // Draft tidak ikut analitik (belum ada liter/harga; odometernya juga belum final).
@@ -514,20 +501,15 @@ class FuelLogController extends Controller
             $query->where('vehicle_id', $request->vehicle_id);
         }
 
-        // Filter periode (bulan ini / bulan lalu / custom range)
-        if ($request->filled('date_from')) {
-            $query->whereDate('filling_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('filling_date', '<=', $request->date_to);
-        }
+        // Filter periode (tahun / bulan)
+        PeriodeFilter::apply($query, 'filling_date', $year, $month);
 
         $logs = $query->orderBy('vehicle_id')->orderBy('filling_date')->get();
 
-        // Kalau filter "Dari Tanggal" dipakai, pengisian PERTAMA di dalam periode tidak lagi
+        // Kalau periode dibatasi (awal periode = $dateFrom), pengisian PERTAMA di dalam periode tidak lagi
         // dianggap "pengisian pertama" (tanpa pembanding), tapi dibandingkan dengan pengisian
         // TERAKHIR sebelum periode (per kendaraan) sebagai angka awal.
-        $baselines = $this->baselineFillsBefore($logs, $request->date_from, $buId);
+        $baselines = $this->baselineFillsBefore($logs, $dateFrom, $buId);
 
         $grouped = $logs->groupBy('vehicle_id');
         $result = [];
@@ -636,7 +618,7 @@ class FuelLogController extends Controller
 
         return view('drms.fuel_logs.analytics', compact(
             'result', 'summary', 'vehicles', 'vehicleDetail', 'businessUnits', 'filterBusinessUnitId',
-            'isDefaultPeriod'
+            'year', 'month', 'dateFrom', 'dateTo'
         ));
     }
 
@@ -699,42 +681,29 @@ class FuelLogController extends Controller
         $rows = [];
         $prev = $baseline;
         $prevIsBaseline = $baseline !== null;
-        // Pengisian di tanggal yang sama (2x atau lebih) digabung jadi SATU baris:
-        // liter & biaya dijumlah, odometer = yang tertinggi di hari itu (sama seperti baseline),
-        // jadi jarak/efisiensi dihitung antar-HARI dan tidak ada interval 0-5 km yang menipu.
-        $days = $items->groupBy(fn ($i) => $i->filling_date->format('Y-m-d'))->map(function ($g) {
-            $g = $g->sortBy([['odometer_start', 'asc'], ['id', 'asc']])->values();
-            $approved = $g->filter(fn ($l) => $l->is_verified)->count();
+        // Setiap pengisian = SATU baris sendiri (pengisian di hari yang sama TIDAK digabung).
+        // Supaya hitungan tetap benar, jarak & efisiensi tetap dihitung antar-HARI:
+        //   jarak = odometer tertinggi hari ini - odometer tertinggi hari sebelumnya
+        //   efisiensi = jarak / TOTAL liter di hari itu
+        // dan hasilnya ditempel di pengisian TERAKHIR hari itu (isi lainnya di hari yang sama
+        // menampilkan "-", jadi tidak ada interval 0-5 km yang menipu / warning palsu).
+        $fills = $items->sortBy(fn ($i) => [$i->filling_date->format('Y-m-d'), (int) $i->odometer_start, (int) $i->id])->values();
 
-            return (object) [
-                'filling_date'   => $g->first()->filling_date,
-                'odometer_start' => $g->max('odometer_start'),
-                'fuel_liters'    => $g->sum('fuel_liters'),
-                'total_cost'     => $g->sum('total_cost'),
-                'entries'        => $g->map(fn ($l) => [
-                    'id'       => $l->id,
-                    'driver'   => $l->driver->name ?? $l->user->name ?? '-',
-                    'approved' => (bool) $l->is_verified,
-                    'approver' => $l->is_verified ? ($l->verifier->name ?? '-') : null,
-                    'odometer' => $l->odometer_start,
-                    'liters'   => $l->fuel_liters,
-                    'cost'     => $l->total_cost,
-                ])->all(),
-                'status'         => $approved === $g->count() ? 'approved' : ($approved === 0 ? 'pending' : 'partial'),
-                'approved_count' => $approved,
-            ];
-        })->values();
+        foreach ($fills->groupBy(fn ($i) => $i->filling_date->format('Y-m-d')) as $dayFills) {
+            $dayFills = $dayFills->values();
+            $last = $dayFills->last();                       // odometer tertinggi hari itu (sudah terurut naik)
+            $dayLiters = $dayFills->sum('fuel_liters');
+            $dayCount = $dayFills->count();
 
-        foreach ($days as $item) {
             $distance = null;
             $efficiency = null;
             $deviationPercent = null;
             $warningLevel = null;
 
-            if ($prev !== null && $item->odometer_start > $prev->odometer_start) {
-                $distance = $item->odometer_start - $prev->odometer_start;
-                if ($item->fuel_liters > 0) {
-                    $efficiency = round($distance / $item->fuel_liters, 2);
+            if ($prev !== null && $last->odometer_start > $prev->odometer_start) {
+                $distance = $last->odometer_start - $prev->odometer_start;
+                if ($dayLiters > 0) {
+                    $efficiency = round($distance / $dayLiters, 2);
                     $deviationPercent = round((($standard - $efficiency) / $standard) * 100, 1);
                     if ($deviationPercent > 10) {
                         $warningLevel = 'red';
@@ -746,28 +715,46 @@ class FuelLogController extends Controller
                 }
             }
 
-            $rows[] = [
-                'previous_date'     => $prev->filling_date ?? null,
-                'previous_odometer' => $prev->odometer_start ?? null,
-                // true = pembanding berasal dari pengisian SEBELUM periode filter
-                'previous_outside'  => $prevIsBaseline,
-                'current_date'      => $item->filling_date,
-                'current_odometer'  => $item->odometer_start,
-                'liters'            => $item->fuel_liters,
-                'cost'              => $item->total_cost,
-                'distance'          => $distance,
-                'efficiency'        => $efficiency,
-                'deviation_percent' => $deviationPercent,
-                'warning_level'     => $warningLevel,
-                // Info per hari (gabungan 1+ pengisian)
-                'entries'           => $item->entries,
-                'drivers'           => collect($item->entries)->pluck('driver')->unique()->values()->all(),
-                'approvers'         => collect($item->entries)->pluck('approver')->filter()->unique()->values()->all(),
-                'status'            => $item->status,
-                'approved_count'    => $item->approved_count,
-            ];
+            foreach ($dayFills as $idx => $fill) {
+                $carries = $fill->id === $last->id;          // baris pembawa hitungan hari itu
+                $driverName = $fill->driver->name ?? $fill->user->name ?? '-';
+                $approverName = $fill->is_verified ? ($fill->verifier->name ?? '-') : null;
 
-            $prev = $item;
+                $rows[] = [
+                    'previous_date'     => $prev->filling_date ?? null,
+                    'previous_odometer' => $prev->odometer_start ?? null,
+                    // true = pembanding berasal dari pengisian SEBELUM periode filter
+                    'previous_outside'  => $prevIsBaseline,
+                    'current_date'      => $fill->filling_date,
+                    'current_odometer'  => $fill->odometer_start,
+                    'liters'            => $fill->fuel_liters,
+                    'cost'              => $fill->total_cost,
+                    'distance'          => $carries ? $distance : null,
+                    'efficiency'        => $carries ? $efficiency : null,
+                    'deviation_percent' => $carries ? $deviationPercent : null,
+                    'warning_level'     => $carries ? $warningLevel : null,
+                    // Info hari yang sama (dipakai tampilan & popup hitungan)
+                    'eff_liters'        => $carries ? $dayLiters : null,   // total liter yang dipakai menghitung efisiensi
+                    'same_day_count'    => $dayCount,
+                    'same_day_index'    => $idx + 1,
+                    'carries_day_calc'  => $carries,
+                    'entries'           => [[
+                        'id'       => $fill->id,
+                        'driver'   => $driverName,
+                        'approved' => (bool) $fill->is_verified,
+                        'approver' => $approverName,
+                        'odometer' => $fill->odometer_start,
+                        'liters'   => $fill->fuel_liters,
+                        'cost'     => $fill->total_cost,
+                    ]],
+                    'drivers'           => [$driverName],
+                    'approvers'         => $approverName ? [$approverName] : [],
+                    'status'            => $fill->is_verified ? 'approved' : 'pending',
+                    'approved_count'    => $fill->is_verified ? 1 : 0,
+                ];
+            }
+
+            $prev = $last;
             $prevIsBaseline = false;
         }
 

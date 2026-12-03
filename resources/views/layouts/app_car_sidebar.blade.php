@@ -345,7 +345,8 @@
                                                 ? \App\Support\DrmsLogVerifier::vehicleIds(auth()->user())
                                                 : [];
 
-                                            $pendingFuel = \App\Models\Drms\FuelLog::where('is_verified', 0)
+                                            // Draft (termasuk "Draft terkunci") TIDAK dihitung di badge sidebar: scope submitted() = is_draft 0
+                                            $pendingFuel = \App\Models\Drms\FuelLog::submitted()->where('is_verified', 0)
                                                 ->when($fuelBuId, function ($q) use ($fuelBuId, $fuelExtraVehicleIds) {
                                                     $q->where(function ($w) use ($fuelBuId, $fuelExtraVehicleIds) {
                                                         $w->whereHas('vehicle', function ($sq) use ($fuelBuId) {

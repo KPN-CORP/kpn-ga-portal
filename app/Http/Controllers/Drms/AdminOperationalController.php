@@ -11,6 +11,7 @@ use App\Models\Drms\Driver;
 use App\Models\Drms\FuelLog;
 use App\Models\Drms\ServiceSchedule;
 use App\Models\Drms\Repair;
+use App\Support\PeriodeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -409,20 +410,10 @@ class AdminOperationalController extends Controller
             $query->whereHas('request', fn($q) => $q->where('driver_id', $request->driver_id));
         }
 
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-
-        // Filter Bulan (default: bulan sekarang), kecuali sudah pakai filter tanggal manual.
-        // Pilih "Semua Bulan" (month=all) untuk menonaktifkan filter ini.
-        $month = $request->get('month', now()->format('Y-m'));
-        if (!$request->filled('date_from') && !$request->filled('date_to') && $month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
-            [$year, $monthNum] = explode('-', $month);
-            $query->whereYear('created_at', $year)->whereMonth('created_at', $monthNum);
-        }
+        // Filter periode: pilih Tahun dulu, lalu Bulan (default: tahun + bulan sekarang).
+        // year=all => semua data; month=all => satu tahun penuh. Lihat App\Support\PeriodeFilter.
+        [$year, $month] = PeriodeFilter::resolve($request);
+        PeriodeFilter::apply($query, 'created_at', $year, $month);
 
         // PENTING: hitung statistik dari QUERY PENUH (search/tanggal/bulan sudah masuk,
         // status BELUM difilter di sini) — supaya angkanya total keseluruhan yang cocok
@@ -460,7 +451,7 @@ class AdminOperationalController extends Controller
             ->get(['id', 'plate_number', 'type']);
 
         return view('drms.admin.monitoring_logs', compact(
-            'logs', 'month', 'totalLogs', 'pendingCount', 'verifiedCount', 'draftCount', 'revisionCount', 'drivers', 'vehicles'
+            'logs', 'year', 'month', 'totalLogs', 'pendingCount', 'verifiedCount', 'draftCount', 'revisionCount', 'drivers', 'vehicles'
         ));
     }
 

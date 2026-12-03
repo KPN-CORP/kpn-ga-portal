@@ -47,32 +47,14 @@
                         <option value="revision" {{ request('status') == 'revision' ? 'selected' : '' }}>🔄 Perlu Revisi</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Bulan</label>
-                    <select name="month" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                        <option value="all" {{ $month === 'all' ? 'selected' : '' }}>Semua Bulan</option>
-                        @foreach(collect(range(0, 11))->map(fn($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'))->unique() as $opt)
-                            <option value="{{ $opt }}" {{ $month === $opt ? 'selected' : '' }}>
-                                {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->translatedFormat('F Y') }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Dari Tanggal</label>
-                    <input type="date" name="date_from" value="{{ request('date_from') }}" 
-                           class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Sampai Tanggal</label>
-                    <input type="date" name="date_to" value="{{ request('date_to') }}" 
-                           class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                </div>
+                <x-drms.filter-periode :year="$year" :month="$month"
+                    label-class="block text-xs font-medium text-gray-700 mb-1"
+                    select-class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" />
                 <div class="flex gap-2">
                     <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">
                         🔍 Filter
                     </button>
-                    @if(request()->anyFilled(['search', 'driver_id', 'status', 'date_from', 'date_to']))
+                    @if(request()->anyFilled(['search', 'driver_id', 'status']))
                         <a href="{{ route('drms.admin.monitoring.logs') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg transition">
                             Reset
                         </a>
