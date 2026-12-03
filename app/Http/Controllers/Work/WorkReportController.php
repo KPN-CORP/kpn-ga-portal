@@ -461,7 +461,15 @@ class WorkReportController extends Controller
             $mulai = $r->getRawOriginal('start_time');
             $selesai = $r->getRawOriginal('end_time');
             return [
+                'id'        => (int) $r->id,
                 'cid'       => (int) $r->category_id,
+                'kategori'  => optional($r->category)->name ?? '-',
+                'foto_progres' => $r->photo_before ? route('private.storage', $r->photo_before) : null,
+                'foto_selesai' => $r->photo_after ? route('private.storage', $r->photo_after) : null,
+                'lantai'    => (string) $r->floor,
+                'lok'       => (string) $r->location,
+                'dibuat'    => optional($r->created_at)->isoFormat('D MMM Y, HH:mm'),
+                'edit'      => $r->canBeModifiedBy(auth()->user()) ? route('work-reports.edit', $r) : null,
                 'tgl'       => $r->report_date->format('Y-m-d'),
                 'tgl_label' => $r->report_date->isoFormat('D MMM Y'),
                 'jam'       => $mulai ? substr($mulai, 0, 5) . ($selesai ? ' - ' . substr($selesai, 0, 5) : '') : '',

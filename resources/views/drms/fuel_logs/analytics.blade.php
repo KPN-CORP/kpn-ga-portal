@@ -105,7 +105,7 @@
     @endphp
     <div class="bg-white rounded-lg shadow p-4 mb-6 border">
         <form method="GET" action="{{ route('drms.fuel-logs.analytics') }}"
-              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] gap-4">
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">🏢 Business Unit</label>
                 @if(auth()->user()->isDrmsSuperAdmin())
@@ -141,16 +141,16 @@
                      class="hidden absolute z-20 mt-1 w-full bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto"></div>
             </div>
             <x-drms.filter-periode :year="$year" :month="$month" />
-            <div class="flex gap-2 items-end md:col-span-2 lg:col-span-1">
-                <button type="submit" class="flex-1 lg:flex-none bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+            <div class="flex flex-wrap gap-2 items-end md:col-span-2 lg:col-span-1 min-w-0">
+                <button type="submit" class="flex-1 lg:flex-none whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
                     🔍 Tampilkan
                 </button>
                 @if(collect(request()->query())->filter()->isNotEmpty())
-                    <a href="{{ route('drms.fuel-logs.analytics') }}" class="flex-1 lg:flex-none text-center bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    <a href="{{ route('drms.fuel-logs.analytics') }}" class="flex-1 lg:flex-none whitespace-nowrap text-center bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition">
                         Reset
                     </a>
                 @endif
-                <a href="{{ route('drms.fuel-logs.analytics.export', request()->query()) }}" class="flex-1 lg:flex-none text-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                <a href="{{ route('drms.fuel-logs.analytics.export', request()->query()) }}" class="flex-1 lg:flex-none whitespace-nowrap text-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
                     📥 Excel
                 </a>
             </div>

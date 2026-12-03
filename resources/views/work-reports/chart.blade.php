@@ -240,6 +240,21 @@
 @endphp
 <script>
 // ===== Panel detail di kanan (klik batang grafik) =====
+// Koreksi posisi mouse untuk Chart.js: layout memakai html{zoom:.8}, sehingga koordinat
+// bawaan Chart.js meleset (kursor di batang B, tooltip & klik malah ke batang A).
+window.wrZoomFix = {
+    id: 'wrZoomFix',
+    beforeEvent: function (chart, args) {
+        const e = args.event, n = e && e.native;
+        if (!n || typeof n.clientX !== 'number') return;
+        const r = chart.canvas.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        e.x = (n.clientX - r.left) / r.width * chart.width;
+        e.y = (n.clientY - r.top) / r.height * chart.height;
+        args.inChartArea = chart.isPointInArea(e);
+    }
+};
+
 window.WR = (function () {
     const REPORTS = @json($reportRows);
     const PERIOD = @json($periodeLabelJs);
@@ -476,14 +491,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
         },
-        plugins: [ChartDataLabels]
+        plugins: [wrZoomFix, ChartDataLabels]
     });
 
     // Klik pada label kategori (sumbu X) juga membuka panel detail
     ctx.addEventListener('click', function (ev) {
         const area = chart.chartArea, xs = chart.scales.x;
         const r = ctx.getBoundingClientRect();
-        const x = ev.clientX - r.left, y = ev.clientY - r.top;
+        const x = (ev.clientX - r.left) * chart.width / r.width, y = (ev.clientY - r.top) * chart.height / r.height;
         if (y <= area.bottom || x < area.left || x > area.right) return;
         const pos = Math.round(xs.getValueForPixel(x));
         if (pos < 0 || pos >= visibleIdx.length) return;
@@ -613,7 +628,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 y: { beginAtZero: true, grace: '25%', grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { color: '#6B7280', precision: 0 } }
             }
         },
-        plugins: [ChartDataLabels]
+        plugins: [wrZoomFix, ChartDataLabels]
     });
 
     // Terapkan kategori yang dipilih ke grafik + tabel
@@ -666,7 +681,7 @@ document.addEventListener('DOMContentLoaded', function () {
     el.addEventListener('click', function (ev) {
         const area = chart.chartArea, xs = chart.scales.x;
         const rc = el.getBoundingClientRect();
-        const x = ev.clientX - rc.left, y = ev.clientY - rc.top;
+        const x = (ev.clientX - rc.left) * chart.width / rc.width, y = (ev.clientY - rc.top) * chart.height / rc.height;
         if (y <= area.bottom || x < area.left || x > area.right) return;
         const pos = Math.round(xs.getValueForPixel(x));
         const r = rows[pos];
