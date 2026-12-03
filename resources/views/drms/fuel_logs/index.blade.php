@@ -185,7 +185,7 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 space-x-2 whitespace-nowrap">
-                            <a href="{{ route('drms.fuel-logs.show', $log->id) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
+                            <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
                             @if(!$log->is_draft && !$log->is_verified && auth()->user()->isDrmsAdmin())
                                 <form action="{{ route('drms.fuel-logs.verify', $log->id) }}" method="POST" class="inline">
                                     @csrf @method('PATCH')
@@ -252,7 +252,7 @@
                     <span class="text-right font-semibold text-gray-800">{{ $log->total_cost !== null ? 'Rp ' . number_format($log->total_cost, 0, ',', '.') : '-' }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                    <a href="{{ route('drms.fuel-logs.show', $log->id) }}" class="text-center bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs font-semibold">Detail</a>
+                    <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-center bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs font-semibold">Detail</a>
                     @if($log->isDraftLocked())
                         <span class="text-center bg-gray-300 text-gray-600 px-3 py-2 rounded text-xs font-semibold cursor-not-allowed">🔒 Terkunci</span>
                     @else

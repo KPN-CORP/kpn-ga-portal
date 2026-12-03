@@ -268,6 +268,13 @@
 
     {{-- RIWAYAT PENGISIAN PER KENDARAAN (SEBELUM vs SEKARANG) --}}
     @if($vehicleDetail)
+    @php
+        $statusBadge = fn ($st, $ok = 0, $n = 0) => match($st) {
+            'approved' => '<span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-semibold">Approved</span>',
+            'partial'  => '<span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">Sebagian (' . $ok . '/' . $n . ')</span>',
+            default    => '<span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-semibold">Pending</span>',
+        };
+    @endphp
     <div class="bg-white p-4 rounded-lg shadow border mb-6">
         <h3 class="font-semibold text-gray-700 mb-1">🔍 Riwayat Pengisian — {{ $vehicleDetail['vehicle']->plate_number }}</h3>
         <p class="text-xs text-gray-400 mb-3">Tidak dirangkum jadi rata-rata saja — tiap baris membandingkan pengisian sebelumnya dengan pengisian sekarang.</p>
@@ -287,6 +294,9 @@
                     <div>
                         <div class="font-medium text-sm">{{ $row['current_date']->format('d M Y') }}</div>
                         <div class="text-xs text-gray-400">odo {{ number_format($row['current_odometer'], 0, ',', '.') }} km</div>
+                        @if(count($row['entries']) > 1)<div class="text-xs text-blue-600 mt-1">{{ count($row['entries']) }}× isi</div>@endif
+                        <div class="mt-1">{!! $statusBadge($row['status'], $row['approved_count'], count($row['entries'])) !!}</div>
+                        @foreach($row['approvers'] as $apv)<div class="text-xs text-gray-500">{{ $apv }}</div>@endforeach
                     </div>
                     <div class="shrink-0">
                         @if($row['deviation_percent'] !== null)
@@ -317,7 +327,7 @@
                     <dt class="text-xs text-gray-500">Jarak</dt>
                     <dd class="text-right">{{ $row['distance'] !== null ? number_format($row['distance'], 0, ',', '.') . ' km' : '-' }}</dd>
                     <dt class="text-xs text-gray-500">{{ $vehicleDetail['fuel_unit_label'] }} Diisi</dt>
-                    <dd class="text-right">{{ number_format($row['liters'], 2, ',', '.') }}</dd>
+                    <dd class="text-right">{{ number_format($row['liters'], 2, ',', '.') }}@foreach($row['drivers'] as $drv)<div class="text-xs text-gray-500">{{ $drv }}</div>@endforeach</dd>
                     <dt class="text-xs text-gray-500">Biaya</dt>
                     <dd class="text-right">Rp {{ number_format($row['cost'], 0, ',', '.') }}</dd>
                     <dt class="text-xs text-gray-500">Parameter</dt>
@@ -337,6 +347,7 @@
                     <tr>
                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Pengisian Sebelumnya</th>
                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Pengisian Sekarang</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Jarak (km)</th>
                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{{ $vehicleDetail['fuel_unit_label'] }} Diisi</th>
                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Biaya</th>
@@ -353,7 +364,8 @@
                             default => '',
                         };
                     @endphp
-                    <tr class="border-t {{ $rowBg }}">
+                    @php $multi = count($row['entries']) > 1; $gid = 'fl-' . $loop->index; @endphp
+                    <tr class="border-t {{ $rowBg }} {{ $multi ? 'cursor-pointer fl-group' : '' }}" @if($multi) data-group="{{ $gid }}" @endif>
                         <td class="px-4 py-2 text-gray-500">
                             @if($row['previous_date'])
                                 {{ $row['previous_date']->format('d M Y') }}<br>
@@ -366,8 +378,13 @@
                             @endif
                         </td>
                         <td class="px-4 py-2 font-medium">
-                            {{ $row['current_date']->format('d M Y') }}<br>
+                            {{ $row['current_date']->format('d M Y') }}
+                            @if($multi)<span class="ml-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[11px] font-semibold">{{ count($row['entries']) }}× isi ▾</span>@endif<br>
                             <span class="text-xs text-gray-400 font-normal">odo {{ number_format($row['current_odometer'], 0, ',', '.') }} km</span>
+                        </td>
+                        <td class="px-4 py-2">
+                            {!! $statusBadge($row['status'], $row['approved_count'], count($row['entries'])) !!}
+                            @foreach($row['approvers'] as $apv)<div class="text-xs text-gray-500">{{ $apv }}</div>@endforeach
                         </td>
                         <td class="px-4 py-2">
                             @if($row['distance'] !== null)
@@ -376,7 +393,10 @@
                                 <span class="text-gray-400">-</span>
                             @endif
                         </td>
-                        <td class="px-4 py-2">{{ number_format($row['liters'], 2, ',', '.') }}</td>
+                        <td class="px-4 py-2">
+                            {{ number_format($row['liters'], 2, ',', '.') }}
+                            @foreach($row['drivers'] as $drv)<div class="text-xs text-gray-500">{{ $drv }}</div>@endforeach
+                        </td>
                         <td class="px-4 py-2 whitespace-nowrap">Rp {{ number_format($row['cost'], 0, ',', '.') }}</td>
                         <td class="px-4 py-2 whitespace-nowrap">
                             @if($row['efficiency'] !== null)
@@ -400,10 +420,31 @@
                             @endif
                         </td>
                     </tr>
+                    @if($multi)
+                        @foreach($row['entries'] as $e)
+                        <tr class="hidden bg-gray-50 text-xs text-gray-600 fl-sub" data-parent="{{ $gid }}">
+                            <td class="px-4 py-1 pl-8">↳ ke {{ $loop->iteration }}</td>
+                            <td class="px-4 py-1">odo {{ number_format($e['odometer'], 0, ',', '.') }} km</td>
+                            <td class="px-4 py-1">{!! $statusBadge($e['approved'] ? 'approved' : 'pending') !!}@if($e['approver'])<div class="text-gray-500">{{ $e['approver'] }}</div>@endif</td>
+                            <td class="px-4 py-1"></td>
+                            <td class="px-4 py-1">{{ number_format($e['liters'], 2, ',', '.') }}<div class="text-gray-500">{{ $e['driver'] }}</div></td>
+                            <td class="px-4 py-1 whitespace-nowrap">Rp {{ number_format($e['cost'], 0, ',', '.') }}</td>
+                            <td class="px-4 py-1" colspan="2"></td>
+                        </tr>
+                        @endforeach
+                    @endif
                     @endforeach
                 </tbody>
             </table>
         </div>
+        <script>
+        document.querySelectorAll('.fl-group').forEach(function (tr) {
+            tr.addEventListener('click', function (ev) {
+                if (ev.target.closest('button')) return;
+                document.querySelectorAll('.fl-sub[data-parent="' + tr.dataset.group + '"]').forEach(function (r) { r.classList.toggle('hidden'); });
+            });
+        });
+        </script>
     </div>
     @else
     <p class="text-xs text-gray-400 mb-4">💡 Info efisiensi &amp; total KM tiap kendaraan sudah langsung tampil di bawah. Pilih satu kendaraan di filter kalau mau lihat riwayat pengisian lengkap satu-satu.</p>

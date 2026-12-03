@@ -4,7 +4,7 @@
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">Detail Log @if($log->is_draft)<span class="ml-2 align-middle bg-amber-100 text-amber-800 px-2 py-1 rounded-full text-xs">📝 Draft</span>@endif</h1>
-        <a href="{{ route('drms.fuel-logs.index') }}" class="text-blue-600 hover:underline">← Kembali</a>
+        <a href="{{ $back ?? route('drms.fuel-logs.index') }}" class="text-blue-600 hover:underline">← Kembali</a>
     </div>
 
     <dl class="grid grid-cols-2 gap-4">

@@ -360,10 +360,19 @@ class FuelLogController extends Controller
             : 'Log BBM berhasil disimpan.');
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $log = FuelLog::with('vehicle', 'driver', 'user', 'verifier')->findOrFail($id);
-        return view('drms.fuel_logs.show', compact('log'));
+
+        // Tombol "Kembali" mengembalikan ke daftar dengan filter yang sama (bulan, kendaraan, status, halaman).
+        // Hanya URL daftar log BBM yang diterima, supaya tidak bisa dipakai untuk redirect ke situs lain.
+        $back = route('drms.fuel-logs.index');
+        $given = parse_url((string) $request->query('back', ''));
+        if (($given['path'] ?? null) === parse_url($back, PHP_URL_PATH) && !empty($given['query'])) {
+            $back .= '?' . $given['query'];
+        }
+
+        return view('drms.fuel_logs.show', compact('log', 'back'));
     }
 
     public function edit($id)
@@ -496,7 +505,7 @@ class FuelLogController extends Controller
 
         // Semua log masuk analitik, termasuk yang BELUM diverifikasi (tidak ada filter is_verified).
         // Draft tidak ikut analitik (belum ada liter/harga; odometernya juga belum final).
-        $query = FuelLog::with('vehicle')
+        $query = FuelLog::with(['vehicle', 'driver', 'user', 'verifier'])
             ->where('is_draft', 0)
             ->when($buId, fn($q) => $q->whereHas('vehicle', fn($sq) => $sq->where('business_unit_id', $buId)));
 
@@ -690,7 +699,33 @@ class FuelLogController extends Controller
         $rows = [];
         $prev = $baseline;
         $prevIsBaseline = $baseline !== null;
-        foreach ($items as $item) {
+        // Pengisian di tanggal yang sama (2x atau lebih) digabung jadi SATU baris:
+        // liter & biaya dijumlah, odometer = yang tertinggi di hari itu (sama seperti baseline),
+        // jadi jarak/efisiensi dihitung antar-HARI dan tidak ada interval 0-5 km yang menipu.
+        $days = $items->groupBy(fn ($i) => $i->filling_date->format('Y-m-d'))->map(function ($g) {
+            $g = $g->sortBy([['odometer_start', 'asc'], ['id', 'asc']])->values();
+            $approved = $g->filter(fn ($l) => $l->is_verified)->count();
+
+            return (object) [
+                'filling_date'   => $g->first()->filling_date,
+                'odometer_start' => $g->max('odometer_start'),
+                'fuel_liters'    => $g->sum('fuel_liters'),
+                'total_cost'     => $g->sum('total_cost'),
+                'entries'        => $g->map(fn ($l) => [
+                    'id'       => $l->id,
+                    'driver'   => $l->driver->name ?? $l->user->name ?? '-',
+                    'approved' => (bool) $l->is_verified,
+                    'approver' => $l->is_verified ? ($l->verifier->name ?? '-') : null,
+                    'odometer' => $l->odometer_start,
+                    'liters'   => $l->fuel_liters,
+                    'cost'     => $l->total_cost,
+                ])->all(),
+                'status'         => $approved === $g->count() ? 'approved' : ($approved === 0 ? 'pending' : 'partial'),
+                'approved_count' => $approved,
+            ];
+        })->values();
+
+        foreach ($days as $item) {
             $distance = null;
             $efficiency = null;
             $deviationPercent = null;
@@ -724,6 +759,12 @@ class FuelLogController extends Controller
                 'efficiency'        => $efficiency,
                 'deviation_percent' => $deviationPercent,
                 'warning_level'     => $warningLevel,
+                // Info per hari (gabungan 1+ pengisian)
+                'entries'           => $item->entries,
+                'drivers'           => collect($item->entries)->pluck('driver')->unique()->values()->all(),
+                'approvers'         => collect($item->entries)->pluck('approver')->filter()->unique()->values()->all(),
+                'status'            => $item->status,
+                'approved_count'    => $item->approved_count,
             ];
 
             $prev = $item;
