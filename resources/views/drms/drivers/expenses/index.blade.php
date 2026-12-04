@@ -1,12 +1,18 @@
 @extends('layouts.app_car_drive_sidebar')
 
 @section('content')
-<div class="container mx-auto max-w-4xl px-4 py-6">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h1 class="text-2xl font-bold">🧾 Laporan Pengeluaran</h1>
-        <a href="{{ route('drms.driver.expenses.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
-            + Input Laporan
-        </a>
+<div class="mx-auto max-w-4xl px-1 sm:px-4 py-2">
+    <div class="drv-page-head mb-5">
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="text-blue-100 text-xs uppercase tracking-wider">Laporan</p>
+                <h1 class="text-2xl sm:text-3xl font-bold">Pengeluaran Perjalanan</h1>
+                <p class="text-blue-100 text-sm mt-1">Toll, parkir, BBM, dan biaya lain per perjalanan.</p>
+            </div>
+            <a href="{{ route('drms.driver.expenses.create') }}" class="drv-btn bg-white text-blue-700 hover:bg-blue-50">
+                <i class="fas fa-plus"></i> Input Laporan
+            </a>
+        </div>
     </div>
 
     @if(session('success'))
@@ -23,7 +29,7 @@
     @endif
 
     {{-- FILTER BULAN --}}
-    <div class="bg-white p-4 rounded-lg shadow-sm border mb-4">
+    <div class="drv-card p-4 mb-4">
         <form method="GET" action="{{ route('drms.driver.expenses.index') }}" class="flex flex-wrap items-end gap-3">
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Bulan</label>
@@ -54,14 +60,14 @@
     @endphp
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
         @foreach($cardMeta as $catKey => $meta)
-            <div class="bg-white p-4 rounded-lg shadow-sm border text-center">
+            <div class="drv-card p-4 text-center">
                 <p class="text-2xl">{{ $meta['icon'] }}</p>
                 <p class="text-xs text-gray-500 mt-1">{{ $meta['label'] }}</p>
                 <p class="font-bold text-gray-800">Rp {{ number_format($totals[$catKey] ?? 0, 0, ',', '.') }}</p>
             </div>
         @endforeach
     </div>
-    <div class="bg-blue-600 text-white p-4 rounded-lg shadow-sm mb-6 flex items-center justify-between">
+    <div class="bg-blue-50 border border-blue-100 text-blue-900 p-4 rounded-2xl mb-6 flex items-center justify-between">
         <span class="font-semibold">Total Keseluruhan</span>
         <span class="text-xl font-bold">Rp {{ number_format($grandTotal, 0, ',', '.') }}</span>
     </div>
@@ -69,7 +75,7 @@
     {{-- DAFTAR PER PERJALANAN (1 perjalanan = 1 laporan) --}}
     <div class="space-y-3">
         @forelse($trips as $trip)
-            <div class="bg-white rounded-lg shadow-sm border p-4">
+            <div class="drv-card p-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p class="font-semibold text-gray-800">
@@ -100,7 +106,7 @@
                 </div>
             </div>
         @empty
-            <div class="bg-white rounded-lg shadow-sm border px-4 py-10 text-center text-gray-500">
+            <div class="drv-card px-4 py-10 text-center text-gray-500">
                 Belum ada laporan pengeluaran pada periode ini.
             </div>
         @endforelse

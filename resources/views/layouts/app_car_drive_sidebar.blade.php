@@ -85,6 +85,45 @@
             transition: opacity .18s ease, transform .18s ease;
         }
 
+        [x-cloak]{ display:none !important; }
+
+        /* ===== Driver UI kit (dipakai layout ini + halaman driver di dalamnya) ===== */
+
+
+        .drv-ico{ width:2rem; height:2rem; border-radius:.6rem; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+
+        /* Banner halaman: warna lembut/transparan, teks gelap (profesional) */
+        .drv-page-head{
+            position:relative; overflow:hidden; border-radius:1rem; padding:1.25rem 1.5rem;
+            color:#0f172a;
+            background: rgba(37,99,235,.06);
+            border: 1px solid rgba(37,99,235,.14);
+        }
+        .drv-page-head .text-blue-100{ color:#64748b !important; }
+        .drv-page-head .text-white{ color:#0f172a !important; }
+        .drv-page-head .drv-btn.bg-white{
+            background:#fff; color:#1d4ed8; border:1px solid rgba(37,99,235,.25);
+        }
+        .drv-page-head .drv-btn.bg-white:hover{ background:#eff6ff; box-shadow:none; }
+        .drv-card{
+            background:#fff; border:1px solid rgba(226,232,240,.9); border-radius:1rem;
+            box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 16px rgba(15,23,42,.04);
+        }
+        .drv-chip{
+            display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .65rem;
+            border-radius:999px; font-size:.72rem; font-weight:600; line-height:1.1rem; white-space:nowrap;
+        }
+        .drv-btn{
+            display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
+            padding:.55rem 1rem; border-radius:.75rem; font-size:.8rem; font-weight:600;
+            transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+        }
+        .drv-btn:hover{ transform: translateY(-1px); box-shadow: 0 6px 14px rgba(15,23,42,.12); }
+        .drv-btn:active{ transform: translateY(0); }
+        @keyframes drv-pulse{ 0%,100%{ opacity:1 } 50%{ opacity:.45 } }
+        .drv-pulse{ animation: drv-pulse 1.6s ease-in-out infinite; }
+
         ::-webkit-scrollbar{ width:6px; }
         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
     </style>

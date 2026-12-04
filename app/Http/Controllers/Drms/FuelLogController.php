@@ -802,7 +802,7 @@ class FuelLogController extends Controller
             ['Standar efisiensi', 'BBM 8 km/L, Listrik 6 km/kWh (CP Perjalanan Dinas MAR 2026)'],
             ['Deviasi (%)', '(Standar - Efisiensi aktual) / Standar x 100. Positif = di bawah standar (boros), negatif = lebih irit dari standar.'],
             ['Status', 'Merah: deviasi > 10%. Kuning: deviasi > 5%. Normal: deviasi <= 5% (termasuk yang lebih irit).'],
-            ['Jarak & efisiensi', 'Dihitung antar-HARI: odometer tertinggi hari ini - odometer tertinggi hari pengisian sebelumnya, dibagi total isi di hari itu. Hasilnya ditempel di pengisian terakhir hari itu; isi lain di hari yang sama ditandai "Digabung".'],
+            ['Jarak & efisiensi', 'Dihitung per pengisian: odometer pengisian ini - odometer pengisian sebelumnya, dibagi jumlah isi pada pengisian ini. Pengisian di hari yang sama tidak digabung.'],
             ['Pengisian pertama di periode', 'Dibandingkan dengan pengisian terakhir sebelum periode (kolom "Pembanding dari Luar Periode" = Ya).'],
             ['Efisiensi Aktual (Ringkasan)', 'Rata-rata efisiensi semua interval yang valid pada periode.'],
             ['Draft', 'Tidak ikut (draft belum punya jumlah isi / harga).'],
@@ -874,29 +874,25 @@ class FuelLogController extends Controller
         $rows = [];
         $prev = $baseline;
         $prevIsBaseline = $baseline !== null;
-        // Setiap pengisian = SATU baris sendiri (pengisian di hari yang sama TIDAK digabung).
-        // Supaya hitungan tetap benar, jarak & efisiensi tetap dihitung antar-HARI:
-        //   jarak = odometer tertinggi hari ini - odometer tertinggi hari sebelumnya
-        //   efisiensi = jarak / TOTAL liter di hari itu
-        // dan hasilnya ditempel di pengisian TERAKHIR hari itu (isi lainnya di hari yang sama
-        // menampilkan "-", jadi tidak ada interval 0-5 km yang menipu / warning palsu).
+        // Setiap pengisian = SATU baris sendiri, dihitung sendiri-sendiri (TIDAK digabung walau di hari yang sama).
+        // Urutan: tanggal -> odometer -> id. Tiap pengisian dibandingkan dengan pengisian TEPAT sebelumnya
+        // (atau baseline sebelum periode untuk yang pertama):
+        //   jarak     = odometer pengisian ini - odometer pengisian sebelumnya
+        //   efisiensi = jarak / liter (kWh) pengisian INI
         $fills = $items->sortBy(fn ($i) => [$i->filling_date->format('Y-m-d'), (int) $i->odometer_start, (int) $i->id])->values();
 
-        foreach ($fills->groupBy(fn ($i) => $i->filling_date->format('Y-m-d')) as $dayFills) {
-            $dayFills = $dayFills->values();
-            $last = $dayFills->last();                       // odometer tertinggi hari itu (sudah terurut naik)
-            $dayLiters = $dayFills->sum('fuel_liters');
-            $dayCount = $dayFills->count();
+        foreach ($fills as $fill) {
+            $liters = (float) $fill->fuel_liters;
 
             $distance = null;
             $efficiency = null;
             $deviationPercent = null;
             $warningLevel = null;
 
-            if ($prev !== null && $last->odometer_start > $prev->odometer_start) {
-                $distance = $last->odometer_start - $prev->odometer_start;
-                if ($dayLiters > 0) {
-                    $efficiency = round($distance / $dayLiters, 2);
+            if ($prev !== null && $fill->odometer_start > $prev->odometer_start) {
+                $distance = $fill->odometer_start - $prev->odometer_start;
+                if ($liters > 0) {
+                    $efficiency = round($distance / $liters, 2);
                     $deviationPercent = round((($standard - $efficiency) / $standard) * 100, 1);
                     if ($deviationPercent > 10) {
                         $warningLevel = 'red';
@@ -908,46 +904,44 @@ class FuelLogController extends Controller
                 }
             }
 
-            foreach ($dayFills as $idx => $fill) {
-                $carries = $fill->id === $last->id;          // baris pembawa hitungan hari itu
-                $driverName = $fill->driver->name ?? $fill->user->name ?? '-';
-                $approverName = $fill->is_verified ? ($fill->verifier->name ?? '-') : null;
+            $driverName = $fill->driver->name ?? $fill->user->name ?? '-';
+            $approverName = $fill->is_verified ? ($fill->verifier->name ?? '-') : null;
 
-                $rows[] = [
-                    'previous_date'     => $prev->filling_date ?? null,
-                    'previous_odometer' => $prev->odometer_start ?? null,
-                    // true = pembanding berasal dari pengisian SEBELUM periode filter
-                    'previous_outside'  => $prevIsBaseline,
-                    'current_date'      => $fill->filling_date,
-                    'current_odometer'  => $fill->odometer_start,
-                    'liters'            => $fill->fuel_liters,
-                    'cost'              => $fill->total_cost,
-                    'distance'          => $carries ? $distance : null,
-                    'efficiency'        => $carries ? $efficiency : null,
-                    'deviation_percent' => $carries ? $deviationPercent : null,
-                    'warning_level'     => $carries ? $warningLevel : null,
-                    // Info hari yang sama (dipakai tampilan & popup hitungan)
-                    'eff_liters'        => $carries ? $dayLiters : null,   // total liter yang dipakai menghitung efisiensi
-                    'same_day_count'    => $dayCount,
-                    'same_day_index'    => $idx + 1,
-                    'carries_day_calc'  => $carries,
-                    'entries'           => [[
-                        'id'       => $fill->id,
-                        'driver'   => $driverName,
-                        'approved' => (bool) $fill->is_verified,
-                        'approver' => $approverName,
-                        'odometer' => $fill->odometer_start,
-                        'liters'   => $fill->fuel_liters,
-                        'cost'     => $fill->total_cost,
-                    ]],
-                    'drivers'           => [$driverName],
-                    'approvers'         => $approverName ? [$approverName] : [],
-                    'status'            => $fill->is_verified ? 'approved' : 'pending',
-                    'approved_count'    => $fill->is_verified ? 1 : 0,
-                ];
-            }
+            $rows[] = [
+                'previous_date'     => $prev->filling_date ?? null,
+                'previous_odometer' => $prev->odometer_start ?? null,
+                // true = pembanding berasal dari pengisian SEBELUM periode filter
+                'previous_outside'  => $prevIsBaseline,
+                'current_date'      => $fill->filling_date,
+                'current_odometer'  => $fill->odometer_start,
+                'liters'            => $fill->fuel_liters,
+                'cost'              => $fill->total_cost,
+                'distance'          => $distance,
+                'efficiency'        => $efficiency,
+                'deviation_percent' => $deviationPercent,
+                'warning_level'     => $warningLevel,
+                // Kunci lama dipertahankan supaya tampilan & popup hitungan tetap jalan:
+                // tiap baris membawa hitungannya sendiri, jadi tidak ada lagi "digabung".
+                'eff_liters'        => $efficiency !== null ? $liters : null,
+                'same_day_count'    => 1,
+                'same_day_index'    => 1,
+                'carries_day_calc'  => true,
+                'entries'           => [[
+                    'id'       => $fill->id,
+                    'driver'   => $driverName,
+                    'approved' => (bool) $fill->is_verified,
+                    'approver' => $approverName,
+                    'odometer' => $fill->odometer_start,
+                    'liters'   => $fill->fuel_liters,
+                    'cost'     => $fill->total_cost,
+                ]],
+                'drivers'           => [$driverName],
+                'approvers'         => $approverName ? [$approverName] : [],
+                'status'            => $fill->is_verified ? 'approved' : 'pending',
+                'approved_count'    => $fill->is_verified ? 1 : 0,
+            ];
 
-            $prev = $last;
+            $prev = $fill;
             $prevIsBaseline = false;
         }
 

@@ -3,27 +3,35 @@
 @section('content')
 @php
     $flowLabels = ['open' => 'Menunggu Approval', 'progress' => 'Dalam Proses', 'done' => 'Selesai', 'rejected' => 'Ditolak'];
-    $flowColors = ['open' => 'bg-yellow-100 text-yellow-800', 'progress' => 'bg-blue-100 text-blue-800', 'done' => 'bg-green-100 text-green-800', 'rejected' => 'bg-red-100 text-red-800'];
+    $flowColors = ['open' => 'bg-amber-100 text-amber-800', 'progress' => 'bg-blue-100 text-blue-800', 'done' => 'bg-emerald-100 text-emerald-800', 'rejected' => 'bg-rose-100 text-rose-800'];
 @endphp
-<div class="container mx-auto px-4 py-6">
-    <div class="flex flex-wrap justify-between items-center mb-6 gap-2">
-        <h1 class="text-2xl font-bold">Pengajuan Servis & Perbaikan</h1>
-        <a href="{{ route('drms.driver.service.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">+ Ajukan Baru</a>
+<div class="mx-auto max-w-5xl px-1 sm:px-4 py-2">
+    <div class="drv-page-head mb-5">
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="text-blue-100 text-xs uppercase tracking-wider">Kendaraan</p>
+                <h1 class="text-2xl sm:text-3xl font-bold">Servis &amp; Perbaikan</h1>
+                <p class="text-blue-100 text-sm mt-1">Ajukan servis rutin atau laporkan kerusakan, pantau statusnya di sini.</p>
+            </div>
+            <a href="{{ route('drms.driver.service.create') }}" class="drv-btn bg-white text-blue-700 hover:bg-blue-50">
+                <i class="fas fa-plus"></i> Ajukan Baru
+            </a>
+        </div>
     </div>
 
     @if(session('success'))
-        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-4">{{ session('success') }}</div>
+        <div class="flex items-start gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl mb-4"><i class="fas fa-circle-check mt-0.5"></i><span>{{ session('success') }}</span></div>
     @endif
     @if(session('error'))
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-4">{{ session('error') }}</div>
+        <div class="flex items-start gap-3 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl mb-4"><i class="fas fa-circle-exclamation mt-0.5"></i><span>{{ session('error') }}</span></div>
     @endif
 
     {{-- SERVIS RUTIN --}}
-    <h2 class="text-lg font-semibold mb-2">Servis Rutin</h2>
-    <div class="bg-white rounded-lg shadow-sm border overflow-hidden mb-8">
+    <h2 class="text-base font-bold text-gray-800 mb-2"><i class="fas fa-oil-can text-blue-500 mr-2"></i>Servis Rutin</h2>
+    <div class="drv-card overflow-hidden mb-8">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
-                <thead class="bg-gray-50">
+                <thead class="bg-slate-50">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kendaraan</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
@@ -42,10 +50,10 @@
                             <td class="px-4 py-3">{{ $s->service_date->format('d M Y') }}</td>
                             <td class="px-4 py-3">{{ collect($s->service_type ?? [])->map(fn($t) => ucfirst(str_replace('_', ' ', $t)))->implode(', ') }}</td>
                             <td class="px-4 py-3">
-                                <span class="px-2 py-1 rounded-full text-xs font-semibold {{ $flowColors[$s->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $flowLabels[$s->status] ?? $s->status }}</span>
+                                <span class="drv-chip {{ $flowColors[$s->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $flowLabels[$s->status] ?? $s->status }}</span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('drms.driver.service.show', ['service', $s->id]) }}" class="text-blue-600 hover:underline">Detail</a>
+                                <a href="{{ route('drms.driver.service.show', ['service', $s->id]) }}" class="text-blue-600 hover:text-blue-800 font-semibold">Detail <i class="fas fa-arrow-right text-xs"></i></a>
                             </td>
                         </tr>
                     @empty
@@ -60,11 +68,11 @@
     </div>
 
     {{-- PERBAIKAN --}}
-    <h2 class="text-lg font-semibold mb-2">Perbaikan / Kerusakan</h2>
-    <div class="bg-white rounded-lg shadow-sm border overflow-hidden">
+    <h2 class="text-base font-bold text-gray-800 mb-2"><i class="fas fa-screwdriver-wrench text-rose-400 mr-2"></i>Perbaikan / Kerusakan</h2>
+    <div class="drv-card overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
-                <thead class="bg-gray-50">
+                <thead class="bg-slate-50">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kendaraan</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
@@ -83,10 +91,10 @@
                             <td class="px-4 py-3">{{ $r->report_date->format('d M Y') }}</td>
                             <td class="px-4 py-3">{{ \Illuminate\Support\Str::limit($r->complaint, 60) }}</td>
                             <td class="px-4 py-3">
-                                <span class="px-2 py-1 rounded-full text-xs font-semibold {{ $flowColors[$r->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $flowLabels[$r->status] ?? $r->status }}</span>
+                                <span class="drv-chip {{ $flowColors[$r->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $flowLabels[$r->status] ?? $r->status }}</span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('drms.driver.service.show', ['repair', $r->id]) }}" class="text-blue-600 hover:underline">Detail</a>
+                                <a href="{{ route('drms.driver.service.show', ['repair', $r->id]) }}" class="text-blue-600 hover:text-blue-800 font-semibold">Detail <i class="fas fa-arrow-right text-xs"></i></a>
                             </td>
                         </tr>
                     @empty
