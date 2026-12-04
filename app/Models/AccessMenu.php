@@ -21,6 +21,7 @@ class AccessMenu extends Model
         'status_messenger',
         'detail_messenger',
         'akses_messenger_all',
+        'akses_messenger_bu',   // admin BU: lihat transaksi se-BU (hanya baca)
         'akses_messenger',
         'proses_messenger',
         'emp_index',
@@ -55,6 +56,7 @@ class AccessMenu extends Model
         'status_messenger' => 'boolean',
         'detail_messenger' => 'boolean',
         'akses_messenger_all' => 'boolean',
+        'akses_messenger_bu' => 'boolean',
         'akses_messenger' => 'boolean',
         'proses_messenger' => 'boolean',
         'emp_index' => 'boolean',

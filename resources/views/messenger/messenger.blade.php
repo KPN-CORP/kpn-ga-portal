@@ -32,6 +32,23 @@
         </div>
     </div>
 
+    {{-- [BU] TAB: Kiriman Saya / Kiriman <nama BU> (khusus admin BU) --}}
+    @if($isBuAdmin ?? false)
+    <div class="flex gap-1 border-b border-gray-200">
+        @php
+            $__buLabel = 'Kiriman ' . (($buName ?? null) ? \Illuminate\Support\Str::limit($buName, 24) : 'BU');
+        @endphp
+        @foreach(['saya' => 'Kiriman Saya', 'bu' => $__buLabel] as $k => $label)
+            <a href="{{ route('messenger.index', $k === 'bu' ? ['lingkup' => 'bu'] : []) }}"
+               @if($k === 'bu' && ($buName ?? null)) title="Kiriman {{ $buName }}" @endif
+               class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap
+                      {{ ($lingkup ?? 'saya') === $k ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                {{ $label }}
+            </a>
+        @endforeach
+    </div>
+    @endif
+
     {{-- FILTER --}}
     @php
         $selectedPengirim = null;
@@ -55,6 +72,9 @@
         </div>
 
         <form method="GET" action="{{ route('messenger.index') }}" id="filterForm">
+            @if(($lingkup ?? 'saya') === 'bu')
+                <input type="hidden" name="lingkup" value="bu">
+            @endif
 
             {{-- Isi filter --}}
             <div class="p-5 grid grid-cols-1 sm:grid-cols-2 {{ $hasAccessAll ? 'lg:grid-cols-4' : 'lg:grid-cols-2 lg:max-w-2xl' }} gap-x-4 gap-y-4">
@@ -141,7 +161,7 @@
 
                 {{-- TOMBOL --}}
                 <div class="flex items-center gap-2">
-                    <a href="{{ route('messenger.index') }}"
+                    <a href="{{ route('messenger.index', ($lingkup ?? 'saya') === 'bu' ? ['lingkup' => 'bu'] : []) }}"
                        class="flex-1 sm:flex-none inline-flex items-center justify-center h-10 px-5
                               text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg
                               hover:bg-gray-100 transition">
@@ -187,7 +207,7 @@
                     <div class="text-xs text-gray-500">
                         {{ $item->penerima ?? '-' }}
                     </div>
-                    @if($hasAccessAll)
+                    @if($showPengirim ?? $hasAccessAll)
                     <div class="text-xs text-gray-500 mt-1">
                         <i class="fas fa-user mr-1"></i>{{ $item->nama_pengirim ?? '-' }}
                     </div>
@@ -275,7 +295,7 @@
             <thead class="bg-gray-50 text-gray-800">
                 <tr>
                     <th class="px-4 py-3 text-left font-bold">No. Transaksi</th>
-                    @if($hasAccessAll)
+                    @if($showPengirim ?? $hasAccessAll)
                     <th class="px-4 py-3 text-left font-bold">Pengirim</th>
                     @endif
                     <th class="px-4 py-3 text-left font-bold">Jenis</th>
@@ -305,7 +325,7 @@
 
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 py-3 font-medium">{{ $item->no_transaksi }}</td>
-                    @if($hasAccessAll)
+                    @if($showPengirim ?? $hasAccessAll)
                     <td class="px-4 py-3">
                         <div class="font-medium">{{ $item->nama_pengirim }}</div>
                         <div class="text-xs text-gray-500">{{ $item->hp_pengirim ?? '-' }}</div>

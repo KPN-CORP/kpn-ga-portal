@@ -28,6 +28,13 @@ class CheckMessengerAccess
             return response()->view('no-access', [], 403);
         }
 
+        // [BU] admin BU otomatis boleh membuka list & detail (hanya baca;
+        // aksi tetap dibatasi ke transaksi miliknya di controller).
+        if (in_array($permission, ['status_messenger', 'detail_messenger'], true)
+            && isset($access->akses_messenger_bu) && (int) $access->akses_messenger_bu === 1) {
+            return $next($request);
+        }
+
         // Cek permission spesifik
         if (isset($access->$permission) && (int)$access->$permission === 1) {
             return $next($request);

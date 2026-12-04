@@ -84,12 +84,15 @@
                 <i class="fas fa-arrow-left mr-2 text-xs sm:text-sm"></i>
                 Kembali
             </a>
+            {{-- [BU] print hanya untuk pemilik / super admin; admin BU hanya baca --}}
+            @if($isOwner || ($hasAccessAll ?? false))
             <a href="{{ route('messenger.print', $transaksi->no_transaksi) }}" 
                target="_blank"
                class="inline-flex items-center px-3 py-2 sm:px-4 sm:py-2.5 bg-white border border-gray-300 rounded-lg font-medium text-xs sm:text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200">
                 <i class="fas fa-print mr-2 text-xs sm:text-sm"></i>
                 <span class="hidden sm:inline">Print</span> PDF
             </a>
+            @endif
             @if($isOwner && $transaksi->status == 'Dokumen Belum Tersedia')
             <button type="button"
                     onclick="confirmKirimUlang()"
@@ -806,7 +809,7 @@
             </div>
 
             <!-- Quick Actions -->
-            @if($transaksi->status == 'Belum Terkirim')
+            @if($transaksi->status == 'Belum Terkirim' && ($isOwner || ($hasAccessAll ?? false)))
             <div class="bg-gradient-to-br from-red-50 to-white rounded-xl shadow-sm border border-red-100 overflow-hidden">
                 <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-red-200">
                     <h3 class="text-sm sm:text-lg font-semibold text-red-900 flex items-center">

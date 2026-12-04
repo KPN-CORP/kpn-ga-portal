@@ -11,12 +11,14 @@
       <p class="text-xs opacity-90 mt-0.5">{{ $trx->status }}</p>
     </div>
 
+    @if ($canAct ?? true)
     <a href="{{ route('messenger.print', $trx->no_transaksi) }}"
        target="_blank"
        class="inline-flex items-center shrink-0 px-3 py-2 bg-white border border-gray-300 rounded-lg font-medium text-xs text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200">
       <i class="fas fa-print mr-1.5 text-xs"></i>
       <span class="hidden sm:inline">Print</span> PDF
     </a>
+    @endif
   </div>
 
   <div class="bg-white border border-t-0 rounded-b-xl px-5 py-4">
@@ -33,6 +35,7 @@
       @include('antaran.partials.timeline', ['waktu' => $trx->waktu])
     </div>
 
+    @if ($canAct ?? true)
     <div class="flex gap-2 pt-4 mt-4 border-t">
       @if (in_array($trx->status, ['Belum Terkirim','Pengiriman Dibuat']))
         <form action="{{ route('antaran.cancel', $trx->no_transaksi) }}" method="POST" class="flex-1"
@@ -48,6 +51,7 @@
         </form>
       @endif
     </div>
+    @endif
   </div>
 </div>
 @endsection

@@ -129,7 +129,8 @@
                     // Tiap menu hanya tampil kalau user punya permission yang sama
                     // dengan middleware 'messenger.access:<key>' di route-nya.
                     $__can = fn ($col) => $__msgAccess && isset($__msgAccess->$col) && (int) $__msgAccess->$col === 1;
-                    $__msgCanStatus    = $__can('status_messenger');
+                    // [BU] admin BU otomatis melihat menu List (tab "Kiriman <nama BU>")
+                    $__msgCanStatus    = $__can('status_messenger') || $__can('akses_messenger_bu');
                     $__msgCanRequest   = $__can('request_messenger');
                     $__msgCanProses    = $__can('proses_messenger');
                     $__msgCanDashboard = $__can('dashboard_messenger');

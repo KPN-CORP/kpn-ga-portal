@@ -5,9 +5,25 @@
 
 <div class="max-w-lg md:max-w-full mx-auto px-4 md:px-8 py-6">
   <div class="flex items-center justify-between mb-4">
-    <h1 class="text-lg font-semibold">Kiriman saya</h1>
+    <h1 class="text-lg font-semibold">{{ ($lingkup ?? 'saya') === 'bu' ? 'Kiriman ' . (($buName ?? null) ?: 'BU') : 'Kiriman saya' }}</h1>
     <a href="{{ route('antaran.request') }}" class="jne-orange text-white text-sm rounded-lg px-3 py-1.5">+ New Request</a>
   </div>
+
+  {{-- [BU] TAB: Kiriman Saya / Kiriman <nama BU> (khusus admin BU) --}}
+  @if ($isBuAdmin ?? false)
+    <div class="flex gap-2 mb-3">
+      @php
+        $__buLabel = 'Kiriman ' . (($buName ?? null) ? Str::limit($buName, 24) : 'BU');
+      @endphp
+      @foreach (['saya' => 'Kiriman Saya', 'bu' => $__buLabel] as $k => $label)
+        <a href="{{ route('antaran.index', array_merge(request()->except(['page', 'lingkup', 'tab']), $k === 'bu' ? ['lingkup' => 'bu'] : [])) }}"
+           @if ($k === 'bu' && ($buName ?? null)) title="Kiriman {{ $buName }}" @endif
+           class="px-3 py-1.5 text-sm rounded-full border {{ ($lingkup ?? 'saya') === $k ? 'bg-blue-600 text-white border-blue-600' : 'text-gray-600 hover:bg-gray-50' }}">
+          {{ $label }}
+        </a>
+      @endforeach
+    </div>
+  @endif
 
   @php
     $tabAktif = $tab ?? 'semua';
@@ -45,6 +61,9 @@
   <form method="GET" class="mb-4 md:max-w-sm">
     @if ($tabAktif !== 'semua')
       <input type="hidden" name="tab" value="{{ $tabAktif }}">
+    @endif
+    @if (($lingkup ?? 'saya') === 'bu')
+      <input type="hidden" name="lingkup" value="bu">
     @endif
     <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari no. resi, pengirim, atau penerima..."
       class="w-full border rounded-lg px-3 py-2 text-sm">

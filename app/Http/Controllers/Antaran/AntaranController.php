@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Antaran;
 use App\Http\Controllers\Controller;
 use App\Traits\AntaranHelpers;
 use App\Traits\CompressesImages;
+use App\Traits\MessengerBuScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +24,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  */
 class AntaranController extends Controller
 {
-    use AntaranHelpers, CompressesImages;
+    use AntaranHelpers, CompressesImages, MessengerBuScope;
 
     /**
      * CATATAN: method ini SENGAJA ditulis langsung di sini (bukan cuma di trait
@@ -62,8 +63,16 @@ class AntaranController extends Controller
             $tab = 'semua';
         }
 
-        if (!$hasAccessAll && !$pelanggan) {
-            return view('antaran.index', ['transaksi' => collect(), 'hasAccessAll' => $hasAccessAll, 'tab' => $tab]);
+        // [BU] tab "Kiriman Saya" (default) / "Kiriman <nama BU>" — hanya berlaku untuk admin BU
+        $isBuAdmin = $this->isBuAdmin();
+        $lingkup   = $this->resolveLingkup($request);
+
+        if (!$hasAccessAll && !$pelanggan && $lingkup !== 'bu') {
+            return view('antaran.index', [
+                'transaksi' => collect(), 'hasAccessAll' => $hasAccessAll, 'tab' => $tab,
+                'isBuAdmin' => $isBuAdmin, 'lingkup' => $lingkup,
+                'buName' => $isBuAdmin ? $this->currentBuName() : null,
+            ]);
         }
 
         $query = DB::table('tb_transaksi as t')
@@ -71,7 +80,11 @@ class AntaranController extends Controller
             ->select('t.*', 'p.nama_pelanggan as nama_pengirim');
 
         if (!$hasAccessAll) {
-            $query->where('t.pengirim', $pelanggan->id_pelanggan);
+            if ($lingkup === 'bu') {
+                $this->wherePengirimInBu($query, 't.pengirim');
+            } else {
+                $query->where('t.pengirim', $pelanggan->id_pelanggan);
+            }
         }
 
         if ($request->filled('cari')) {
@@ -89,7 +102,9 @@ class AntaranController extends Controller
 
         $transaksi = $query->orderByDesc('t.created_at')->paginate(15)->withQueryString();
 
-        return view('antaran.index', compact('transaksi', 'hasAccessAll', 'tab'));
+        $buName = $isBuAdmin ? $this->currentBuName() : null;
+
+        return view('antaran.index', compact('transaksi', 'hasAccessAll', 'tab', 'isBuAdmin', 'lingkup', 'buName'));
     }
 
     /**
@@ -102,7 +117,10 @@ class AntaranController extends Controller
         $hasAccessAll = $this->hasAccessAll();
         $pelanggan = $this->currentPelanggan();
 
-        if (!$hasAccessAll && !$pelanggan) {
+        // [BU] export mengikuti tab yang aktif ("Kiriman Saya" / "Kiriman <nama BU>")
+        $lingkup = $this->resolveLingkup($request);
+
+        if (!$hasAccessAll && !$pelanggan && $lingkup !== 'bu') {
             abort(403, 'Anda tidak memiliki akses untuk export laporan.');
         }
 
@@ -126,7 +144,11 @@ class AntaranController extends Controller
             );
 
         if (!$hasAccessAll) {
-            $query->where('t.pengirim', $pelanggan->id_pelanggan);
+            if ($lingkup === 'bu') {
+                $this->wherePengirimInBu($query, 't.pengirim');
+            } else {
+                $query->where('t.pengirim', $pelanggan->id_pelanggan);
+            }
         }
 
         if ($tab !== 'semua') {
@@ -292,10 +314,16 @@ class AntaranController extends Controller
 
         if (!$this->hasAccessAll()) {
             $pelanggan = $this->currentPelanggan();
-            if ($pelanggan && $trx->pengirim != $pelanggan->id_pelanggan) {
+            if ($pelanggan && $trx->pengirim != $pelanggan->id_pelanggan
+                && !$this->canViewInBu($trx->pengirim)) {
                 abort(403, 'Anda tidak memiliki akses ke resi ini');
             }
         }
+
+        // [BU] tombol aksi (print, batal, kirim ulang) hanya untuk pemilik resi / super admin;
+        // admin BU yang melihat resi orang lain hanya baca.
+        $me     = $this->currentPelanggan();
+        $canAct = $this->hasAccessAll() || ($me && $trx->pengirim == $me->id_pelanggan);
 
         $pengirim = DB::table('tb_pelanggan')
             ->select('nama_pelanggan', 'no_hp_pelanggan')
@@ -315,7 +343,7 @@ class AntaranController extends Controller
             ->orderBy('created_at')
             ->get(['latitude', 'longitude', 'created_at']);
 
-        return view('antaran.detail', compact('trx', 'pengirim', 'kurir', 'titikLokasi'));
+        return view('antaran.detail', compact('trx', 'pengirim', 'kurir', 'titikLokasi', 'canAct'));
     }
 
     public function kirimUlang($no_transaksi)

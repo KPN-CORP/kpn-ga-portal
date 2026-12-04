@@ -11,9 +11,12 @@ use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\TransaksiMessenger;
 use Illuminate\Pagination\LengthAwarePaginator;
+use App\Traits\MessengerBuScope;
 
 class MessengerController extends Controller
 {
+    use MessengerBuScope;
+
     /* =====================================================
      |  HELPER: KOMPRESI GAMBAR
      ===================================================== */
@@ -154,7 +157,8 @@ class MessengerController extends Controller
                     ->where('id_login', Auth::id())
                     ->first();
                 
-                if ($pelanggan && $transaksi->pengirim != $pelanggan->id_pelanggan) {
+                if ($pelanggan && $transaksi->pengirim != $pelanggan->id_pelanggan
+                    && !$this->canViewInBu($transaksi->pengirim)) {
                     abort(403, 'Anda tidak memiliki akses ke file ini');
                 }
             } else {
@@ -212,12 +216,16 @@ class MessengerController extends Controller
                 DB::raw('(SELECT nama_pelanggan FROM tb_pelanggan WHERE id_pelanggan = t.kurir) as nama_kurir')
             );
 
+        // [BU] tab "Kiriman Saya" (default) / "Kiriman <nama BU>" — hanya berlaku untuk admin BU
+        $isBuAdmin = $this->isBuAdmin();
+        $lingkup   = $this->resolveLingkup($request);
+
         if (!$hasAccessAll) {
             $pelanggan = DB::table('tb_pelanggan')
                 ->where('id_login', Auth::id())
                 ->first();
 
-            if (!$pelanggan) {
+            if (!$pelanggan && $lingkup !== 'bu') {
                 $transaksi = new LengthAwarePaginator([], 0, 10);
                 return view('messenger.messenger', [
                     'transaksi' => $transaksi,
@@ -225,11 +233,19 @@ class MessengerController extends Controller
                     'pelangganList' => [],
                     'kurirList' => [],
                     'hasAccessAll' => $hasAccessAll,
+                    'isBuAdmin' => $isBuAdmin,
+                    'buName' => $isBuAdmin ? $this->currentBuName() : null,
+                    'lingkup' => $lingkup,
+                    'showPengirim' => false,
                     'filters' => []
                 ]);
             }
 
-            $query->where('t.pengirim', $pelanggan->id_pelanggan);
+            if ($lingkup === 'bu') {
+                $this->wherePengirimInBu($query, 't.pengirim');
+            } else {
+                $query->where('t.pengirim', $pelanggan->id_pelanggan);
+            }
         } else {
             if ($request->filled('pengirim') && $request->pengirim !== 'all') {
                 $query->where('t.pengirim', $request->pengirim);
@@ -299,6 +315,10 @@ class MessengerController extends Controller
             'pelangganList' => $hasAccessAll ? $pelangganList : [],
             'kurirList' => $hasAccessAll ? $kurirList : [],
             'hasAccessAll' => $hasAccessAll,
+            'isBuAdmin' => $isBuAdmin,
+            'buName' => $isBuAdmin ? $this->currentBuName() : null,
+            'lingkup' => $lingkup,
+            'showPengirim' => $hasAccessAll || $lingkup === 'bu',
             'filters' => $request->all()
         ]);
     }
@@ -396,7 +416,8 @@ class MessengerController extends Controller
             ->first();
 
         if (!$hasAccessAll) {
-            if ($pelanggan && $transaksi->pengirim != $pelanggan->id_pelanggan) {
+            if ($pelanggan && $transaksi->pengirim != $pelanggan->id_pelanggan
+                && !$this->canViewInBu($transaksi->pengirim)) {
                 abort(403, 'Anda tidak memiliki akses ke transaksi ini');
             }
         }
