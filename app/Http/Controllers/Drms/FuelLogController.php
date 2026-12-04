@@ -46,10 +46,18 @@ class FuelLogController extends Controller
     {
         if (!$buId) return $query;
         $extra = $this->extraVehicleIds();
-        return $query->where(function ($w) use ($buId, $extra) {
+        $userId = Auth::id();
+        $driverId = Auth::user()->driver->id ?? null;
+        return $query->where(function ($w) use ($buId, $extra, $userId, $driverId) {
             $w->whereHas('vehicle', fn($q) => $q->where('business_unit_id', $buId));
             if (!empty($extra)) {
                 $w->orWhereIn('vehicle_id', $extra);
+            }
+            // Log yang diinput user/driver ini sendiri selalu tampil di riwayatnya,
+            // walau kendaraannya milik BU lain (driver boleh isi BBM kendaraan semua BU).
+            $w->orWhere('user_id', $userId);
+            if ($driverId) {
+                $w->orWhere('driver_id', $driverId);
             }
         });
     }
@@ -133,6 +141,8 @@ class FuelLogController extends Controller
 
         $logs = $query->latest()->paginate(20)->appends($request->query());
         $extraVehicleIds = $this->extraVehicleIds();
+        $ownVehicleIds = FuelLog::where('user_id', Auth::id())->distinct()->pluck('vehicle_id')->all();
+        $extraVehicleIds = array_values(array_unique(array_merge($extraVehicleIds, $ownVehicleIds)));
         $vehicles = Vehicle::when($buId, function ($q) use ($buId, $extraVehicleIds) {
             $q->where(function ($w) use ($buId, $extraVehicleIds) {
                 $w->where('business_unit_id', $buId);
@@ -376,7 +386,8 @@ class FuelLogController extends Controller
     {
         $log = FuelLog::with('driver')->findOrFail($id);
         if ($locked = $this->guardLockedDraft($log)) return $locked;
-        $buId = $this->getBusinessUnitId();
+        // Driver boleh pilih kendaraan semua BU (sama seperti create()), jadi tidak dibatasi BU.
+        $buId = Auth::user()->driver ? null : $this->getBusinessUnitId();
         // Sama seperti create(): kendaraan "available" atau "in_use" ditampilkan,
         // ditambah kendaraan yang sudah tersimpan di log ini apa pun statusnya
         // (misalnya sudah berubah jadi "maintenance" setelah log dibuat).
