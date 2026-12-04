@@ -168,14 +168,11 @@ class WorkReportHelpdeskSync
         }
 
         // Data laporan -> catatan penyelesaian tiket
-        $jam = Carbon::parse($report->getRawOriginal('start_time'))->format('H:i')
-             . ' - '
-             . Carbon::parse($report->getRawOriginal('end_time'))->format('H:i');
+        $jam = $report->time_label;
 
         $detail = trim($report->description)
             . "\n\nLokasi: Lantai " . $report->floor . ' - ' . $report->location
-            . "\nTanggal: " . $report->date_label
-            . "\nJam: " . $jam
+            . "\nWaktu: " . $jam
             . "\n(Laporan Pekerjaan #" . $report->id . ' oleh ' . $namaUser . $ketBantu . ')';
 
         // Waktu DONE dibuat 1 detik lebih awal dari CLOSED agar urutan log/timeline pasti benar

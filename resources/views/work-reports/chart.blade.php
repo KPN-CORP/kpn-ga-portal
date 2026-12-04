@@ -286,7 +286,7 @@ window.WR = (function () {
             '<span class="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mb-3">' + esc(r.kategori) + '</span>' +
             '<div class="grid grid-cols-2 gap-2 mb-4">' + photo('Progres', r.foto_progres) + photo('Selesai', r.foto_selesai) + '</div>' +
             '<div class="space-y-1.5">' +
-                row('Tanggal', r.tgl_label) + row('Jam', r.jam) + row('Lantai', r.lantai) + row('Lokasi', r.lok) + row('Dibuat oleh', r.oleh) + row('Dibuat', r.dibuat) +
+                row('Tanggal', r.tgl_label) + row('Waktu', r.jam) + row('Lantai', r.lantai) + row('Lokasi', r.lok) + row('Dibuat oleh', r.oleh) + row('Dibuat', r.dibuat) +
             '</div>' +
             '<div class="mt-3 pt-3 border-t border-gray-100"><p class="text-xs text-gray-400 mb-1">Keterangan</p><p class="text-sm text-gray-800 whitespace-pre-line">' + esc(r.desk || '-') + '</p></div>' +
             (r.edit ? '<a href="' + esc(r.edit) + '" class="inline-block mt-4 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">Edit laporan</a>' : '');

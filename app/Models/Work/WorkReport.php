@@ -61,6 +61,31 @@ class WorkReport extends Model
         return $start->isoFormat('D MMMM Y') . ' - ' . $end->isoFormat('D MMMM Y');
     }
 
+    /**
+     * Label tanggal + jam.
+     * 1 hari   : "3 Dec 26 (22:11 - 23:21)"
+     * Lintas hari: "3 Dec 26 (22:11) - 4 Dec 26 (06:21)"
+     */
+    public function getTimeLabelAttribute()
+    {
+        $mulai   = \Carbon\Carbon::parse($this->getRawOriginal('start_time'))->format('H:i');
+        $selesai = \Carbon\Carbon::parse($this->getRawOriginal('end_time'))->format('H:i');
+        $tglMulai = $this->report_date->isoFormat('D MMM YY');
+
+        if (!$this->is_multi_day) {
+            return $tglMulai . ' (' . $mulai . ' - ' . $selesai . ')';
+        }
+        return $tglMulai . ' (' . $mulai . ') - '
+             . $this->report_date_end->isoFormat('D MMM YY') . ' (' . $selesai . ')';
+    }
+
+    /** True jika pekerjaan lintas hari (tanggal selesai berbeda dari tanggal mulai). */
+    public function getIsMultiDayAttribute()
+    {
+        $end = $this->report_date_end;
+        return $end && !$end->isSameDay($this->report_date);
+    }
+
     public function isEditable()
     {
         return $this->created_at->diffInHours(now()) < 12;

@@ -112,7 +112,7 @@ class WorkReportController extends Controller
             'report_date'   => 'required|date',
             'report_date_end' => 'nullable|date|after_or_equal:report_date',
             'start_time'    => 'required',
-            'end_time'      => 'required|after:start_time',
+            'end_time'      => $this->endTimeRules($request),
             'description'   => 'required|string',
         ]);
 
@@ -216,7 +216,7 @@ class WorkReportController extends Controller
             'report_date'   => 'required|date',
             'report_date_end' => 'nullable|date|after_or_equal:report_date',
             'start_time'    => 'required',
-            'end_time'      => 'required|after:start_time',
+            'end_time'      => $this->endTimeRules($request),
             'description'   => 'required|string',
         ]);
 
@@ -292,6 +292,23 @@ class WorkReportController extends Controller
             return;
         }
         Storage::disk('private')->delete($path);
+    }
+
+    /**
+     * Aturan jam selesai.
+     * - Pekerjaan 1 hari (tanggal selesai kosong / sama): jam selesai harus setelah jam mulai.
+     * - Pekerjaan lintas hari (tanggal selesai > tanggal mulai): jam selesai bebas,
+     *   karena tanggalnya sudah berbeda (mis. 22.11 -> 06.21 hari berikutnya).
+     */
+    private function endTimeRules(Request $request): array
+    {
+        $start = strtotime((string) $request->input('report_date'));
+        $end   = strtotime((string) $request->input('report_date_end'));
+
+        if ($start && $end && $end > $start) {
+            return ['required'];
+        }
+        return ['required', 'after:start_time'];
     }
 
     /** Tanggal selesai kosong atau sama dengan tanggal mulai dianggap 1 hari (null). */
@@ -472,7 +489,7 @@ class WorkReportController extends Controller
                 'edit'      => $r->canBeModifiedBy(auth()->user()) ? route('work-reports.edit', $r) : null,
                 'tgl'       => $r->report_date->format('Y-m-d'),
                 'tgl_label' => $r->report_date->isoFormat('D MMM Y'),
-                'jam'       => $mulai ? substr($mulai, 0, 5) . ($selesai ? ' - ' . substr($selesai, 0, 5) : '') : '',
+                'jam'       => $r->is_multi_day ? $r->time_label : ($mulai ? substr($mulai, 0, 5) . ($selesai ? ' - ' . substr($selesai, 0, 5) : '') : ''),
                 'lokasi'    => implode(' · ', array_filter([(string) $r->floor, (string) $r->location])),
                 'desk'      => (string) $r->description,
                 'oleh'      => optional($r->creator)->name ?? '-',
