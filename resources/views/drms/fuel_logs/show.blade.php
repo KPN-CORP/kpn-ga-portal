@@ -11,6 +11,13 @@
         <div><dt class="text-sm text-gray-500">Kendaraan</dt><dd class="font-medium">{{ $log->vehicle->plate_number }} - {{ $log->vehicle->type }}</dd></div>
         <div><dt class="text-sm text-gray-500">Driver</dt><dd class="font-medium">{{ $log->driver->name ?? '-' }}</dd></div>
         <div><dt class="text-sm text-gray-500">Tanggal Pengisian</dt><dd class="font-medium">{{ $log->filling_date->format('d M Y') }}</dd></div>
+        <div><dt class="text-sm text-gray-500">Foto Disubmit</dt><dd class="font-medium">{{ $log->submitted_at ? $log->submitted_at->format('d M Y H:i') : '-' }}</dd></div>
+        @if($log->edit_unlocked_at)
+            <div class="col-span-2"><dt class="text-sm text-gray-500">Akses Edit Darurat</dt>
+                <dd class="font-medium text-sm">Dibuka {{ $log->unlocker->name ?? '-' }} pada {{ $log->edit_unlocked_at->format('d M Y H:i') }}
+                    (s/d {{ $log->edit_unlocked_until ? $log->edit_unlocked_until->format('d M Y H:i') : '-' }}) &middot; {{ $log->edit_unlock_reason }}
+                    &middot; {{ $log->edit_unlock_used_at ? 'sudah dipakai ' . $log->edit_unlock_used_at->format('d M Y H:i') : ($log->hasActiveUnlock() ? 'masih terbuka' : 'tidak dipakai / ditutup') }}</dd></div>
+        @endif
         <div><dt class="text-sm text-gray-500">Odometer Saat Ini</dt><dd class="font-medium">{{ number_format($log->odometer_start, 0, ',', '.') }} km</dd></div>
         <div><dt class="text-sm text-gray-500">Jenis Pengisian</dt><dd class="font-medium">{{ $log->vehicle->fuel_type ?? 'Bensin' }}</dd></div>
         <div><dt class="text-sm text-gray-500">Jumlah</dt><dd class="font-medium">{{ $log->fuel_liters !== null ? number_format($log->fuel_liters, 2, ',', '.') . ' ' . ($log->vehicle->fuel_type == 'Listrik' ? 'kWh' : 'Liter') : '-' }}</dd></div>

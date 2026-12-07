@@ -481,6 +481,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('fuel-logs/analytics', [FuelLogController::class, 'analytics'])->name('fuel-logs.analytics');
         Route::get('fuel-logs/analytics/export', [FuelLogController::class, 'exportAnalytics'])->name('fuel-logs.analytics.export');
         Route::patch('fuel-logs/{id}/verify', [FuelLogController::class, 'verify'])->name('fuel-logs.verify');
+        Route::patch('fuel-logs/{id}/unlock-edit', [FuelLogController::class, 'unlockEdit'])->name('fuel-logs.unlock-edit');
+        Route::patch('fuel-logs/{id}/lock-edit', [FuelLogController::class, 'lockEdit'])->name('fuel-logs.lock-edit');
 
         Route::middleware(['mobile.only'])->group(function () {
             Route::get('fuel-logs/create', [FuelLogController::class, 'create'])->name('fuel-logs.create');

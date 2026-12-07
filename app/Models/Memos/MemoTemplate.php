@@ -9,7 +9,7 @@ class MemoTemplate extends Model
 {
     protected $table = 'memo_templates';
 
-    public const MAX_PER_TEAM = 15;
+    public const MAX_PER_TEAM = 50;
 
     protected $fillable = [
         'team_id', 'name', 'perihal', 'kepada', 'dari', 'instruksi',

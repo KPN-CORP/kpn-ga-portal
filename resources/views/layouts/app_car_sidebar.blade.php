@@ -335,9 +335,9 @@
                                             // FIX: sebelumnya query ini menghitung SEMUA fuel log yang belum
                                             // diverifikasi tanpa filter business unit, sehingga badge muncul
                                             // untuk BU lain padahal halaman index() sudah difilter per-BU.
-                                            $fuelBuId = auth()->user()->isDrmsSuperAdmin()
-                                                ? null
-                                                : (auth()->user()->drmsProfile->business_unit_id ?? null);
+                                            // Badge dibatasi ke BU milik user sendiri (termasuk superadmin), sama dengan
+                                            // badge Monitoring Log Driver.
+                                            $fuelBuId = auth()->user()->drmsProfile->business_unit_id ?? null;
 
                                             // Mobil khusus (drms_log_verifier_vehicles): log BBM mobil ini
                                             // ikut terhitung walau beda BU, sama seperti halaman index().

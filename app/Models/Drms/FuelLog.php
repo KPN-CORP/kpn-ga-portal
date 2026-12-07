@@ -13,12 +13,16 @@ class FuelLog extends Model
         'vehicle_id', 'driver_id', 'user_id', 'filling_date',
         'odometer_start', 'fuel_liters', 'fuel_price_per_liter', 'total_cost',
         'receipt_file', 'photo_dashboard_before', 'photo_dashboard_after',
-        'is_draft',
+        'is_draft', 'submitted_at',
+        'edit_unlocked_by', 'edit_unlocked_at', 'edit_unlocked_until', 'edit_unlock_reason', 'edit_unlock_used_at',
         'is_verified', 'verified_by', 'verified_at', 'notes'
     ];
 
     /** Draft hanya bisa diubah/dilengkapi selama ini (dihitung dari created_at); setelahnya TERKUNCI (tidak dihapus). */
     public const DRAFT_TTL_HOURS = 6;
+
+    /** Akses edit darurat yang dibuka superadmin berlaku sekian jam, dan sekali pakai. */
+    public const EDIT_UNLOCK_TTL_HOURS = 24;
 
     protected $casts = [
         'filling_date' => 'date',
@@ -29,6 +33,10 @@ class FuelLog extends Model
         'is_verified' => 'boolean',
         'is_draft' => 'boolean',
         'verified_at' => 'datetime',
+        'submitted_at' => 'datetime',
+        'edit_unlocked_at' => 'datetime',
+        'edit_unlocked_until' => 'datetime',
+        'edit_unlock_used_at' => 'datetime',
     ];
 
     /**
@@ -49,15 +57,62 @@ class FuelLog extends Model
     public function scopeLockedDraft($query)
     {
         return $query->where('is_draft', 1)
-            ->where('created_at', '<', now()->subHours(self::DRAFT_TTL_HOURS));
+            ->where('created_at', '<', now()->subHours(self::DRAFT_TTL_HOURS))
+            // Draft yang dibuka superadmin (akses aktif) tidak dihitung terkunci.
+            ->where(function ($q) {
+                $q->whereNull('edit_unlocked_until')
+                  ->orWhere('edit_unlocked_until', '<=', now())
+                  ->orWhereNotNull('edit_unlock_used_at');
+            });
     }
 
-    /** Waktu draft terkunci (created_at + 6 jam). Null untuk log final. */
+    /** Waktu draft terkunci (created_at + 6 jam, atau batas akses yang dibuka superadmin). Null untuk log final. */
     public function getDraftLocksAtAttribute()
     {
+        if ($this->isDraftUnlocked()) {
+            return $this->edit_unlocked_until;
+        }
         return $this->is_draft && $this->created_at
             ? $this->created_at->copy()->addHours(self::DRAFT_TTL_HOURS)
             : null;
+    }
+
+    /** Ada akses darurat superadmin yang aktif (belum kedaluwarsa, belum dipakai). Berlaku untuk draft maupun log final. */
+    public function hasActiveUnlock(): bool
+    {
+        return (bool) ($this->edit_unlocked_until
+            && $this->edit_unlocked_until->isFuture()
+            && !$this->edit_unlock_used_at);
+    }
+
+    /** Akses edit darurat untuk log FINAL sedang terbuka. */
+    public function isEditUnlocked(): bool
+    {
+        return !$this->is_draft && $this->hasActiveUnlock();
+    }
+
+    /** Draft yang sudah terkunci (lewat 6 jam) lalu dibuka lagi oleh superadmin (akses aktif). */
+    public function isDraftUnlocked(): bool
+    {
+        return $this->is_draft && $this->hasActiveUnlock();
+    }
+
+    /**
+     * Siapa yang boleh membuka form edit/menyimpan perubahan.
+     *  - Draft: seperti sebelumnya (batas waktu draft dicek terpisah).
+     *  - Log final: TERKUNCI untuk semua orang. Superadmin DRMS boleh langsung; yang lain (driver
+     *    pemilik log atau admin) hanya selama superadmin membuka akses darurat.
+     */
+    public function canBeEditedBy($user): bool
+    {
+        if ($this->is_draft) return true;
+        if ($user->isDrmsSuperAdmin()) return true;
+        if (!$this->isEditUnlocked()) return false;
+
+        $driverId = $user->driver->id ?? null;
+        return $user->isDrmsAdmin()
+            || ($driverId && $driverId === $this->driver_id)
+            || (int) $user->id === (int) $this->user_id;
     }
 
     public function isDraftLocked(): bool
@@ -109,6 +164,11 @@ class FuelLog extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function unlocker()
+    {
+        return $this->belongsTo(User::class, 'edit_unlocked_by');
     }
 
     public function verifier()

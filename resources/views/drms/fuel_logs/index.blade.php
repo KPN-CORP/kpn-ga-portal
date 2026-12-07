@@ -138,7 +138,10 @@
                             <span class="font-medium">{{ $log->vehicle->plate_number }}</span>
                             <span class="text-sm text-gray-600 block">{{ $log->vehicle->type }}</span>
                         </td>
-                        <td class="px-6 py-4">{{ $log->filling_date->format('d M Y') }}</td>
+                        <td class="px-6 py-4">
+                            {{ $log->filling_date->format('d M Y') }}
+                            <span class="text-xs text-gray-500 block">{{ $log->submitted_at ? 'Submit ' . $log->submitted_at->format('d M Y H:i') : ($log->is_draft ? 'Belum disubmit' : '') }}</span>
+                        </td>
                         <td class="px-6 py-4">{{ $log->driver->name ?? '-' }}</td>
                         <td class="px-6 py-4">{{ number_format($log->odometer_start, 0, ',', '.') }} km</td>
                         <td class="px-6 py-4">
@@ -172,9 +175,26 @@
                                     <button type="submit" class="text-green-600 hover:text-green-800 text-sm">Verifikasi</button>
                                 </form>
                             @endif
+                            @if($log->hasActiveUnlock())
+                                <span class="text-xs text-purple-700" title="Akses edit darurat dibuka superadmin">🔓 s/d {{ $log->edit_unlocked_until->format('d/m H:i') }}</span>
+                            @endif
+                            @if(auth()->user()->isDrmsSuperAdmin() && (!$log->is_draft || $log->isDraftLocked() || $log->hasActiveUnlock()))
+                                @if($log->hasActiveUnlock())
+                                    <form action="{{ route('drms.fuel-logs.lock-edit', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Tutup kembali akses edit log ini?')">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="text-purple-600 hover:text-purple-800 text-sm">Tutup Akses</button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('drms.fuel-logs.unlock-edit', $log->id) }}" method="POST" class="inline" onsubmit="return askUnlockReason(this)">
+                                        @csrf @method('PATCH')
+                                        <input type="hidden" name="reason">
+                                        <button type="submit" class="text-purple-600 hover:text-purple-800 text-sm">Buka Akses</button>
+                                    </form>
+                                @endif
+                            @endif
                             @if($log->isDraftLocked())
                                 <span class="text-gray-400 text-sm cursor-not-allowed" title="Draft lebih dari {{ \App\Models\Drms\FuelLog::DRAFT_TTL_HOURS }} jam, terkunci">🔒 Terkunci</span>
-                            @else
+                            @elseif($log->canBeEditedBy(auth()->user()))
                                 <a href="{{ route('drms.fuel-logs.edit', $log->id) }}" class="{{ $log->is_draft ? 'text-amber-600 hover:text-amber-800 font-semibold' : 'text-green-600 hover:text-green-800' }} text-sm">{{ $log->is_draft ? 'Lengkapi' : 'Edit' }}</a>
                             @endif
                             <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
@@ -220,7 +240,7 @@
                     @endif
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-gray-600">
-                    <span>📅 {{ $log->filling_date->format('d M Y') }}</span>
+                    <span>📅 {{ $log->filling_date->format('d M Y') }}@if($log->submitted_at) <span class="text-gray-500">· Submit {{ $log->submitted_at->format('d M H:i') }}</span>@endif</span>
                     <span>👤 {{ $log->driver->name ?? '-' }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
@@ -233,9 +253,26 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-center bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs font-semibold">Detail</a>
+                    @if($log->hasActiveUnlock())
+                        <span class="col-span-2 text-center text-xs text-purple-700">🔓 Akses edit dibuka s/d {{ $log->edit_unlocked_until->format('d/m H:i') }}</span>
+                    @endif
+                    @if(auth()->user()->isDrmsSuperAdmin() && (!$log->is_draft || $log->isDraftLocked() || $log->hasActiveUnlock()))
+                        @if($log->hasActiveUnlock())
+                            <form action="{{ route('drms.fuel-logs.lock-edit', $log->id) }}" method="POST" onsubmit="return confirm('Tutup kembali akses edit log ini?')">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="w-full text-center bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded text-xs font-semibold">Tutup Akses</button>
+                            </form>
+                        @else
+                            <form action="{{ route('drms.fuel-logs.unlock-edit', $log->id) }}" method="POST" onsubmit="return askUnlockReason(this)">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="reason">
+                                <button type="submit" class="w-full text-center bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded text-xs font-semibold">Buka Akses</button>
+                            </form>
+                        @endif
+                    @endif
                     @if($log->isDraftLocked())
                         <span class="text-center bg-gray-300 text-gray-600 px-3 py-2 rounded text-xs font-semibold cursor-not-allowed">🔒 Terkunci</span>
-                    @else
+                    @elseif($log->canBeEditedBy(auth()->user()))
                         <a href="{{ route('drms.fuel-logs.edit', $log->id) }}" class="text-center {{ $log->is_draft ? 'bg-amber-500 hover:bg-amber-600' : 'bg-green-500 hover:bg-green-600' }} text-white px-3 py-2 rounded text-xs font-semibold">{{ $log->is_draft ? 'Lengkapi' : 'Edit' }}</a>
                     @endif
                     @if(!$log->is_draft && !$log->is_verified && auth()->user()->isDrmsAdmin())
@@ -353,5 +390,17 @@
             }
         });
     });
+</script>
+<script>
+    // Superadmin: minta alasan sebelum membuka akses edit darurat (wajib, dicatat di log).
+    function askUnlockReason(form) {
+        const reason = prompt('Alasan buka akses edit darurat (wajib, min. 5 karakter):');
+        if (reason === null || reason.trim().length < 5) {
+            alert('Alasan wajib diisi (min. 5 karakter). Akses tidak dibuka.');
+            return false;
+        }
+        form.querySelector('input[name="reason"]').value = reason.trim();
+        return true;
+    }
 </script>
 @endsection

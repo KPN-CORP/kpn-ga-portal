@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  *
  * Template BUKAN memo sungguhan: tidak dapat memo_number, tidak kena expired 24 jam.
  * Snapshot-nya LENGKAP (header + rincian/items + rekening), persis sesuai kondisi
- * form saat disimpan/diedit. Maksimal 15 template per tim (limit dihitung PER TIM,
+ * form saat disimpan/diedit. Maksimal 50 template per tim (limit dihitung PER TIM,
  * bukan gabungan semua tim, termasuk untuk superadmin).
  */
 class MemoTemplateController extends Controller

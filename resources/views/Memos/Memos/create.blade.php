@@ -11,7 +11,7 @@
             <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-4">
                 <div class="flex justify-between items-center mb-2">
                     <label class="block text-sm font-medium text-gray-700">📂 Template Tim</label>
-                    <span class="text-xs text-gray-500" x-text="templates.length + '/15 template'"></span>
+                    <span class="text-xs text-gray-500" x-text="templates.length + '/{{ \App\Models\Memos\MemoTemplate::MAX_PER_TEAM }} template'"></span>
                 </div>
                 <div class="flex gap-2">
                     <select x-model="selectedTemplateId" class="flex-1 border rounded-lg p-2 text-sm bg-white">
@@ -387,8 +387,8 @@ function memoCreator() {
             return fd;
         },
         async saveAsTemplate() {
-            if (this.templates.length >= 15) {
-                alert('Maksimal 15 template per tim. Hapus salah satu dulu untuk menyimpan yang baru.');
+            if (this.templates.length >= {{ \App\Models\Memos\MemoTemplate::MAX_PER_TEAM }}) {
+                alert('Maksimal {{ \App\Models\Memos\MemoTemplate::MAX_PER_TEAM }} template per tim. Hapus salah satu dulu untuk menyimpan yang baru.');
                 return;
             }
             const name = prompt('Nama template ini (mis. "Claim Pengobatan Karyawan"):');

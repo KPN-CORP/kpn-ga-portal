@@ -11,6 +11,7 @@ use App\Support\PeriodeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -200,6 +201,10 @@ class FuelLogController extends Controller
         $strictPhotos = !$isDraft && ($log === null || $log->is_draft);
 
         $photo = function (string $field) use ($strictPhotos, $log) {
+            // Log FINAL: semua foto terkunci, tidak bisa diganti oleh siapa pun (driver maupun admin).
+            if ($log && !$log->is_draft) {
+                return 'prohibited';
+            }
             $alreadyHas = $log && $log->$field;
             return ($strictPhotos && !$alreadyHas)
                 ? 'required|image|max:5120'
@@ -271,7 +276,19 @@ class FuelLogController extends Controller
     {
         if (!$log->isDraftLocked()) return null;
         return redirect()->route('drms.fuel-logs.index')
-            ->with('error', 'Draft ini sudah lebih dari ' . FuelLog::DRAFT_TTL_HOURS . ' jam sehingga terkunci dan tidak bisa diubah atau dilengkapi. Silakan buat pengisian baru.');
+            ->with('error', 'Draft ini sudah lebih dari ' . FuelLog::DRAFT_TTL_HOURS . ' jam sehingga terkunci dan tidak bisa diubah atau dilengkapi. Hubungi superadmin DRMS untuk membuka akses jika darurat, atau buat pengisian baru.');
+    }
+
+    /**
+     * Log yang sudah final (bukan draft) TERKUNCI untuk driver maupun admin. Hanya superadmin DRMS
+     * yang boleh langsung mengedit, atau membuka akses darurat (sekali pakai, ada batas waktu)
+     * supaya driver/admin bisa mengoreksi data teks. Foto tetap terkunci walau akses dibuka.
+     */
+    private function guardFinalLog(FuelLog $log)
+    {
+        if ($log->canBeEditedBy(Auth::user())) return null;
+        return redirect()->route('drms.fuel-logs.index')
+            ->with('error', 'Log yang sudah dikirim tidak bisa diedit. Hubungi superadmin DRMS untuk membuka akses jika darurat.');
     }
 
     /**
@@ -344,6 +361,8 @@ class FuelLogController extends Controller
         $validated['user_id'] = Auth::id();
         $validated['is_verified'] = 0;
         $validated['is_draft'] = $isDraft ? 1 : 0;
+        // Waktu foto disubmit: terisi saat dikirim final; draft belum punya (diisi saat dilengkapi).
+        $validated['submitted_at'] = $isDraft ? null : now();
 
         try {
             $validated['photo_dashboard_before'] = ImageHelper::compressAndStore($request->file('photo_dashboard_before'), 'fuel_dashboards');
@@ -369,7 +388,7 @@ class FuelLogController extends Controller
 
     public function show(Request $request, $id)
     {
-        $log = FuelLog::with('vehicle', 'driver', 'user', 'verifier')->findOrFail($id);
+        $log = FuelLog::with('vehicle', 'driver', 'user', 'verifier', 'unlocker')->findOrFail($id);
 
         // Tombol "Kembali" mengembalikan ke daftar dengan filter yang sama (bulan, kendaraan, status, halaman).
         // Hanya URL daftar log BBM yang diterima, supaya tidak bisa dipakai untuk redirect ke situs lain.
@@ -386,6 +405,7 @@ class FuelLogController extends Controller
     {
         $log = FuelLog::with('driver')->findOrFail($id);
         if ($locked = $this->guardLockedDraft($log)) return $locked;
+        if ($final = $this->guardFinalLog($log)) return $final;
         // Driver boleh pilih kendaraan semua BU (sama seperti create()), jadi tidak dibatasi BU.
         $buId = Auth::user()->driver ? null : $this->getBusinessUnitId();
         // Sama seperti create(): kendaraan "available" atau "in_use" ditampilkan,
@@ -408,6 +428,7 @@ class FuelLogController extends Controller
     {
         $log = FuelLog::findOrFail($id);
         if ($locked = $this->guardLockedDraft($log)) return $locked;
+        if ($final = $this->guardFinalLog($log)) return $final;
 
         // Log yang masih DRAFT: boleh disimpan sebagai draft lagi (save_mode=draft) atau
         // diselesaikan (save_mode=submit -> semua data + foto sesudah + struk wajib).
@@ -438,8 +459,10 @@ class FuelLogController extends Controller
             'photo_dashboard_after'  => 'fuel_dashboards',
             'receipt_file'           => 'fuel_receipts',
         ];
+        $photoReplaced = false;
         foreach ($photoDirs as $field => $dir) {
-            if ($request->hasFile($field)) {
+            if ($log->is_draft && $request->hasFile($field)) {
+                $photoReplaced = true;
                 if ($log->$field) ImageHelper::deleteImage($log->$field);
                 $validated[$field] = ImageHelper::compressAndStore($request->file($field), $dir);
             } else {
@@ -450,13 +473,39 @@ class FuelLogController extends Controller
         // Draft yang diselesaikan -> jadi log final (masuk analitik & bisa diverifikasi).
         if ($log->is_draft && !$isDraft) {
             $validated['is_draft'] = 0;
+            // Draft yang dibuka superadmin dan kini diselesaikan: akses darurat dianggap terpakai.
+            if ($log->isDraftUnlocked()) {
+                $validated['edit_unlock_used_at'] = now();
+            }
+        }
+
+        // Admin mengoreksi log final: data berubah, jadi verifikasi sebelumnya dicabut
+        // dan harus diverifikasi ulang.
+        $wasVerified = false;
+        if (!$log->is_draft) {
+            // Akses darurat sekali pakai: setelah koreksi tersimpan, kunci kembali otomatis.
+            if ($log->isEditUnlocked()) {
+                $validated['edit_unlock_used_at'] = now();
+            }
+            $wasVerified = (bool) $log->is_verified;
+            $validated['is_verified'] = 0;
+            $validated['verified_by'] = null;
+            $validated['verified_at'] = null;
+        }
+
+        // submitted_at = waktu foto terakhir disubmit: saat draft diselesaikan atau saat ada foto
+        // yang diganti. Edit data biasa (tanpa ganti foto) dan verifikasi TIDAK mengubahnya.
+        if (!$isDraft && ($photoReplaced || $log->is_draft)) {
+            $validated['submitted_at'] = now();
         }
 
         $log->update($validated);
 
         return redirect()->route('drms.fuel-logs.index')->with('success', $isDraft
             ? 'Draft diperbarui.'
-            : ($log->wasChanged('is_draft') ? 'Log BBM berhasil dilengkapi.' : 'Log BBM diperbarui.'));
+            : ($log->wasChanged('is_draft')
+                ? 'Log BBM berhasil dilengkapi.'
+                : ($wasVerified ? 'Log BBM diperbarui. Verifikasi dicabut, silakan verifikasi ulang.' : 'Log BBM diperbarui.')));
     }
 
     public function verify(Request $request, $id)
@@ -483,6 +532,61 @@ class FuelLogController extends Controller
         $log->verified_at = now();
         $log->save();
         return redirect()->route('drms.fuel-logs.index')->with('success', 'Log BBM diverifikasi.');
+    }
+
+    /**
+     * Superadmin membuka akses darurat untuk satu log:
+     *  - log FINAL: driver pemilik log atau admin boleh mengoreksi data teks SATU KALI dalam
+     *    EDIT_UNLOCK_TTL_HOURS jam; foto tetap terkunci.
+     *  - DRAFT yang sudah terkunci (lewat batas jam): dibuka lagi selama EDIT_UNLOCK_TTL_HOURS jam
+     *    supaya bisa dilengkapi (foto sesudah + struk); terpakai saat draft diselesaikan.
+     */
+    public function unlockEdit(Request $request, $id)
+    {
+        abort_unless(Auth::user()->isDrmsSuperAdmin(), 403, 'Hanya superadmin DRMS yang boleh membuka akses edit.');
+
+        $log = FuelLog::findOrFail($id);
+        if ($log->is_draft && !$log->isDraftLocked()) {
+            return back()->with('error', 'Draft masih bisa dilengkapi, tidak perlu dibuka aksesnya.');
+        }
+
+        $data = $request->validate([
+            'reason' => 'required|string|min:5|max:255',
+        ], [
+            'reason.required' => 'Alasan buka akses edit wajib diisi.',
+            'reason.min'      => 'Alasan buka akses edit minimal 5 karakter.',
+        ]);
+
+        $log->update([
+            'edit_unlocked_by'    => Auth::id(),
+            'edit_unlocked_at'    => now(),
+            'edit_unlocked_until' => now()->addHours(FuelLog::EDIT_UNLOCK_TTL_HOURS),
+            'edit_unlock_reason'  => $data['reason'],
+            'edit_unlock_used_at' => null,
+        ]);
+
+        Log::warning('DRMS fuel log: akses edit darurat dibuka', [
+            'fuel_log_id' => $log->id,
+            'by_user_id'  => Auth::id(),
+            'reason'      => $data['reason'],
+            'until'       => $log->edit_unlocked_until,
+        ]);
+
+        return back()->with('success', 'Akses edit dibuka sampai ' . $log->edit_unlocked_until->format('d/m/Y H:i')
+            . '. Berlaku sekali pakai; foto tetap terkunci.');
+    }
+
+    /** Superadmin menutup kembali akses edit darurat sebelum dipakai / sebelum kedaluwarsa. */
+    public function lockEdit($id)
+    {
+        abort_unless(Auth::user()->isDrmsSuperAdmin(), 403, 'Hanya superadmin DRMS yang boleh menutup akses edit.');
+
+        $log = FuelLog::findOrFail($id);
+        $log->update(['edit_unlocked_until' => null]);
+
+        Log::warning('DRMS fuel log: akses edit darurat ditutup', ['fuel_log_id' => $log->id, 'by_user_id' => Auth::id()]);
+
+        return back()->with('success', 'Akses edit ditutup kembali.');
     }
 
     public function destroy($id)

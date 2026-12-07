@@ -4,10 +4,26 @@
 <div class="container mx-auto max-w-2xl">
     <h1 class="text-2xl font-bold mb-4">{{ $log->is_draft ? 'Lengkapi Pengisian' : 'Edit Log' }}</h1>
 
+    @if(!$log->is_draft)
+        <div class="mb-4 rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-800">
+            <p class="font-semibold mb-1">🔓 Koreksi log yang sudah dikirim</p>
+            <p class="text-xs">Hanya data teks yang bisa diubah; semua foto terkunci.
+                @if($log->isEditUnlocked())
+                    Akses darurat dari superadmin berlaku sampai {{ $log->edit_unlocked_until->format('d/m/Y H:i') }} dan hanya sekali pakai: setelah disimpan, log terkunci lagi.
+                @endif
+                @if($log->is_verified) Menyimpan perubahan akan mencabut verifikasi. @endif
+            </p>
+        </div>
+    @endif
+
     @if($log->is_draft)
         <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             <p class="font-semibold mb-1">📝 Draft — belum dikirim</p>
-            <p class="mb-1 rounded bg-white/60 px-2 py-1 text-xs font-semibold text-red-700">🔒 Draft ini terkunci otomatis pada {{ $log->draft_locks_at?->format('d/m/Y H:i') }} ({{ \App\Models\Drms\FuelLog::DRAFT_TTL_HOURS }} jam sejak dibuat). Setelah itu tidak bisa diubah atau dilengkapi lagi.</p>
+            <p class="mb-1 rounded bg-white/60 px-2 py-1 text-xs font-semibold text-red-700">@if($log->isDraftUnlocked())
+                    🔓 Akses dibuka superadmin. Draft ini terkunci lagi pada {{ $log->draft_locks_at?->format('d/m/Y H:i') }}; selesaikan sebelum itu.
+                @else
+                    🔒 Draft ini terkunci otomatis pada {{ $log->draft_locks_at?->format('d/m/Y H:i') }} ({{ \App\Models\Drms\FuelLog::DRAFT_TTL_HOURS }} jam sejak dibuat). Setelah itu tidak bisa diubah atau dilengkapi lagi.
+                @endif</p>
             <p>Foto sebelum pengisian sudah tersimpan. Setelah selesai mengisi, lengkapi jumlah, harga, foto km dan indikator setelah pengisian, dan struk, lalu tekan <strong>Selesaikan &amp; Kirim</strong>.</p>
             <p class="text-xs mt-1 text-amber-700">Belum selesai? Tekan <strong>Simpan Draft</strong> untuk menyimpan yang sudah diisi.</p>
         </div>
@@ -78,6 +94,27 @@
             @endif
         </div>
 
+        @if(!$log->is_draft)
+            {{-- Log FINAL: semua foto terkunci (hanya bisa dilihat), tidak ada input upload. --}}
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700">Foto Km dan Indikator BBM/Baterai Setelah Pengisian</label>
+                @if($log->photo_dashboard_after)
+                    <a href="{{ route('drms.private.image', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto</a>
+                @else
+                    <p class="text-xs text-gray-400 mt-1">Log ini tidak punya foto ini.</p>
+                @endif
+                <p class="text-xs text-gray-400 mt-1">Foto ini terkunci dan tidak bisa diganti.</p>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700">Struk</label>
+                @if($log->receipt_file)
+                    <a href="{{ route('drms.private.image', $log->receipt_file) }}" target="_blank" class="text-blue-600 text-sm">Lihat struk</a>
+                @else
+                    <p class="text-xs text-gray-400 mt-1">Log ini tidak punya foto struk.</p>
+                @endif
+                <p class="text-xs text-gray-400 mt-1">Foto ini terkunci dan tidak bisa diganti.</p>
+            </div>
+        @else
         {{-- Foto SETELAH pengisian: log lama tidak dipaksa; draft yang dilengkapi wajib. --}}
         @php $mustFill = $log->is_draft && !$log->photo_dashboard_after; @endphp
         <div class="mb-4">
@@ -125,6 +162,8 @@
                 <p class="text-xs text-red-500 mt-1">Log ini belum punya foto struk, wajib diupload.</p>
             @endif
         </div>
+
+        @endif
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Catatan</label>

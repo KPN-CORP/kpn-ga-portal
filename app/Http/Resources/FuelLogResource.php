@@ -25,6 +25,7 @@ class FuelLogResource extends JsonResource
             'is_verified'          => (bool) $this->is_verified,
             'verified_at'          => $this->verified_at?->toIso8601String(),
             'notes'                => $this->notes,
+            'submitted_at'         => $this->submitted_at?->toIso8601String(),
             'created_at'           => $this->created_at?->toIso8601String(),
             'updated_at'           => $this->updated_at?->toIso8601String(),
 
