@@ -115,6 +115,23 @@ class FuelLog extends Model
             || (int) $user->id === (int) $this->user_id;
     }
 
+    /**
+     * Siapa yang boleh menghapus log (foto ikut terhapus permanen):
+     *  - Superadmin DRMS: selalu.
+     *  - Draft yang belum terkunci: pemilik log (driver) atau admin DRMS, karena belum final.
+     *  - Log final dan draft terkunci: hanya superadmin, supaya bukti foto tidak bisa dihilangkan.
+     */
+    public function canBeDeletedBy($user): bool
+    {
+        if ($user->isDrmsSuperAdmin()) return true;
+        if (!$this->is_draft || $this->isDraftLocked()) return false;
+
+        $driverId = $user->driver->id ?? null;
+        return $user->isDrmsAdmin()
+            || ($driverId && $driverId === $this->driver_id)
+            || (int) $user->id === (int) $this->user_id;
+    }
+
     public function isDraftLocked(): bool
     {
         return $this->is_draft && $this->draft_locks_at && $this->draft_locks_at->isPast();

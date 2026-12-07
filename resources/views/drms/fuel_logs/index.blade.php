@@ -197,10 +197,12 @@
                             @elseif($log->canBeEditedBy(auth()->user()))
                                 <a href="{{ route('drms.fuel-logs.edit', $log->id) }}" class="{{ $log->is_draft ? 'text-amber-600 hover:text-amber-800 font-semibold' : 'text-green-600 hover:text-green-800' }} text-sm">{{ $log->is_draft ? 'Lengkapi' : 'Edit' }}</a>
                             @endif
-                            <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
-                            </form>
+                            @if($log->canBeDeletedBy(auth()->user()))
+                                <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                     @empty
@@ -281,10 +283,12 @@
                             <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded text-xs font-semibold">Verifikasi</button>
                         </form>
                     @endif
-                    <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus?')">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-xs font-semibold">Hapus</button>
-                    </form>
+                    @if($log->canBeDeletedBy(auth()->user()))
+                        <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus?')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-xs font-semibold">Hapus</button>
+                        </form>
+                    @endif
                 </div>
             </div>
             @empty

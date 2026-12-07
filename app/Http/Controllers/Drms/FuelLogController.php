@@ -592,6 +592,20 @@ class FuelLogController extends Controller
     public function destroy($id)
     {
         $log = FuelLog::findOrFail($id);
+        abort_unless(
+            $log->canBeDeletedBy(Auth::user()),
+            403,
+            'Log yang sudah dikirim tidak bisa dihapus. Hubungi superadmin DRMS jika perlu.'
+        );
+
+        Log::warning('DRMS fuel log dihapus', [
+            'fuel_log_id' => $log->id,
+            'by_user_id'  => Auth::id(),
+            'was_draft'   => (bool) $log->is_draft,
+            'vehicle_id'  => $log->vehicle_id,
+            'filling_date' => optional($log->filling_date)->toDateString(),
+        ]);
+
         if ($log->receipt_file) ImageHelper::deleteImage($log->receipt_file);
         if ($log->photo_dashboard_before) ImageHelper::deleteImage($log->photo_dashboard_before);
         if ($log->photo_dashboard_after) ImageHelper::deleteImage($log->photo_dashboard_after);
