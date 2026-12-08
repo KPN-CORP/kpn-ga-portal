@@ -162,7 +162,7 @@
             @foreach($memo->items as $index => $item)
             <tr>
                 <td class="text-center nowrap">{{ $index + 1 }}</td>
-                <td>{{ $item->keterangan }}</td>
+                <td>{!! nl2br(e($item->keterangan)) !!}</td>
                 @php $dyn = is_array($item->dynamic_columns) ? $item->dynamic_columns : []; @endphp
                 @foreach($dynamicColumns as $i => $colName)
                     @php
@@ -172,7 +172,7 @@
                             ? 'Rp ' . rupiah(\App\Support\Memos\MemoItemsTableColumns::parseFormattedNumber($rawVal))
                             : ($rawVal ?? '-');
                     @endphp
-                    <td class="{{ $isMoney ? 'nowrap text-right' : '' }}">{{ $displayVal }}</td>
+                    <td class="{{ $isMoney ? 'nowrap text-right' : '' }}">{!! nl2br(e($displayVal)) !!}</td>
                 @endforeach
                 @unless($hasInlineTagihan)
                     <td class="text-right nowrap">Rp {{ rupiah($item->tagihan) }}</td>

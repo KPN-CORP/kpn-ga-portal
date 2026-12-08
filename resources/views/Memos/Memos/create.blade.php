@@ -4,66 +4,88 @@
 <div x-data="memoCreator()" x-init="init()" class="w-full px-2 md:px-4">
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <!-- Panel Form -->
-        <div class="bg-white rounded-xl shadow-sm p-5">
-            <h2 class="text-xl font-bold mb-4">📝 {{ isset($memo) ? ($memo->status === 'submitted' ? 'Revisi Memo ' . $memo->memo_number : 'Edit Draft Memo') : 'Buat E-Memo' }}</h2>
+        <div class="memo-form space-y-4 min-w-0">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-800">{{ isset($memo) ? ($memo->status === 'submitted' ? 'Revisi Memo ' . $memo->memo_number : 'Edit Draft Memo') : 'Buat Memo Baru' }}</h2>
+                <a href="{{ route('memos.index') }}" class="text-sm text-gray-500 hover:text-gray-700"><i class="fas fa-arrow-left"></i> Kembali ke daftar</a>
+            </div>
 
-            <!-- Template Tim -->
-            <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-4">
-                <div class="flex justify-between items-center mb-2">
-                    <label class="block text-sm font-medium text-gray-700">📂 Template Memo</label>
-                    <span class="text-xs text-gray-500" x-text="templates.length + ' template tersedia'"></span>
-                </div>
-                <div class="flex gap-2">
-                    <select x-model="selectedTemplateId" class="flex-1 border rounded-lg p-2 text-sm bg-white">
-                        <option value="">-- Pilih template, atau langsung bikin memo baru --</option>
-                        <template x-for="t in templates" :key="t.id">
-                            <option :value="t.id" x-text="t.team ? (t.name + ' — ' + t.team.team_name) : t.name"></option>
-                        </template>
-                    </select>
-                    <button type="button" @click="loadTemplate" :disabled="!selectedTemplateId" class="text-sm bg-blue-600 disabled:bg-gray-300 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition">Muat</button>
+            <!-- 1. Template -->
+            <section class="memo-card" x-data="{ tools: false }">
+                <header class="memo-card-head">
+                    <span class="memo-step">1</span>
+                    <div class="flex-1">
+                        <h3>Mulai dari template <span class="memo-opt">opsional</span></h3>
+                        <p>Pilih template supaya isian terisi otomatis, lalu ubah seperlunya.</p>
+                    </div>
+                    <span class="text-xs text-gray-400" x-text="templates.length + ' template'"></span>
+                </header>
+                <div class="memo-card-body">
+                    <div class="flex gap-2">
+                        <select x-model="selectedTemplateId" class="inp flex-1 bg-white">
+                            <option value="">Tanpa template (isi sendiri)</option>
+                            <template x-for="t in templates" :key="t.id">
+                                <option :value="t.id" x-text="t.team ? (t.name + ' — ' + t.team.team_name) : t.name"></option>
+                            </template>
+                        </select>
+                        <button type="button" @click="loadTemplate" :disabled="!selectedTemplateId" class="btn-primary disabled:opacity-40">Pakai</button>
+                    </div>
+                    <p class="text-xs text-amber-600 mt-2" x-show="selectedTemplateId" x-cloak>Menekan “Pakai” akan mengganti isian di bawah dengan isi template.</p>
                     @if(auth()->user()->isMemoSuperadmin())
-                    <button type="button" @click="deleteTemplate" :disabled="!selectedTemplateId" class="text-sm bg-red-100 disabled:bg-gray-100 text-red-600 disabled:text-gray-400 px-3 py-2 rounded-lg hover:bg-red-200 transition">🗑️</button>
+                    <button type="button" @click="tools = !tools" class="mt-3 text-xs text-gray-500 hover:text-gray-700">
+                        <i class="fas" :class="tools ? 'fa-chevron-down' : 'fa-chevron-right'"></i> Kelola template (superadmin)
+                    </button>
+                    <div x-show="tools" x-cloak class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" @click="saveAsTemplate" class="btn-ghost">Simpan sebagai template baru</button>
+                        <button type="button" @click="updateTemplate" x-show="selectedTemplateId" class="btn-ghost">Timpa template terpilih</button>
+                        <button type="button" @click="deleteTemplate" x-show="selectedTemplateId" class="btn-ghost text-red-600">Hapus template</button>
+                        <a href="{{ route('memo-settings.templates') }}" class="btn-ghost">Upload .docx / atur pembagian</a>
+                    </div>
                     @endif
                 </div>
-                @if(auth()->user()->isMemoSuperadmin())
-                <div class="flex gap-3 mt-2 items-center">
-                    <a href="{{ route('memo-settings.templates') }}" class="text-xs text-blue-700 hover:underline">⬆️ Upload draf .docx / atur pembagian template</a>
-                    <button type="button" @click="saveAsTemplate" class="text-xs text-blue-700 hover:underline">💾 Simpan isian saat ini sebagai template baru</button>
-                    <button type="button" @click="updateTemplate" x-show="selectedTemplateId" class="text-xs text-amber-700 hover:underline">✏️ Timpa template terpilih dengan isian saat ini</button>
-                </div>
-                @endif
-                <p class="text-xs text-gray-400 mt-1">Template menyimpan isian (header, rincian, rekening, tanda tangan). Template dibuat &amp; dibagikan oleh superadmin; Anda tinggal memilih lalu mengubah isiannya untuk memo ini.</p>
-            </div>
+            </section>
 
-            <!-- Form Fields -->
-            <div class="grid grid-cols-2 gap-3 mt-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Kepada</label>
-                    <input type="text" x-model="form.kepada" class="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500">
+            <!-- 2. Data memo -->
+            <section class="memo-card">
+                <header class="memo-card-head">
+                    <span class="memo-step">2</span>
+                    <div><h3>Data memo</h3><p>Siapa yang dituju dan tentang apa.</p></div>
+                </header>
+                <div class="memo-card-body space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div><label class="lbl">Kepada</label><input type="text" x-model="form.kepada" class="inp"></div>
+                        <div><label class="lbl">Dari</label><input type="text" x-model="form.dari" class="inp"></div>
+                    </div>
+                    <div><label class="lbl">Perihal</label><input type="text" x-model="form.perihal" class="inp"></div>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Dari</label>
-                    <input type="text" x-model="form.dari" class="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
-            </div>
-            <div class="mt-2">
-                <label class="block text-sm font-medium text-gray-700">Perihal</label>
-                <input type="text" x-model="form.perihal" class="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500">
-            </div>
+            </section>
 
-            <hr class="my-6 border-t-2 border-gray-200">
+            <!-- 3. Isi memo -->
+            <section class="memo-card">
+                <header class="memo-card-head">
+                    <span class="memo-step">3</span>
+                    <div><h3>Isi memo</h3><p>Kalimat pembuka, rincian pembayaran, dan penutup.</p></div>
+                </header>
+                <div class="memo-card-body space-y-5">
+                    <div>
+                        <label class="lbl">Kalimat pembuka <span class="memo-opt">opsional</span></label>
+                        <textarea x-model="form.paragraf_pembuka" rows="3" class="inp" :placeholder="defaultParagrafPembuka()"></textarea>
+                        <p class="hint">Kosongkan untuk memakai kalimat baku. Tekan Enter untuk baris baru.</p>
+                    </div>
 
-            <!-- Rincian Dinamis -->
-            <div class="mt-4">
+                    <div>
+                        <label class="lbl">Rincian pembayaran</label>
+                        <!-- Rincian Dinamis -->
+            <div>
                 <div class="flex justify-between items-center mb-2">
-                    <label class="block text-sm font-medium text-gray-700">📋 Rincian Pembayaran</label>
+                    <span class="text-sm font-medium text-gray-700">Tabel rincian</span>
                     <button type="button" x-show="form.show_items" @click="addColumn" class="text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded transition">➕ Tambah Kolom</button>
                 </div>
                 <label class="flex items-center gap-2 text-sm text-gray-700 mb-2">
                     <input type="checkbox" x-model="form.show_items" @change="generatePreview()" class="rounded">
-                    Pakai tabel rincian (No / Keterangan / Tagihan)
+                    Pakai tabel rincian <span class="text-gray-400">(No / Keterangan / Tagihan)</span>
                 </label>
-                <p x-show="!form.show_items" x-cloak class="text-xs text-gray-500 bg-gray-50 border rounded-lg p-2">Memo ini tampil tanpa tabel. Isi kebutuhan dana cukup di Paragraf Pembuka di bawah.</p>
+                <p x-show="!form.show_items" x-cloak class="text-xs text-gray-500 bg-gray-50 border rounded-lg p-2">Memo ini tampil tanpa tabel. Tulis kebutuhan dana di kolom “Kalimat pembuka” di atas.</p>
                 <div x-show="form.show_items">
                 <div class="overflow-x-auto border rounded-lg">
                     <table class="min-w-full text-sm table-fixed">
@@ -94,9 +116,9 @@
                             <template x-for="(row, idx) in rows" :key="idx">
                                 <tr>
                                     <td class="p-2 text-center text-gray-500" x-text="idx + 1"></td>
-                                    <td class="p-2"><input type="text" x-model="row.keterangan" class="w-full p-1 border rounded" :placeholder="keteranganLabel"></td>
+                                    <td class="p-2"><textarea x-model="row.keterangan" rows="1" @input="$el.style.height='auto'; $el.style.height=$el.scrollHeight+'px'" x-init="$nextTick(() => { $el.style.height='auto'; $el.style.height=$el.scrollHeight+'px' })" class="w-full p-1 border rounded resize-none overflow-hidden align-top" :placeholder="keteranganLabel"></textarea></td>
                                     <template x-for="(col, cidx) in dynamicCols" :key="cidx">
-                                        <td class="p-2"><input type="text" x-model="row.dynamic[cidx]" @input="onDynamicInput(row, cidx)" class="w-full p-1 border rounded" :placeholder="col.name"></td>
+                                        <td class="p-2"><textarea x-model="row.dynamic[cidx]" rows="1" @input="onDynamicInput(row, cidx); $el.style.height='auto'; $el.style.height=$el.scrollHeight+'px'" x-init="$nextTick(() => { $el.style.height='auto'; $el.style.height=$el.scrollHeight+'px' })" class="w-full p-1 border rounded resize-none overflow-hidden align-top" :placeholder="col.name"></textarea></td>
                                     </template>
                                     <td class="p-2">
                                         <input type="text" inputmode="decimal" x-model="row.tagihanDisplay"
@@ -116,136 +138,140 @@
                 <div class="text-right font-bold mt-2" x-text="'Total: Rp ' + formatRupiah(total)"></div>
                 </div>
             </div>
+                    </div>
 
-            <!-- Paragraf Pembuka -->
-            <div class="mt-4">
-                <label class="block text-sm font-medium text-gray-700">Paragraf Pembuka <span class="text-xs text-gray-400 font-normal">(opsional — kosongkan untuk pakai kalimat baku)</span></label>
-                <textarea x-model="form.paragraf_pembuka" rows="2" class="w-full border rounded-lg p-2 text-sm" :placeholder="defaultParagrafPembuka()"></textarea>
-                <p class="text-xs text-gray-400 mt-1">Kalau dikosongkan, memo pakai kalimat baku: "<span x-text="defaultParagrafPembuka()"></span>". Isi field ini kalau memo Anda butuh kalimat pembuka yang berbeda (mis. memo pemberitahuan, bukan permintaan dana).</p>
-            </div>
+                    <div>
+                        <label class="lbl">Kalimat penutup / instruksi</label>
+                        <textarea x-model="form.instruksi" rows="3" class="inp"></textarea>
+                        <p class="hint">Contoh: “Demikian atas perhatiannya, kami ucapkan terima kasih.”</p>
+                    </div>
+                </div>
+            </section>
 
-            <!-- Instruksi & Rekening -->
-            <div class="mt-4">
-                <label class="block text-sm font-medium text-gray-700">Instruksi</label>
-                <textarea x-model="form.instruksi" rows="2" class="w-full border rounded-lg p-2"></textarea>
-            </div>
-            <div class="grid grid-cols-3 gap-2 mt-2">
-                <label class="col-span-3 flex items-center gap-2 text-sm text-gray-700 mb-1">
-                    <input type="checkbox" x-model="form.sertakan_rekening" class="rounded">
-                    Sertakan blok Rekening Tujuan di memo ini
-                </label>
-                <template x-if="form.sertakan_rekening">
-                    <div><label class="text-xs text-gray-600">Bank</label><input x-model="form.bank" class="w-full border rounded p-1"></div>
-                </template>
-                <template x-if="form.sertakan_rekening">
-                    <div><label class="text-xs text-gray-600">Atas Nama</label><input x-model="form.atas_nama" class="w-full border rounded p-1"></div>
-                </template>
-                <template x-if="form.sertakan_rekening">
-                    <div><label class="text-xs text-gray-600">No Rek</label><input x-model="form.no_rek" class="w-full border rounded p-1"></div>
-                </template>
-            </div>
+            <!-- 4. Rekening -->
+            <section class="memo-card">
+                <header class="memo-card-head">
+                    <span class="memo-step">4</span>
+                    <div class="flex-1"><h3>Rekening tujuan</h3><p>Tampil di memo bila diaktifkan.</p></div>
+                    <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                        <input type="checkbox" x-model="form.sertakan_rekening" class="rounded"> Sertakan
+                    </label>
+                </header>
+                <div class="memo-card-body" x-show="form.sertakan_rekening" x-cloak>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div><label class="lbl">Bank</label><input x-model="form.bank" class="inp"></div>
+                        <div><label class="lbl">Atas nama</label><input x-model="form.atas_nama" class="inp"></div>
+                        <div><label class="lbl">No. rekening</label><input x-model="form.no_rek" class="inp"></div>
+                    </div>
+                </div>
+            </section>
 
-            <!-- Tampilan: Total & Letterhead -->
-            <div class="mt-3 flex flex-col gap-1">
-                <label class="flex items-center gap-2 text-sm text-gray-700" x-show="form.show_items">
-                    <input type="checkbox" x-model="form.show_total" class="rounded">
-                    Tampilkan baris TOTAL di tabel rincian
-                </label>
-                <label class="flex items-center gap-2 text-sm text-gray-700">
-                    <input type="checkbox" x-model="form.show_letterhead" class="rounded">
-                    Tampilkan Letterhead Tim di kop memo
-                    @if($teamLetterhead)
-                        <span class="text-xs text-gray-400">("{{ $teamLetterhead }}")</span>
-                    @else
-                        <span class="text-xs text-amber-500">(Anda belum terdaftar di tim manapun — tidak ada letterhead)</span>
+            <!-- 5. Tanda tangan -->
+            <section class="memo-card">
+                <header class="memo-card-head">
+                    <span class="memo-step">5</span>
+                    <div class="flex-1"><h3>Tanda tangan</h3><p>Otomatis memakai Admin Tim. Ubah hanya bila perlu.</p></div>
+                    <a href="{{ route('memo-settings.signatures') }}" target="_blank" class="text-xs text-blue-700 hover:underline">Kelola set tanda tangan</a>
+                </header>
+                <div class="memo-card-body space-y-3">
+                    <div class="flex flex-wrap gap-2">
+                        <select x-model="signerPresetId" @change="applyPreset()" class="inp flex-1 min-w-[200px] bg-white">
+                            <option value="">Pilih set tanda tangan saya…</option>
+                            <template x-for="p in signaturePresets" :key="p.id">
+                                <option :value="p.id" x-text="p.name + (p.is_default ? ' (utama)' : '')"></option>
+                            </template>
+                        </select>
+                        <button type="button" @click="useAutoSigner()" class="btn-ghost">Kembali ke Admin Tim</button>
+                    </div>
+
+                    <!-- Mode otomatis -->
+                    <div x-show="signers.length === 0" class="rounded-lg bg-blue-50 border border-blue-100 px-3 py-2 text-sm">
+                        <div class="text-xs text-blue-700 mb-0.5">Admin Tim (otomatis)</div>
+                        <div class="font-medium text-gray-800" x-text="signer.penandatangan || '-'"></div>
+                        <div class="text-gray-600" x-text="signer.jabatan || '-'"></div>
+                    </div>
+                    @if(empty($signer['jabatan']))
+                        <p x-show="signers.length === 0" class="text-xs text-amber-600">Jabatan admin belum diatur. Hubungi superadmin untuk melengkapinya di menu Tim, atau pilih set tanda tangan sendiri.</p>
                     @endif
-                </label>
-            </div>
 
-            <!-- Tanda Tangan (bisa lebih dari satu) -->
-            <div class="mt-3 border rounded-lg p-3 bg-gray-50">
-                <div class="flex justify-between items-center mb-2">
-                    <label class="text-sm font-medium text-gray-700">✍️ Tanda Tangan</label>
-                    <a href="{{ route('memo-settings.signatures') }}" target="_blank" class="text-xs text-blue-700 hover:underline">Kelola set tanda tangan saya</a>
-                </div>
-
-                <div class="flex gap-2 mb-2">
-                    <select x-model="signerPresetId" @change="applyPreset()" class="flex-1 border rounded p-1 text-sm bg-white">
-                        <option value="">-- Pilih set tanda tangan saya --</option>
-                        <template x-for="p in signaturePresets" :key="p.id">
-                            <option :value="p.id" x-text="p.name + (p.is_default ? ' (utama)' : '')"></option>
-                        </template>
-                    </select>
-                    <button type="button" @click="useAutoSigner()" class="text-xs bg-white border px-2 py-1 rounded hover:bg-gray-100">Otomatis (admin tim)</button>
-                </div>
-
-                <!-- Mode otomatis -->
-                <div x-show="signers.length === 0" class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="text-xs text-gray-600">Penandatangan <span class="text-gray-400">(otomatis)</span></label>
-                        <input :value="signer.penandatangan || '-'" readonly class="w-full border rounded p-1 bg-gray-100 text-gray-600 cursor-not-allowed">
-                    </div>
-                    <div>
-                        <label class="text-xs text-gray-600">Jabatan <span class="text-gray-400">(otomatis)</span></label>
-                        <input :value="signer.jabatan || '-'" readonly class="w-full border rounded p-1 bg-gray-100 text-gray-600 cursor-not-allowed">
-                    </div>
-                </div>
-                @if(empty($signer['jabatan']))
-                    <p x-show="signers.length === 0" class="text-xs text-amber-600 mt-1">⚠️ Jabatan admin belum diatur. Hubungi superadmin untuk melengkapi jabatan di menu Tim, atau pilih set tanda tangan sendiri.</p>
-                @endif
-
-                <!-- Mode multi tanda tangan -->
-                <div x-show="signers.length > 0" class="space-y-2">
-                    <template x-for="(sg, i) in signers" :key="i">
-                        <div class="grid grid-cols-12 gap-2 items-center">
-                            <input x-model="sg.label" @input="generatePreview()" placeholder="Label (Dibuat)" maxlength="60" class="col-span-3 border rounded p-1 text-sm">
-                            <input x-model="sg.nama" @input="generatePreview()" placeholder="Nama" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
-                            <input x-model="sg.jabatan" @input="generatePreview()" placeholder="Jabatan" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
-                            <button type="button" @click="removeSigner(i)" class="col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
+                    <!-- Mode multi tanda tangan -->
+                    <div x-show="signers.length > 0" class="space-y-2">
+                        <div class="hidden sm:grid grid-cols-12 gap-2 text-xs text-gray-500 px-0.5">
+                            <span class="col-span-3">Label</span><span class="col-span-4">Nama</span><span class="col-span-4">Jabatan</span>
                         </div>
-                    </template>
+                        <template x-for="(sg, i) in signers" :key="i">
+                            <div class="grid grid-cols-12 gap-2 items-center">
+                                <input x-model="sg.label" @input="generatePreview()" placeholder="Dibuat" maxlength="60" class="inp col-span-12 sm:col-span-3">
+                                <input x-model="sg.nama" @input="generatePreview()" placeholder="Nama" maxlength="150" class="inp col-span-12 sm:col-span-4">
+                                <input x-model="sg.jabatan" @input="generatePreview()" placeholder="Jabatan" maxlength="150" class="inp col-span-10 sm:col-span-4">
+                                <button type="button" @click="removeSigner(i)" class="col-span-2 sm:col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
+                            </div>
+                        </template>
+                    </div>
+                    <button type="button" @click="addSigner()" x-show="signers.length < {{ \App\Models\Memos\MemoSignaturePreset::MAX_SIGNERS }}" class="text-xs text-blue-700 hover:underline">+ Tambah penandatangan</button>
+                    <p class="hint">Dengan lebih dari satu penandatangan, tanda tangan tampil berkolom (Dibuat / Diketahui / Disetujui).</p>
                 </div>
-                <button type="button" @click="addSigner()" x-show="signers.length < {{ \App\Models\Memos\MemoSignaturePreset::MAX_SIGNERS }}" class="mt-2 text-xs text-blue-700 hover:underline">+ Tambah penandatangan</button>
-                <p class="text-xs text-gray-400 mt-1">Isi lebih dari satu penandatangan untuk format tanda tangan berkolom (Dibuat / Diketahui / Disetujui).</p>
+            </section>
+
+            <!-- 6. Tampilan & lampiran -->
+            <section class="memo-card">
+                <header class="memo-card-head">
+                    <span class="memo-step">6</span>
+                    <div><h3>Tampilan &amp; lampiran</h3><p>Pengaturan akhir sebelum disimpan.</p></div>
+                </header>
+                <div class="memo-card-body space-y-3">
+                    <label class="flex items-center gap-2 text-sm text-gray-700" x-show="form.show_items">
+                        <input type="checkbox" x-model="form.show_total" class="rounded"> Tampilkan baris TOTAL di tabel rincian
+                    </label>
+                    <label class="flex flex-wrap items-center gap-x-2 text-sm text-gray-700">
+                        <input type="checkbox" x-model="form.show_letterhead" class="rounded"> Tampilkan letterhead tim di kop memo
+                        @if($teamLetterhead)
+                            <span class="text-xs text-gray-400">(“{{ $teamLetterhead }}”)</span>
+                        @else
+                            <span class="text-xs text-amber-500">(Anda belum terdaftar di tim, jadi tidak ada letterhead)</span>
+                        @endif
+                    </label>
+
+                    <div class="pt-2 border-t">
+                        <label class="lbl">Lampiran <span class="memo-opt">PDF / gambar</span></label>
+                        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" @change="handleAttachments" class="w-full text-sm">
+                        <div x-show="attachments.length" class="text-xs text-gray-500 mt-1" x-text="attachments.length + ' file baru siap diupload'"></div>
+
+                        @if(isset($memo) && $memo->attachments->count())
+                        <ul class="mt-2 space-y-1">
+                            @foreach($memo->attachments as $att)
+                            <li class="flex justify-between items-center text-xs bg-gray-50 rounded p-2">
+                                <a href="{{ route('memos.attachments.download', $att) }}" target="_blank" class="text-blue-600 flex items-center gap-1">
+                                    <i class="fa {{ str_contains($att->mime_type,'pdf') ? 'fa-file-pdf' : 'fa-file-image' }}"></i>
+                                    {{ $att->original_name }}
+                                </a>
+                                <form action="{{ route('memos.attachments.destroy', $att) }}" method="POST" onsubmit="return confirm('Hapus lampiran ini?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-red-500 hover:text-red-700"><i class="fas fa-trash-alt"></i></button>
+                                </form>
+                            </li>
+                            @endforeach
+                        </ul>
+                        @endif
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tombol aksi (menempel di bawah layar) -->
+            <div class="sticky bottom-0 z-10 -mx-1 px-1 pb-2 pt-3 bg-gradient-to-t from-gray-50 via-gray-50 to-transparent">
+                <div class="bg-white border rounded-xl shadow-md p-3">
+                    @if(isset($memo) && $memo->status === 'submitted')
+                        <button @click="saveMemo('submitted')" class="btn-primary w-full py-2.5">Simpan revisi</button>
+                        <p class="text-xs text-gray-400 text-center mt-2">Nomor &amp; status tetap ({{ $memo->memo_number }}). Versi sebelumnya masuk Riwayat Revisi.</p>
+                    @else
+                        <div class="flex gap-3">
+                            <button @click="saveMemo('draft')" class="flex-1 bg-gray-100 text-gray-800 py-2.5 rounded-lg hover:bg-gray-200 transition text-sm font-medium">Simpan draf</button>
+                            <button @click="saveMemo('submitted')" class="flex-1 btn-primary py-2.5">Simpan &amp; submit</button>
+                        </div>
+                        <p class="text-xs text-gray-400 text-center mt-2">Nomor memo dibuat saat submit. Draf dihapus otomatis setelah 24 jam tanpa pembaruan.</p>
+                    @endif
+                </div>
             </div>
-
-            <!-- Lampiran -->
-            <div class="mt-4">
-                <label class="block text-sm font-medium text-gray-700">📎 Lampiran (PDF/Gambar)</label>
-                <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" @change="handleAttachments" class="w-full text-sm">
-                <div x-show="attachments.length" class="text-xs text-gray-500 mt-1" x-text="attachments.length + ' file baru siap diupload'"></div>
-
-                @if(isset($memo) && $memo->attachments->count())
-                <ul class="mt-2 space-y-1">
-                    @foreach($memo->attachments as $att)
-                    <li class="flex justify-between items-center text-xs bg-gray-50 rounded p-2">
-                        <a href="{{ route('memos.attachments.download', $att) }}" target="_blank" class="text-blue-600 flex items-center gap-1">
-                            <i class="fa {{ str_contains($att->mime_type,'pdf') ? 'fa-file-pdf' : 'fa-file-image' }}"></i>
-                            {{ $att->original_name }}
-                        </a>
-                        <form action="{{ route('memos.attachments.destroy', $att) }}" method="POST" onsubmit="return confirm('Hapus lampiran ini?')">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="text-red-500 hover:text-red-700"><i class="fas fa-trash-alt"></i></button>
-                        </form>
-                    </li>
-                    @endforeach
-                </ul>
-                @endif
-            </div>
-
-            <!-- Tombol Aksi -->
-            @if(isset($memo) && $memo->status === 'submitted')
-                <div class="flex gap-3 mt-6">
-                    <button @click="saveMemo('submitted')" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">💾 Simpan Revisi</button>
-                </div>
-                <p class="text-xs text-gray-400 text-center mt-3">Nomor memo &amp; status tetap sama ({{ $memo->memo_number }}). Versi sebelumnya otomatis tersimpan di Riwayat Revisi.</p>
-            @else
-                <div class="flex gap-3 mt-6">
-                    <button @click="saveMemo('draft')" class="flex-1 bg-gray-200 text-gray-800 py-2 rounded-lg hover:bg-gray-300 transition">💾 Simpan Draft</button>
-                    <button @click="saveMemo('submitted')" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">✅ Simpan &amp; Submit</button>
-                </div>
-                <p class="text-xs text-gray-400 text-center mt-3">Draft belum mendapat nomor memo. Nomor otomatis dibuat saat memo disubmit. Draft akan otomatis dihapus setelah 24 jam bila tidak diperbarui.</p>
-            @endif
         </div>
 
         <!-- Preview Panel -->
@@ -299,6 +325,21 @@
 </div>
 
 <style>
+    .memo-form .memo-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+    .memo-form .memo-card-head { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid #f1f5f9; }
+    .memo-form .memo-card-head h3 { font-size:15px; font-weight:600; color:#1f2937; line-height:1.2; }
+    .memo-form .memo-card-head p { font-size:12px; color:#6b7280; margin-top:2px; }
+    .memo-form .memo-card-body { padding:16px 18px; }
+    .memo-form .memo-step { flex:none; width:26px; height:26px; border-radius:999px; background:#2563eb; color:#fff; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+    .memo-form .memo-opt { font-size:11px; font-weight:400; color:#9ca3af; margin-left:4px; }
+    .memo-form .lbl { display:block; font-size:13px; font-weight:500; color:#374151; margin-bottom:4px; }
+    .memo-form .hint { font-size:12px; color:#9ca3af; margin-top:4px; }
+    .memo-form .inp { width:100%; border:1px solid #d1d5db; border-radius:8px; padding:8px 10px; font-size:14px; }
+    .memo-form .inp:focus { outline:none; border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    .memo-form .btn-primary { background:#2563eb; color:#fff; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; transition:background .15s; }
+    .memo-form .btn-primary:hover { background:#1d4ed8; }
+    .memo-form .btn-ghost { background:#fff; border:1px solid #e5e7eb; color:#374151; padding:5px 10px; border-radius:8px; font-size:12px; }
+    .memo-form .btn-ghost:hover { background:#f9fafb; }
     /* Border tabel rincian di panel Preview — sebelumnya tabel cuma punya
        border luar (class Tailwind "border"), sel th/td nya polos tanpa
        garis sehingga tampilan berantakan. Disamakan dengan versi cetak. */
@@ -375,10 +416,7 @@ function memoCreator() {
             }
             this.calculateTotal();
             this.generatePreview();
-            if (!this.memoId && this.signers.length === 0) {
-                const def = this.signaturePresets.find(p => p.is_default);
-                if (def) { this.signerPresetId = def.id; this.applyPreset(); }
-            }
+            // Tanda tangan default = Admin Tim (signers kosong). Set tanda tangan hanya dipakai kalau dipilih manual.
             this.setupPrint();
             this.fetchTemplates();
         },
@@ -417,11 +455,15 @@ function memoCreator() {
                 : [{ keterangan: '', dynamic: Array(cols.length).fill(''), tagihan: 0, tagihanDisplay: '' }];
             this.form.paragraf_pembuka = t.paragraf_pembuka || '';
             // Tanda tangan bawaan template (kalau ada) mengisi form; user tetap bisa mengubahnya.
-            if (Array.isArray(t.signers) && t.signers.length) {
-                this.signers = t.signers.map(s => ({ label: s.label || '', nama: s.nama || '', jabatan: s.jabatan || '' }));
-                this.signerPresetId = '';
-            }
+            // Template tanpa tanda tangan tersimpan = Admin Tim; jangan sisakan tanda tangan dari isian sebelumnya.
+            this.signers = (Array.isArray(t.signers) && t.signers.length)
+                ? t.signers.map(s => ({ label: s.label || '', nama: s.nama || '', jabatan: s.jabatan || '' }))
+                : [];
+            this.signerPresetId = '';
+            // Penanda "+ Tagihan" tidak ikut tersimpan di template; jangan bawa indeks kolom dari isian sebelumnya.
+            this.tagihanSourceIndices = [];
             this.calculateTotal();
+            this.generatePreview();
         },
         buildSnapshotFormData(name) {
             let fd = new FormData();
@@ -601,7 +643,7 @@ function memoCreator() {
                 printBtn.addEventListener('click', () => {
                     const printWindow = window.open('', '_blank');
                     printWindow.document.write(`
-                        <html><head><title>Cetak Memo - ${this.form.perihal || 'Draft'} by GA Portal</title>
+                        <html><head><title>Memo</title>
                         <style>
                             body { font-family: 'Times New Roman', serif; padding: 20px; margin: 0; background: white; }
                             .memo-container { max-width: 800px; margin: 0 auto; }
@@ -614,7 +656,7 @@ function memoCreator() {
                             h2 { margin-top: 0; }
                             .print-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ccc; text-align: center; font-size: 11px; color: #555; }
                         </style>
-                        </head><body><div class="memo-container">${this.previewHtml}<div class="print-footer">Cetak Memo - ${this.form.perihal || 'Draft'} by GA Portal</div></div></body></html>
+                        </head><body><div class="memo-container">${this.previewHtml}</div></body></html>
                     `);
                     printWindow.document.close();
                     printWindow.print();
@@ -751,7 +793,7 @@ function memoCreator() {
                 itemsHtml += `<tr><td colspan="${colspan}" class="text-center text-gray-400">Belum ada data</td></tr>`;
             } else {
                 this.rows.forEach((row, idx) => {
-                    itemsHtml += `<tr><td class="text-center">${idx + 1}</td><td>${this.escapeHtml(row.keterangan)}</td>`;
+                    itemsHtml += `<tr><td class="text-center">${idx + 1}</td><td>${this.escapeHtml(row.keterangan).replace(/\n/g, '<br>')}</td>`;
                     for (let i = 0; i < dynamicCols.length; i++) {
                         let val = row.dynamic[i] || '';
                         let isMoney = this.isMoneyCol(dynamicCols[i], i);
@@ -760,7 +802,7 @@ function memoCreator() {
                             const num = this.parseFormattedNumber(val);
                             displayVal = 'Rp ' + this.formatRupiah(num);
                         }
-                        itemsHtml += `<td class="${isMoney ? 'text-right whitespace-nowrap' : ''}">${this.escapeHtml(displayVal || '-')}</td>`;
+                        itemsHtml += `<td class="${isMoney ? 'text-right whitespace-nowrap' : ''}">${this.escapeHtml(displayVal || '-').replace(/\n/g, '<br>')}</td>`;
                     }
                     if (!hasInlineTagihan) {
                         itemsHtml += `<td class="text-right whitespace-nowrap">Rp ${this.formatRupiah(row.tagihan)}</td>`;
@@ -814,7 +856,7 @@ function memoCreator() {
                 <hr style="margin: 16px 0; border: none; border-top: 2px solid #333;">
                 <p>${(this.form.paragraf_pembuka && this.form.paragraf_pembuka.trim() !== '') ? this.escapeHtml(this.form.paragraf_pembuka).replace(/\n/g, '<br>') : !this.form.show_items ? `Mohon disiapkan dana untuk ${this.escapeHtml(this.form.perihal) || '-'}.` : `Mohon disiapkan dana sebesar <strong>Rp ${this.formatRupiah(this.total)}</strong> ${terbilangText ? '('+terbilangText+')' : ''} untuk ${this.escapeHtml(this.form.perihal) || '-'} dengan rincian:<br>&nbsp;`}</p>
                 ${itemsHtml}
-                <p>${this.escapeHtml(this.form.instruksi) || '-'}</p>
+                <p>${this.escapeHtml(this.form.instruksi).replace(/\n/g, '<br>') || '-'}</p>
                 ${this.form.sertakan_rekening ? `<div class="border-l-4 border-blue-600 pl-3 my-3"><strong>Rekening Tujuan</strong><br>Bank : ${this.escapeHtml(this.form.bank) || '-'}<br>Atas Nama : ${this.escapeHtml(this.form.atas_nama) || '-'}<br>No Rek : ${this.escapeHtml(this.form.no_rek) || '-'}</div>` : ''}
                 ${this.signersHtml()}
             `;

@@ -3,12 +3,12 @@
 @section('content')
 <div class="w-full px-2 md:px-4">
     <div class="flex flex-wrap justify-between items-center gap-2 mb-6">
-        <h2 class="text-2xl font-bold">Daftar Memo</h2>
+        <div><h2 class="text-2xl font-bold text-gray-800">Daftar Memo</h2><p class="text-sm text-gray-500 mt-0.5">Cari, lihat, dan kelola memo Anda.</p></div>
         <div class="flex gap-2">
             <a href="{{ route('memos.import.form') }}" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg shadow-sm">
                 <i class="fas fa-file-excel text-green-600"></i> Import Excel
             </a>
-            <a href="{{ route('memos.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm">+ Buat Memo Baru</a>
+            <a href="{{ route('memos.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm"><i class="fas fa-plus"></i> Buat Memo</a>
         </div>
     </div>
 
@@ -24,15 +24,15 @@
             <div class="flex-1 min-w-[220px]">
                 <label class="block text-xs font-medium text-gray-500 mb-1">Cari</label>
                 <input type="text" name="cari" value="{{ request('cari') }}"
-                    placeholder="No memo, perihal, kepada, dari, atau nama pembuat..."
+                    placeholder="Cari no. memo, perihal, atau nama pembuat"
                     class="w-full border rounded-lg p-2 text-sm">
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-500 mb-1">Dari Tanggal</label>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Dari tanggal</label>
                 <input type="date" name="dari" value="{{ request('dari') }}" class="border rounded-lg p-2 text-sm">
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-500 mb-1">Sampai Tanggal</label>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Sampai tanggal</label>
                 <input type="date" name="sampai" value="{{ request('sampai') }}" class="border rounded-lg p-2 text-sm">
             </div>
             <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm">
@@ -43,48 +43,50 @@
             @endif
             <a href="{{ route('memos.export', request()->only(['cari', 'dari', 'sampai'])) }}"
                 class="ml-auto bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm shadow-sm">
-                <i class="fas fa-download"></i> Download Sesuai Filter
+                <i class="fas fa-download"></i> Unduh Excel
             </a>
         </form>
 
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">No Memo</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal &amp; Jam Dibuat</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama Pembuat</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Perihal</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Lampiran</th>
-                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Status & Aksi</th>
+            <table class="min-w-full">
+                <thead class="bg-gray-50 border-b">
+                    <tr class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                        <th class="px-5 py-3 text-left">Memo</th>
+                        <th class="px-5 py-3 text-left">Pembuat</th>
+                        <th class="px-5 py-3 text-right">Total</th>
+                        <th class="px-5 py-3 text-left">Status</th>
+                        <th class="px-5 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody class="divide-y divide-gray-100">
                     @forelse($memos as $memo)
-                    <tr class="hover:bg-gray-50 transition">
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">
-                            {{ $memo->memo_number ?? '—' }}
+                    <tr class="hover:bg-blue-50/40 transition">
+                        <td class="px-5 py-4 align-top max-w-md">
+                            <a href="{{ route('memos.show', $memo) }}" class="block text-sm font-semibold text-gray-900 hover:text-blue-700">{{ $memo->memo_number ?? 'Belum bernomor' }}</a>
+                            <div class="text-sm text-gray-600 mt-0.5 line-clamp-2">{{ $memo->perihal }}</div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">
-                            {{ $memo->created_at->timezone('Asia/Jakarta')->format('d-m-Y H:i') }} WIB
+                        <td class="px-5 py-4 align-top whitespace-nowrap">
+                            <div class="text-sm text-gray-800">{{ $memo->creator->name }}</div>
+                            <div class="text-xs text-gray-400 mt-0.5">{{ $memo->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $memo->creator->name }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $memo->perihal }}</td>
-                        <td class="px-6 py-4 text-sm font-semibold text-right">Rp {{ rupiah($memo->total_amount) }}</td>
-                        <td class="px-6 py-4 text-sm">
-                            @if($memo->attachments->count())
-                                <div x-data="{ open: false }" class="relative flex justify-center">
+                        <td class="px-5 py-4 align-top text-right whitespace-nowrap text-sm font-semibold text-gray-900">Rp {{ rupiah($memo->total_amount) }}</td>
+                        <td class="px-5 py-4 align-top whitespace-nowrap">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium {{ $memo->status=='draft' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800' }}">
+                                {{ $memo->status=='draft' ? 'Draf' : 'Tersimpan' }}
+                            </span>
+                            <div class="flex items-center gap-3 mt-2 text-gray-400">
+                                @if($memo->attachments->count())
+                                <div x-data="{ open: false }" class="relative inline-block">
                                     <button @click="open = !open" @click.outside="open = false"
-                                        class="flex items-center gap-1 text-gray-500 hover:text-blue-600">
+                                        class="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-sm">
                                         <i class="fas fa-paperclip"></i>
                                         <span class="text-xs">{{ $memo->attachments->count() }}</span>
                                     </button>
                                     <div x-show="open" x-cloak x-transition
-                                        class="absolute right-0 top-6 z-20 w-56 bg-white border rounded-lg shadow-lg p-2 text-left">
+                                        class="absolute right-0 top-7 z-20 w-56 bg-white border rounded-lg shadow-lg p-2 text-left">
                                         <p class="text-xs font-semibold text-gray-500 px-1 pb-1 border-b mb-1">Lampiran</p>
                                         <ul class="max-h-48 overflow-y-auto">
                                             @foreach($memo->attachments as $att)
@@ -100,24 +102,16 @@
                                         </ul>
                                     </div>
                                 </div>
-                            @else
-                                <span class="text-gray-300 flex justify-center">—</span>
                             @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm whitespace-nowrap">
-                            <div class="flex items-center justify-center gap-3">
-                                <span class="px-2 py-1 rounded-full text-xs {{ $memo->status=='draft' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800' }}">
-                                    {{ $memo->status=='draft' ? 'Draf' : 'Tersimpan' }}
-                                </span>
                                 @if($memo->revisions->count())
-                                    <div x-data="{ open: false }" class="relative flex justify-center">
+                                    <div x-data="{ open: false }" class="relative inline-block">
                                         <button @click="open = !open" @click.outside="open = false"
-                                            class="flex items-center gap-1 text-gray-500 hover:text-purple-600" title="Riwayat Revisi">
+                                            class="flex items-center gap-1 text-gray-500 hover:text-purple-600 text-sm" title="Riwayat Revisi">
                                             <i class="fas fa-clock-rotate-left"></i>
                                             <span class="text-xs">{{ $memo->revisions->count() }}</span>
                                         </button>
                                         <div x-show="open" x-cloak x-transition
-                                            class="absolute right-0 top-6 z-20 w-72 bg-white border rounded-lg shadow-lg p-2 text-left">
+                                            class="absolute right-0 top-7 z-20 w-72 bg-white border rounded-lg shadow-lg p-2 text-left">
                                             <p class="text-xs font-semibold text-gray-500 px-1 pb-1 border-b mb-1">Riwayat Revisi</p>
                                             <ul class="max-h-56 overflow-y-auto divide-y">
                                                 @foreach($memo->revisions as $rev)
@@ -140,20 +134,18 @@
                                         </div>
                                     </div>
                                 @endif
-                                <a href="{{ route('memos.show', $memo) }}" class="text-blue-600 hover:text-blue-800">
-                                    <i class="fas fa-eye"></i> Lihat
-                                </a>
+                            </div>
+                        </td>
+                        <td class="px-5 py-4 align-top whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="{{ route('memos.show', $memo) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-medium">Lihat</a>
                                 @if(in_array($memo->status, ['draft', 'submitted']) && auth()->user()->can('update', $memo))
-                                    <a href="{{ route('memos.edit', $memo) }}" class="text-amber-600 hover:text-amber-800">
-                                        <i class="fas fa-pen"></i> {{ $memo->status === 'draft' ? 'Edit' : 'Revisi' }}
-                                    </a>
+                                    <a href="{{ route('memos.edit', $memo) }}" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 text-sm font-medium">{{ $memo->status === 'draft' ? 'Edit' : 'Revisi' }}</a>
                                 @endif
                                 @if($memo->status === 'draft' && auth()->user()->can('delete', $memo))
-                                    <form action="{{ route('memos.destroy', $memo) }}" method="POST" onsubmit="return confirm('Hapus draft ini?')">
+                                    <form action="{{ route('memos.destroy', $memo) }}" method="POST" onsubmit="return confirm('Hapus draf ini?')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="text-red-500 hover:text-red-700">
-                                            <i class="fas fa-trash-alt"></i> Hapus
-                                        </button>
+                                        <button type="submit" class="px-2 py-1.5 text-red-500 hover:text-red-700" title="Hapus draf"><i class="fas fa-trash-alt"></i></button>
                                     </form>
                                 @endif
                             </div>
@@ -161,16 +153,16 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-10 text-center text-gray-500">
-                            <i class="fas fa-inbox text-3xl mb-2 block"></i>
-                            Belum ada memo. <a href="{{ route('memos.create') }}" class="text-blue-600">Buat memo pertama</a>
+                        <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                            <i class="fas fa-inbox text-3xl mb-2 block text-gray-300"></i>
+                            Belum ada memo. <a href="{{ route('memos.create') }}" class="text-blue-600 hover:underline">Buat memo pertama</a>
                         </td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="px-6 py-4 border-t">
+        <div class="px-5 py-4 border-t">
             {{ $memos->links() }}
         </div>
     </div>
