@@ -269,23 +269,51 @@
         <div class="mt-4">{{ $requests->links() }}</div>
     @endif
 
-    {{-- MODAL CREATE --}}
-    <div x-show="createModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h3 class="text-lg font-semibold mb-4">Buat Permintaan Driver</h3>
-            @if($errors->any())
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                    <ul class="list-disc pl-5">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
+    {{-- MODAL CREATE (drawer di desktop, bottom-sheet di HP) --}}
+    <div x-show="createModalOpen" x-cloak style="display:none"
+         x-transition.opacity.duration.200ms
+         @keydown.escape.window="createModalOpen = false; detailModalOpen = false"
+         x-effect="document.body.style.overflow = (createModalOpen || detailModalOpen) ? 'hidden' : ''"
+         class="fixed inset-0 z-[70] flex items-end sm:items-stretch sm:justify-end bg-slate-900/40">
+        <div class="absolute inset-0" @click="createModalOpen = false"></div>
+
+        <form method="POST" action="{{ route('drms.requests.store') }}" enctype="multipart/form-data"
+              x-data="{ sending: false }"
+              x-show="createModalOpen"
+              x-transition:enter="transition ease-out duration-200"
+              x-transition:enter-start="translate-y-full sm:translate-y-0 sm:translate-x-full"
+              x-transition:enter-end="translate-y-0 sm:translate-x-0"
+              x-transition:leave="transition ease-in duration-200"
+              x-transition:leave-start="translate-y-0 sm:translate-x-0"
+              x-transition:leave-end="translate-y-full sm:translate-y-0 sm:translate-x-full"
+              @submit="if (sending) { $event.preventDefault(); return; } sending = true"
+              class="relative flex flex-col w-full sm:max-w-lg max-h-[92%] sm:max-h-full sm:h-full bg-white rounded-t-2xl sm:rounded-none shadow-2xl">
+            @csrf
+
+            {{-- HEADER --}}
+            <div class="flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b soft-border-bottom">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800">Buat Permintaan Driver</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Isi data perjalanan, lalu ajukan ke atasan</p>
                 </div>
-            @endif
-            <form method="POST" action="{{ route('drms.requests.store') }}" enctype="multipart/form-data"
-                  x-data="{ sending: false }"
-                  @submit="if (sending) { $event.preventDefault(); return; } sending = true">
-                @csrf
+                <button type="button" @click="createModalOpen = false"
+                        class="h-8 w-8 -mr-1 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+                        aria-label="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            {{-- ISI FORM (scroll di sini, header & footer tetap) --}}
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 bg-slate-50/60">
+                @if($errors->any())
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+                        <ul class="list-disc pl-5">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-600 mb-1">Tipe Perjalanan</label>
                     <div class="flex space-x-4">
@@ -387,20 +415,46 @@
                     <label class="block text-sm font-medium text-gray-600 mb-1">Lampiran <span class="text-gray-400 font-normal">(opsional - PDF/JPG/PNG, maks 3 file @ 5 MB)</span></label>
                     <input type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
                 </div>
-                <div class="flex justify-end gap-2">
-                    <button type="button" @click="createModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
-                    <button type="submit" :disabled="sending" class="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
-                        <span x-text="sending ? 'Mengirim...' : 'Ajukan'">Ajukan</span>
-                    </button>
-                </div>
-            </form>
-        </div>
+            </div>
+
+            {{-- FOOTER --}}
+            <div class="flex items-center justify-end gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t soft-border-top bg-white">
+                <button type="button" @click="createModalOpen = false"
+                        class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Batal</button>
+                <button type="submit" :disabled="sending"
+                        class="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span x-text="sending ? 'Mengirim...' : 'Ajukan'">Ajukan</span>
+                </button>
+            </div>
+        </form>
     </div>
 
     {{-- MODAL DETAIL --}}
-    <div x-show="detailModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h3 class="text-lg font-semibold mb-4 border-b pb-2">Detail Permintaan</h3>
+    <div x-show="detailModalOpen" x-cloak style="display:none"
+         x-transition.opacity.duration.200ms
+         @keydown.escape.window="detailModalOpen = false"
+         class="fixed inset-0 z-[70] flex items-end sm:items-stretch sm:justify-end bg-slate-900/40">
+        <div class="absolute inset-0" @click="detailModalOpen = false"></div>
+        <div x-show="detailModalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="translate-y-full sm:translate-y-0 sm:translate-x-full"
+             x-transition:enter-end="translate-y-0 sm:translate-x-0"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="translate-y-0 sm:translate-x-0"
+             x-transition:leave-end="translate-y-full sm:translate-y-0 sm:translate-x-full"
+             class="relative flex flex-col w-full sm:max-w-lg max-h-[92%] sm:max-h-full sm:h-full bg-white rounded-t-2xl sm:rounded-none shadow-2xl">
+            <div class="flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b soft-border-bottom">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800">Detail Permintaan</h3>
+                    <p class="text-xs text-slate-500 mt-0.5 font-mono" x-text="detailItem.request_no"></p>
+                </div>
+                <button type="button" @click="detailModalOpen = false"
+                        class="h-8 w-8 -mr-1 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+                        aria-label="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
             <table class="w-full text-sm border-collapse">
                 <tbody>
                     <tr class="border-b border-gray-100"><td class="py-2 w-1/3 text-gray-500 font-medium">No. Request</td><td class="py-2 font-medium" x-text="detailItem.request_no"></td></tr>
@@ -460,7 +514,8 @@
                     </td></tr></template>
                 </tbody>
             </table>
-            <div class="mt-6 flex flex-wrap items-center justify-between gap-2">
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t soft-border-top bg-white">
                 <template x-if="detailItem.can_cancel">
                     <form :action="detailItem.cancel_url" method="POST" class="flex flex-wrap items-center gap-2"
                           onsubmit="return confirm('Batalkan permintaan ini? Tindakan ini tidak dapat diurungkan.')">
@@ -469,7 +524,7 @@
                         <button type="submit" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold">Batalkan Pengajuan</button>
                     </form>
                 </template>
-                <button type="button" @click="detailModalOpen = false" class="ml-auto px-4 py-2 bg-gray-200 rounded-lg">Tutup</button>
+                <button type="button" @click="detailModalOpen = false" class="ml-auto px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Tutup</button>
             </div>
         </div>
     </div>

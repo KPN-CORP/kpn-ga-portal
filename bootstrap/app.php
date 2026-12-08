@@ -87,5 +87,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function ($schedule) {
         // Jadwalkan perintah hapus draft expired setiap jam
         $schedule->command('memo:delete-expired-drafts')->hourly();
+
+        // DRMS: tutup trip driver yang lewat 10 hari tanpa diselesaikan (log kosong -> "tidak diisi")
+        $schedule->command('drms:close-expired-trips')->dailyAt('01:00')->withoutOverlapping();
     })
     ->create();

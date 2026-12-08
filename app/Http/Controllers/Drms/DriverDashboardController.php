@@ -62,6 +62,8 @@ class DriverDashboardController extends Controller
                 ? $req->usage_date->copy()->startOfDay()
                 : \Carbon\Carbon::parse($req->usage_date)->startOfDay();
             $req->dateArrived = now()->startOfDay()->gte($usageDate);
+            // Batas 10 hari isi log sudah lewat & log tidak pernah dikirim (nanti ditutup command harian).
+            $req->logExpired = $req->logFillExpired();
         }
 
         return view('drms.drivers.dashboard', compact('driver', 'upcomingRequests', 'historyRequests', 'date'));

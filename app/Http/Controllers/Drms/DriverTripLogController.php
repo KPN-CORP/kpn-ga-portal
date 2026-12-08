@@ -33,6 +33,11 @@ class DriverTripLogController extends Controller
             return redirect()->back()->with('info', 'Log perjalanan ini sudah diverifikasi admin.');
         }
 
+        if ($request->logFillExpired($log)) {
+            return redirect()->route('drms.driver.dashboard')
+                ->with('error', 'Batas pengisian log (' . DriverRequest::LOG_FILL_DAYS . ' hari setelah perjalanan) sudah lewat.');
+        }
+
         if ($log && $log->needsRevision() && $log->revision_requested_at) {
             if (now()->diffInDays($log->revision_requested_at) >= 7) {
                 return redirect()->back()->with('error', 'Batas waktu revisi 7 hari telah lewat. Log tidak dapat diperbaiki.');
@@ -78,6 +83,9 @@ class DriverTripLogController extends Controller
         }
 
         $log = TripLog::where('request_id', $requestId)->first();
+        if ($requestData->logFillExpired($log)) {
+            return back()->withErrors('Batas pengisian log (' . DriverRequest::LOG_FILL_DAYS . ' hari setelah perjalanan) sudah lewat.');
+        }
         if ($log) {
             if ($log->is_verified) {
                 return back()->withErrors('Log sudah diverifikasi, tidak dapat diubah.');

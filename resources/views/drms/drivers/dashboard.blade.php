@@ -258,11 +258,17 @@
                             Detail lengkap <i class="fas fa-arrow-right text-xs ml-1"></i>
                         </a>
                         <div class="flex flex-wrap items-center gap-2">
-                            <a href="{{ route('drms.driver.trip.log.create', $req->id) }}"
-                               class="drv-btn {{ $needsRevision ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700' }} text-white">
-                                <i class="fas fa-pen-to-square"></i> {{ $needsRevision ? 'Perbaiki Log' : 'Isi Log' }}
-                            </a>
-                            @if($req->status === 'approved_admin' && !$needsRevision)
+                            @if($req->logExpired)
+                                <span class="text-xs text-rose-500 italic">
+                                    <i class="fas fa-clock mr-1"></i>Batas isi log ({{ \App\Models\Drms\DriverRequest::LOG_FILL_DAYS }} hari) sudah lewat
+                                </span>
+                            @elseif(!$req->logVerified)
+                                <a href="{{ route('drms.driver.trip.log.create', $req->id) }}"
+                                   class="drv-btn {{ $needsRevision ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700' }} text-white">
+                                    <i class="fas fa-pen-to-square"></i> {{ $needsRevision ? 'Perbaiki Log' : 'Isi Log' }}
+                                </a>
+                            @endif
+                            @if($req->status === 'approved_admin' && !$needsRevision && !$req->logExpired)
                                 @if($req->logSubmitted && $req->dateArrived)
                                     <form action="{{ route('drms.driver.requests.complete', $req->id) }}" method="POST" onsubmit="return confirm('Tandai perjalanan ini selesai?')">
                                         @csrf
@@ -301,7 +307,9 @@
                 $needsRevision = $log && $log->needsRevision();
                 $u = \Carbon\Carbon::parse($req->usage_date);
                 $isDone = $req->status == 'completed';
-                $t = $needsRevision ? 'amber' : ($isDone ? 'blue' : 'rose');
+                // Selesai (ditutup otomatis / manual) tapi log tidak pernah dikirim driver.
+                $logEmpty = $isDone && !$needsRevision && !($log && $log->is_submitted);
+                $t = $needsRevision ? 'amber' : ($logEmpty ? 'slate' : ($isDone ? 'blue' : 'rose'));
             @endphp
             <article class="drv-card mb-3 overflow-hidden flex">
                 <div class="w-1.5 shrink-0 {{ $tones[$t]['bar'] }}"></div>
@@ -325,6 +333,9 @@
                                         <i class="fas {{ $isDone ? 'fa-circle-check' : 'fa-circle-xmark' }}"></i>
                                         {{ $isDone ? 'Selesai' : 'Ditolak Admin' }}
                                     </span>
+                                    @if($logEmpty)
+                                        <span class="drv-chip bg-slate-200 text-slate-700"><i class="fas fa-file-circle-xmark"></i> Log tidak diisi</span>
+                                    @endif
                                     @if($isDone && $req->completed_at)
                                         <span class="text-xs text-gray-400">{{ \Carbon\Carbon::parse($req->completed_at)->format('d M Y, H:i') }}</span>
                                     @endif

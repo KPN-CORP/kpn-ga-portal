@@ -117,6 +117,33 @@ class DriverRequest extends Model
         return $this->hasOne(TripLog::class, 'request_id');
     }
 
+    /** Batas hari driver boleh mengisi Log Perjalanan, dihitung dari hari terakhir perjalanan. */
+    public const LOG_FILL_DAYS = 10;
+
+    /**
+     * Batas akhir pengisian log: akhir hari ke-10 setelah perjalanan berakhir
+     * (return_date kalau ada, kalau tidak usage_date).
+     */
+    public function getLogDeadlineAttribute(): Carbon
+    {
+        $end = $this->return_date ?? $this->usage_date;
+        return Carbon::parse($end)->startOfDay()->addDays(self::LOG_FILL_DAYS)->endOfDay();
+    }
+
+    /**
+     * True kalau batas 10 hari sudah lewat DAN log memang belum pernah dikirim driver
+     * (belum ada log, atau baru draft). Log yang sedang menunggu verifikasi / minta revisi
+     * punya aturan sendiri (revisi: 7 hari), jadi tidak ikut dikunci di sini.
+     */
+    public function logFillExpired(?TripLog $log = null): bool
+    {
+        $log = $log ?? $this->tripLog;
+        if ($log && ($log->is_submitted || $log->is_verified || $log->needsRevision())) {
+            return false;
+        }
+        return now()->gt($this->log_deadline);
+    }
+
     /**
      * Riwayat pergantian (swap) driver untuk request ini, terbaru duluan.
      */
