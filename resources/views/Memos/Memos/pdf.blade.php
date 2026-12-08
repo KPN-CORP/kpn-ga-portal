@@ -115,9 +115,12 @@
     <p>
         {!! $memo->paragraf_pembuka
             ? nl2br(e($memo->paragraf_pembuka))
-            : 'Mohon disiapkan dana sebesar <strong>Rp ' . rupiah($memo->total_amount) . '</strong> (' . terbilang($memo->total_amount) . ') untuk ' . e($memo->perihal) . ' dengan rincian:<br>&nbsp;' !!}
+            : (($memo->show_items ?? true)
+                ? 'Mohon disiapkan dana sebesar <strong>Rp ' . rupiah($memo->total_amount) . '</strong> (' . terbilang($memo->total_amount) . ') untuk ' . e($memo->perihal) . ' dengan rincian:<br>&nbsp;'
+                : 'Mohon disiapkan dana untuk ' . e($memo->perihal) . '.') !!}
     </p>
 
+    @if($memo->show_items ?? true)
     @php
         $dynamicColumns = $memo->dynamic_columns_definition ?? [];
         $columnGroups = \App\Support\Memos\MemoItemsTableColumns::build($dynamicColumns);
@@ -194,6 +197,7 @@
             @endif
         </tbody>
     </table>
+    @endif
 
     @if($memo->instruksi)
         <p>{!! nl2br(e($memo->instruksi)) !!}</p>
@@ -213,11 +217,26 @@
     </table>
     @endif
 
+    @php($signerList = $memo->signerList())
+    @if(count($signerList) > 1)
+        <table style="width:100%; table-layout:fixed; margin-top:40px; border-collapse:collapse;">
+            <tr>
+                @foreach($signerList as $sg)
+                    <td style="width: {{ round(100 / count($signerList), 2) }}%; text-align:center; vertical-align:top; padding:0 6px; word-wrap:break-word;">
+                        {{ $sg['label'] ?: '' }}<br><br><br><br><br>
+                        <strong>{{ $sg['nama'] }}</strong><br>
+                        {{ $sg['jabatan'] }}
+                    </td>
+                @endforeach
+            </tr>
+        </table>
+    @else
     <p style="margin-top:40px;">
         Hormat kami,<br><br><br><br><br>
         <strong>{{ $memo->penandatangan }}</strong><br>
         {{ $memo->jabatan }}
     </p>
+    @endif
 
     <div class="print-footer">Generate Memo - {{ $memo->memo_number ?? 'Draft' }} by GA Portal</div>
 

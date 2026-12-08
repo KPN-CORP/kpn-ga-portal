@@ -10,8 +10,8 @@
             <!-- Template Tim -->
             <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-4">
                 <div class="flex justify-between items-center mb-2">
-                    <label class="block text-sm font-medium text-gray-700">📂 Template Tim</label>
-                    <span class="text-xs text-gray-500" x-text="templates.length + '/{{ \App\Models\Memos\MemoTemplate::MAX_PER_TEAM }} template'"></span>
+                    <label class="block text-sm font-medium text-gray-700">📂 Template Memo</label>
+                    <span class="text-xs text-gray-500" x-text="templates.length + ' template tersedia'"></span>
                 </div>
                 <div class="flex gap-2">
                     <select x-model="selectedTemplateId" class="flex-1 border rounded-lg p-2 text-sm bg-white">
@@ -21,13 +21,18 @@
                         </template>
                     </select>
                     <button type="button" @click="loadTemplate" :disabled="!selectedTemplateId" class="text-sm bg-blue-600 disabled:bg-gray-300 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition">Muat</button>
+                    @if(auth()->user()->isMemoSuperadmin())
                     <button type="button" @click="deleteTemplate" :disabled="!selectedTemplateId" class="text-sm bg-red-100 disabled:bg-gray-100 text-red-600 disabled:text-gray-400 px-3 py-2 rounded-lg hover:bg-red-200 transition">🗑️</button>
+                    @endif
                 </div>
-                <div class="flex gap-3 mt-2">
+                @if(auth()->user()->isMemoSuperadmin())
+                <div class="flex gap-3 mt-2 items-center">
+                    <a href="{{ route('memo-settings.templates') }}" class="text-xs text-blue-700 hover:underline">⬆️ Upload draf .docx / atur pembagian template</a>
                     <button type="button" @click="saveAsTemplate" class="text-xs text-blue-700 hover:underline">💾 Simpan isian saat ini sebagai template baru</button>
                     <button type="button" @click="updateTemplate" x-show="selectedTemplateId" class="text-xs text-amber-700 hover:underline">✏️ Timpa template terpilih dengan isian saat ini</button>
                 </div>
-                <p class="text-xs text-gray-400 mt-1">Template menyimpan seluruh isian (header, rincian, rekening) dan bisa dipakai &amp; diedit oleh siapa saja di tim Anda.</p>
+                @endif
+                <p class="text-xs text-gray-400 mt-1">Template menyimpan isian (header, rincian, rekening, tanda tangan). Template dibuat &amp; dibagikan oleh superadmin; Anda tinggal memilih lalu mengubah isiannya untuk memo ini.</p>
             </div>
 
             <!-- Form Fields -->
@@ -52,8 +57,14 @@
             <div class="mt-4">
                 <div class="flex justify-between items-center mb-2">
                     <label class="block text-sm font-medium text-gray-700">📋 Rincian Pembayaran</label>
-                    <button type="button" @click="addColumn" class="text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded transition">➕ Tambah Kolom</button>
+                    <button type="button" x-show="form.show_items" @click="addColumn" class="text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded transition">➕ Tambah Kolom</button>
                 </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                    <input type="checkbox" x-model="form.show_items" @change="generatePreview()" class="rounded">
+                    Pakai tabel rincian (No / Keterangan / Tagihan)
+                </label>
+                <p x-show="!form.show_items" x-cloak class="text-xs text-gray-500 bg-gray-50 border rounded-lg p-2">Memo ini tampil tanpa tabel. Isi kebutuhan dana cukup di Paragraf Pembuka di bawah.</p>
+                <div x-show="form.show_items">
                 <div class="overflow-x-auto border rounded-lg">
                     <table class="min-w-full text-sm table-fixed">
                         <thead class="bg-gray-50">
@@ -103,6 +114,7 @@
                 </div>
                 <button @click="addRow" class="mt-2 text-sm bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded w-full transition">+ Tambah Baris</button>
                 <div class="text-right font-bold mt-2" x-text="'Total: Rp ' + formatRupiah(total)"></div>
+                </div>
             </div>
 
             <!-- Paragraf Pembuka -->
@@ -135,7 +147,7 @@
 
             <!-- Tampilan: Total & Letterhead -->
             <div class="mt-3 flex flex-col gap-1">
-                <label class="flex items-center gap-2 text-sm text-gray-700">
+                <label class="flex items-center gap-2 text-sm text-gray-700" x-show="form.show_items">
                     <input type="checkbox" x-model="form.show_total" class="rounded">
                     Tampilkan baris TOTAL di tabel rincian
                 </label>
@@ -150,20 +162,52 @@
                 </label>
             </div>
 
-            <!-- Penandatangan (otomatis dari data admin tim) -->
-            <div class="grid grid-cols-2 gap-2 mt-2">
-                <div>
-                    <label class="text-xs text-gray-600">Penandatangan <span class="text-gray-400">(otomatis)</span></label>
-                    <input :value="signer.penandatangan || '-'" readonly class="w-full border rounded p-1 bg-gray-100 text-gray-600 cursor-not-allowed">
+            <!-- Tanda Tangan (bisa lebih dari satu) -->
+            <div class="mt-3 border rounded-lg p-3 bg-gray-50">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-sm font-medium text-gray-700">✍️ Tanda Tangan</label>
+                    <a href="{{ route('memo-settings.signatures') }}" target="_blank" class="text-xs text-blue-700 hover:underline">Kelola set tanda tangan saya</a>
                 </div>
-                <div>
-                    <label class="text-xs text-gray-600">Jabatan <span class="text-gray-400">(otomatis)</span></label>
-                    <input :value="signer.jabatan || '-'" readonly class="w-full border rounded p-1 bg-gray-100 text-gray-600 cursor-not-allowed">
+
+                <div class="flex gap-2 mb-2">
+                    <select x-model="signerPresetId" @change="applyPreset()" class="flex-1 border rounded p-1 text-sm bg-white">
+                        <option value="">-- Pilih set tanda tangan saya --</option>
+                        <template x-for="p in signaturePresets" :key="p.id">
+                            <option :value="p.id" x-text="p.name + (p.is_default ? ' (utama)' : '')"></option>
+                        </template>
+                    </select>
+                    <button type="button" @click="useAutoSigner()" class="text-xs bg-white border px-2 py-1 rounded hover:bg-gray-100">Otomatis (admin tim)</button>
                 </div>
+
+                <!-- Mode otomatis -->
+                <div x-show="signers.length === 0" class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs text-gray-600">Penandatangan <span class="text-gray-400">(otomatis)</span></label>
+                        <input :value="signer.penandatangan || '-'" readonly class="w-full border rounded p-1 bg-gray-100 text-gray-600 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-600">Jabatan <span class="text-gray-400">(otomatis)</span></label>
+                        <input :value="signer.jabatan || '-'" readonly class="w-full border rounded p-1 bg-gray-100 text-gray-600 cursor-not-allowed">
+                    </div>
+                </div>
+                @if(empty($signer['jabatan']))
+                    <p x-show="signers.length === 0" class="text-xs text-amber-600 mt-1">⚠️ Jabatan admin belum diatur. Hubungi superadmin untuk melengkapi jabatan di menu Tim, atau pilih set tanda tangan sendiri.</p>
+                @endif
+
+                <!-- Mode multi tanda tangan -->
+                <div x-show="signers.length > 0" class="space-y-2">
+                    <template x-for="(sg, i) in signers" :key="i">
+                        <div class="grid grid-cols-12 gap-2 items-center">
+                            <input x-model="sg.label" @input="generatePreview()" placeholder="Label (Dibuat)" maxlength="60" class="col-span-3 border rounded p-1 text-sm">
+                            <input x-model="sg.nama" @input="generatePreview()" placeholder="Nama" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
+                            <input x-model="sg.jabatan" @input="generatePreview()" placeholder="Jabatan" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
+                            <button type="button" @click="removeSigner(i)" class="col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
+                        </div>
+                    </template>
+                </div>
+                <button type="button" @click="addSigner()" x-show="signers.length < {{ \App\Models\Memos\MemoSignaturePreset::MAX_SIGNERS }}" class="mt-2 text-xs text-blue-700 hover:underline">+ Tambah penandatangan</button>
+                <p class="text-xs text-gray-400 mt-1">Isi lebih dari satu penandatangan untuk format tanda tangan berkolom (Dibuat / Diketahui / Disetujui).</p>
             </div>
-            @if(empty($signer['jabatan']))
-                <p class="text-xs text-amber-600 mt-1">⚠️ Jabatan admin belum diatur. Hubungi superadmin untuk melengkapi jabatan di menu Tim.</p>
-            @endif
 
             <!-- Lampiran -->
             <div class="mt-4">
@@ -294,6 +338,9 @@ function memoCreator() {
         tagihanSourceColumnsLoaded: @json(isset($memo) ? ($memo->tagihan_source_column ?? []) : []),
         tagihanSourceIndices: [],
         signer: @json($signer),
+        signers: @json(isset($memo) ? ($memo->signers ?? []) : []),
+        signaturePresets: @json($signaturePresets ?? []),
+        signerPresetId: '',
         form: {
             kepada: @json(isset($memo) ? $memo->kepada : ''),
             dari: @json(isset($memo) ? $memo->dari : ''),
@@ -305,6 +352,7 @@ function memoCreator() {
             sertakan_rekening: @json(isset($memo) ? (bool) $memo->sertakan_rekening : true),
             paragraf_pembuka: @json(isset($memo) ? $memo->paragraf_pembuka : ''),
             show_total: @json(isset($memo) ? (bool) $memo->show_total : true),
+            show_items: @json(isset($memo) ? (bool) ($memo->show_items ?? true) : true),
             show_letterhead: @json(isset($memo) ? (bool) $memo->show_letterhead : true)
         },
         rows: @json($rowsForJs),
@@ -327,6 +375,10 @@ function memoCreator() {
             }
             this.calculateTotal();
             this.generatePreview();
+            if (!this.memoId && this.signers.length === 0) {
+                const def = this.signaturePresets.find(p => p.is_default);
+                if (def) { this.signerPresetId = def.id; this.applyPreset(); }
+            }
             this.setupPrint();
             this.fetchTemplates();
         },
@@ -349,6 +401,7 @@ function memoCreator() {
             this.form.no_rek = t.no_rek || '';
             this.form.sertakan_rekening = t.sertakan_rekening !== undefined ? !!t.sertakan_rekening : true;
             this.keteranganLabel = t.keterangan_label || 'Keterangan';
+            this.form.show_items = t.show_items !== undefined && t.show_items !== null ? !!t.show_items : true;
             const cols = t.dynamic_columns_definition || [];
             this.dynamicCols = cols.map(name => ({ name }));
             // Muat rincian & nominal apa adanya dari template. User tinggal edit
@@ -363,6 +416,11 @@ function memoCreator() {
                 }))
                 : [{ keterangan: '', dynamic: Array(cols.length).fill(''), tagihan: 0, tagihanDisplay: '' }];
             this.form.paragraf_pembuka = t.paragraf_pembuka || '';
+            // Tanda tangan bawaan template (kalau ada) mengisi form; user tetap bisa mengubahnya.
+            if (Array.isArray(t.signers) && t.signers.length) {
+                this.signers = t.signers.map(s => ({ label: s.label || '', nama: s.nama || '', jabatan: s.jabatan || '' }));
+                this.signerPresetId = '';
+            }
             this.calculateTotal();
         },
         buildSnapshotFormData(name) {
@@ -378,6 +436,8 @@ function memoCreator() {
             fd.append('sertakan_rekening', this.form.sertakan_rekening ? '1' : '0');
             fd.append('paragraf_pembuka', this.form.paragraf_pembuka || '');
             fd.append('keterangan_label', this.keteranganLabel || '');
+            fd.append('signers', JSON.stringify(this.cleanSigners()));
+            fd.append('show_items', this.form.show_items ? '1' : '0');
             fd.append('dynamic_columns', JSON.stringify(this.dynamicCols.map(c => c.name)));
             fd.append('items', JSON.stringify(this.rows.map(r => ({
                 keterangan: r.keterangan,
@@ -387,8 +447,8 @@ function memoCreator() {
             return fd;
         },
         async saveAsTemplate() {
-            if (this.templates.length >= {{ \App\Models\Memos\MemoTemplate::MAX_PER_TEAM }}) {
-                alert('Maksimal {{ \App\Models\Memos\MemoTemplate::MAX_PER_TEAM }} template per tim. Hapus salah satu dulu untuk menyimpan yang baru.');
+            if (this.templates.length >= {{ \App\Models\Memos\MemoTemplate::MAX_TOTAL }}) {
+                alert('Maksimal {{ \App\Models\Memos\MemoTemplate::MAX_TOTAL }} template. Hapus salah satu dulu untuk menyimpan yang baru.');
                 return;
             }
             const name = prompt('Nama template ini (mis. "Claim Pengobatan Karyawan"):');
@@ -467,6 +527,7 @@ function memoCreator() {
         },
         defaultParagrafPembuka() {
             const perihal = this.form.perihal || '(perihal)';
+            if (!this.form.show_items) return `Mohon disiapkan dana untuk ${perihal}.`;
             return `Mohon disiapkan dana sebesar Rp ${this.formatRupiah(this.total)} untuk ${perihal} dengan rincian:`;
         },
         addRow() {
@@ -560,9 +621,46 @@ function memoCreator() {
                 });
             }
         },
+        cleanSigners() {
+            return this.signers
+                .map(s => ({ label: (s.label || '').trim(), nama: (s.nama || '').trim(), jabatan: (s.jabatan || '').trim() }))
+                .filter(s => s.nama !== '' || s.jabatan !== '');
+        },
+        applyPreset() {
+            const p = this.signaturePresets.find(p => p.id == this.signerPresetId);
+            if (!p) return;
+            this.signers = (p.signers || []).map(s => ({ label: s.label || '', nama: s.nama || '', jabatan: s.jabatan || '' }));
+            this.generatePreview();
+        },
+        useAutoSigner() {
+            this.signers = [];
+            this.signerPresetId = '';
+            this.generatePreview();
+        },
+        addSigner() {
+            if (this.signers.length === 0) {
+                this.signers.push({ label: '', nama: this.signer.penandatangan || '', jabatan: this.signer.jabatan || '' });
+            }
+            this.signers.push({ label: '', nama: '', jabatan: '' });
+            this.generatePreview();
+        },
+        removeSigner(i) {
+            this.signers.splice(i, 1);
+            this.generatePreview();
+        },
+        signersHtml() {
+            const list = this.cleanSigners();
+            if (list.length <= 1) {
+                const s = list[0] || { nama: this.signer.penandatangan, jabatan: this.signer.jabatan };
+                return `<p class="mt-6">Hormat kami,<br><br><br><br><br>${this.escapeHtml(s.nama) || '-'}<br>${this.escapeHtml(s.jabatan) || '-'}</p>`;
+            }
+            const w = (100 / list.length).toFixed(2);
+            const cols = list.map(s => `<td style="width:${w}%; text-align:center; vertical-align:top; padding:0 8px; word-wrap:break-word;">${this.escapeHtml(s.label) || '&nbsp;'}<br><br><br><br><br><strong>${this.escapeHtml(s.nama) || '-'}</strong><br>${this.escapeHtml(s.jabatan)}</td>`).join('');
+            return `<table style="width:100%; table-layout:fixed; margin-top:24px; border-collapse:collapse;"><tr>${cols}</tr></table>`;
+        },
         async saveMemo(status) {
             const validRows = this.rows.filter(r => r.keterangan.trim() !== '' && parseFloat(r.tagihan) > 0);
-            if (validRows.length === 0) {
+            if (this.form.show_items && validRows.length === 0) {
                 alert('Harap isi minimal satu baris rincian dengan keterangan dan tagihan yang valid.');
                 return;
             }
@@ -572,15 +670,16 @@ function memoCreator() {
                 keteranganLabel: this.keteranganLabel,
                 dynamicColumns: this.dynamicCols.map(c => c.name),
                 tagihan_source_column: this.tagihanSourceIndices.map(i => this.dynamicCols[i].name),
-                items: this.rows.map(r => ({
+                signers: this.cleanSigners(),
+                items: this.form.show_items ? this.rows.map(r => ({
                     keterangan: r.keterangan,
                     dynamic_columns: r.dynamic,
                     tagihan: r.tagihan
-                }))
+                })) : []
             };
             let fd = new FormData();
             for (let k in payload) {
-                if (k === 'items' || k === 'dynamicColumns' || k === 'tagihan_source_column') {
+                if (k === 'items' || k === 'dynamicColumns' || k === 'tagihan_source_column' || k === 'signers') {
                     fd.append(k, JSON.stringify(payload[k]));
                 } else {
                     fd.append(k, payload[k]);
@@ -687,6 +786,7 @@ function memoCreator() {
                 itemsHtml += '</tr>';
             }
             itemsHtml += '</tbody></table>';
+            if (!this.form.show_items) itemsHtml = '';
 
             // Ambil terbilang dari server jika total > 0
             let terbilangText = '';
@@ -712,11 +812,11 @@ function memoCreator() {
                 <p><strong>Dari</strong> : ${this.escapeHtml(this.form.dari) || '-'}</p>
                 <p><strong>Perihal</strong> : ${this.escapeHtml(this.form.perihal) || '-'}</p>
                 <hr style="margin: 16px 0; border: none; border-top: 2px solid #333;">
-                <p>${(this.form.paragraf_pembuka && this.form.paragraf_pembuka.trim() !== '') ? this.escapeHtml(this.form.paragraf_pembuka).replace(/\n/g, '<br>') : `Mohon disiapkan dana sebesar <strong>Rp ${this.formatRupiah(this.total)}</strong> ${terbilangText ? '('+terbilangText+')' : ''} untuk ${this.escapeHtml(this.form.perihal) || '-'} dengan rincian:<br>&nbsp;`}</p>
+                <p>${(this.form.paragraf_pembuka && this.form.paragraf_pembuka.trim() !== '') ? this.escapeHtml(this.form.paragraf_pembuka).replace(/\n/g, '<br>') : !this.form.show_items ? `Mohon disiapkan dana untuk ${this.escapeHtml(this.form.perihal) || '-'}.` : `Mohon disiapkan dana sebesar <strong>Rp ${this.formatRupiah(this.total)}</strong> ${terbilangText ? '('+terbilangText+')' : ''} untuk ${this.escapeHtml(this.form.perihal) || '-'} dengan rincian:<br>&nbsp;`}</p>
                 ${itemsHtml}
                 <p>${this.escapeHtml(this.form.instruksi) || '-'}</p>
                 ${this.form.sertakan_rekening ? `<div class="border-l-4 border-blue-600 pl-3 my-3"><strong>Rekening Tujuan</strong><br>Bank : ${this.escapeHtml(this.form.bank) || '-'}<br>Atas Nama : ${this.escapeHtml(this.form.atas_nama) || '-'}<br>No Rek : ${this.escapeHtml(this.form.no_rek) || '-'}</div>` : ''}
-                <p class="mt-6">Hormat kami,<br><br><br><br><br>${this.escapeHtml(this.signer.penandatangan) || '-'}<br>${this.escapeHtml(this.signer.jabatan) || '-'}</p>
+                ${this.signersHtml()}
             `;
         },
         escapeHtml(str) {

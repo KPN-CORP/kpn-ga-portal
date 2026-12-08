@@ -68,9 +68,12 @@
             <p>
                 {!! $memo->paragraf_pembuka
                     ? nl2br(e($memo->paragraf_pembuka))
-                    : 'Mohon disiapkan dana sebesar <strong>Rp ' . rupiah($memo->total_amount) . '</strong> (' . terbilang($memo->total_amount) . ') untuk ' . e($memo->perihal) . ' dengan rincian:<br>&nbsp;' !!}
+                    : (($memo->show_items ?? true)
+                        ? 'Mohon disiapkan dana sebesar <strong>Rp ' . rupiah($memo->total_amount) . '</strong> (' . terbilang($memo->total_amount) . ') untuk ' . e($memo->perihal) . ' dengan rincian:<br>&nbsp;'
+                        : 'Mohon disiapkan dana untuk ' . e($memo->perihal) . '.') !!}
             </p>
 
+            @if($memo->show_items ?? true)
             @php
                 $dynamicColumns = $memo->dynamic_columns_definition ?? [];
                 $columnGroups = \App\Support\Memos\MemoItemsTableColumns::build($dynamicColumns);
@@ -147,6 +150,7 @@
                     @endif
                 </tbody>
             </table>
+            @endif
 
             @if($memo->instruksi)
                 <p class="mt-3">{!! nl2br(e($memo->instruksi)) !!}</p>
@@ -171,7 +175,16 @@
                 </tr>
             </table>
             @endif
-            <p class="mt-6">Hormat kami,<br><br><br><br><br><strong>{{ $memo->penandatangan }}</strong><br>{{ $memo->jabatan }}</p>
+            @php($signerList = $memo->signerList())
+            @if(count($signerList) > 1)
+                <table style="width:100%; table-layout:fixed; margin-top:24px; border-collapse:collapse;"><tr>
+                    @foreach($signerList as $sg)
+                        <td style="width: {{ round(100 / count($signerList), 2) }}%; text-align:center; vertical-align:top; padding:0 8px; word-wrap:break-word;">{{ $sg['label'] ?: '' }}<br><br><br><br><br><strong>{{ $sg['nama'] }}</strong><br>{{ $sg['jabatan'] }}</td>
+                    @endforeach
+                </tr></table>
+            @else
+                <p class="mt-6">Hormat kami,<br><br><br><br><br><strong>{{ $memo->penandatangan }}</strong><br>{{ $memo->jabatan }}</p>
+            @endif
         </div>
     </div>
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Memos;
 use App\Http\Controllers\Controller;
 use App\Models\Memos\MemoNumberSetting;
 use App\Models\Memos\MemoRevision;
+use App\Models\Memos\MemoSignaturePreset;
 use App\Models\Memos\MemoTeam;
 use App\Models\Memos\Memos;
 use App\Models\Memos\MemosAttachments;
@@ -53,7 +54,9 @@ class MemosController extends Controller
         $teamId = MemoNumberSetting::resolveTeamId(auth()->user());
         $teamLetterhead = $teamId ? optional(MemoTeam::find($teamId))->resolvedLetterhead() : null;
 
-        return view('Memos.Memos.create', compact('signer', 'teamLetterhead'));
+        $signaturePresets = $this->signaturePresetsForUser();
+
+        return view('Memos.Memos.create', compact('signer', 'teamLetterhead', 'signaturePresets'));
     }
 
     /**
@@ -70,7 +73,9 @@ class MemosController extends Controller
         $signer = MemoNumberSetting::resolveSigner($memo->creator ?? auth()->user());
         $teamLetterhead = optional($memo->team)->resolvedLetterhead();
 
-        return view('Memos.Memos.create', compact('memo', 'signer', 'teamLetterhead'));
+        $signaturePresets = $this->signaturePresetsForUser();
+
+        return view('Memos.Memos.create', compact('memo', 'signer', 'teamLetterhead', 'signaturePresets'));
     }
 
     public function show(Memos $memo)
@@ -386,7 +391,7 @@ class MemosController extends Controller
             'perihal'       => 'required|string',
             'kepada'        => 'required|string',
             'dari'          => 'required|string',
-            'items'         => 'required',
+            'items'         => 'nullable', // wajib hanya kalau tabel rincian dipakai (dicek di parsePayload)
             'status'        => 'in:draft,submitted',
             'attachments'   => 'nullable|array|max:10',
             'attachments.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx|max:5120', // maks 5 MB / file
@@ -401,6 +406,15 @@ class MemosController extends Controller
      */
     private function parsePayload(Request $request): array|JsonResponse
     {
+        // Memo tanpa tabel rincian: tidak ada item yang divalidasi / disimpan.
+        if (!$request->boolean('show_items', true)) {
+            return [
+                'items'                 => [],
+                'dynamic_columns'       => $this->decodeDynamicColumns($request),
+                'tagihan_source_column' => [],
+            ];
+        }
+
         $items = $this->decodeItems($request);
         if ($items === null) {
             return $this->jsonError('Items tidak valid', 422);
@@ -415,6 +429,15 @@ class MemosController extends Controller
             'dynamic_columns'       => $this->decodeDynamicColumns($request),
             'tagihan_source_column' => $this->decodeTagihanSourceColumns($request),
         ];
+    }
+
+    /** Set tanda tangan milik user yang sedang login (untuk dropdown di form memo). */
+    private function signaturePresetsForUser(): array
+    {
+        return MemoSignaturePreset::where('user_id', auth()->id())
+            ->orderByDesc('is_default')->orderBy('name')
+            ->get(['id', 'name', 'signers', 'is_default'])
+            ->toArray();
     }
 
     /**
@@ -434,8 +457,11 @@ class MemosController extends Controller
             'paragraf_pembuka'           => $request->paragraf_pembuka,
             'penandatangan'              => $signer['penandatangan'],
             'jabatan'                    => $signer['jabatan'],
+            // Multi tanda tangan (opsional). Kosong -> null -> pakai penandatangan otomatis di atas.
+            'signers'                    => MemoSignaturePreset::sanitizeSigners($request->input('signers')) ?: null,
             'total_amount'               => collect($payload['items'])->sum('tagihan'),
             'show_total'                 => $request->boolean('show_total', true),
+            'show_items'                 => $request->boolean('show_items', true),
             'tagihan_source_column'      => $payload['tagihan_source_column'] ?: null,
             'show_letterhead'            => $request->boolean('show_letterhead', true),
             'dynamic_columns_definition' => $payload['dynamic_columns'],
@@ -601,7 +627,7 @@ class MemosController extends Controller
         $snapshot = collect($memo->toArray())->only([
             'memo_number', 'perihal', 'kepada', 'dari', 'instruksi', 'bank',
             'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka',
-            'penandatangan', 'jabatan', 'total_amount', 'show_total', 'status', 'business_unit',
+            'penandatangan', 'jabatan', 'signers', 'total_amount', 'show_total', 'show_items', 'status', 'business_unit',
             'dynamic_columns_definition', 'keterangan_label', 'expires_at', 'show_letterhead',
             'tagihan_source_column',
         ])->all();

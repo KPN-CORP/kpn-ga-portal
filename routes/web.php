@@ -832,11 +832,27 @@ Route::middleware(['auth'])->group(function () {
                 ->where('amount', '[0-9]+(\.[0-9]+)?')
                 ->name('api.terbilang');
 
+            // Template: semua user boleh LIHAT & PAKAI yang diberikan kepadanya (index/show).
             Route::get('/memo-templates', [MemoTemplateController::class, 'index'])->name('memo-templates.index');
-            Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
             Route::get('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'show'])->name('memo-templates.show');
-            Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
-            Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
+
+            // Upload, buat, ubah, hapus & bagikan template: HANYA superadmin e-Memo.
+            Route::middleware(['memo.superadmin'])->group(function () {
+                Route::post('/memo-templates/parse', [MemoTemplateController::class, 'parse'])->name('memo-templates.parse');
+                Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
+                Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
+                Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
+                Route::post('/memo-templates/{memoTemplate}/assign', [MemoTemplateController::class, 'assign'])->name('memo-templates.assign');
+
+                Route::get('/memo-settings/templates', [MemoTemplateController::class, 'manage'])->name('memo-settings.templates');
+                Route::get('/memo-settings/users', [MemoTemplateController::class, 'searchUsers'])->name('memo-settings.users');
+            });
+
+            // Set tanda tangan: tiap user mengatur miliknya sendiri.
+            Route::get('/memo-settings/signatures', [\App\Http\Controllers\Memos\MemoSignaturePresetController::class, 'index'])->name('memo-settings.signatures');
+            Route::post('/memo-settings/signatures', [\App\Http\Controllers\Memos\MemoSignaturePresetController::class, 'store'])->name('memo-settings.signatures.store');
+            Route::put('/memo-settings/signatures/{preset}', [\App\Http\Controllers\Memos\MemoSignaturePresetController::class, 'update'])->name('memo-settings.signatures.update');
+            Route::delete('/memo-settings/signatures/{preset}', [\App\Http\Controllers\Memos\MemoSignaturePresetController::class, 'destroy'])->name('memo-settings.signatures.destroy');
 
             // ==== Khusus superadmin e-Memo: kelola tim, admin, anggota, & setting nomor memo ====
             Route::middleware(['memo.superadmin'])->prefix('memo-teams')->group(function () {
@@ -864,6 +880,7 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('/{memoTeam}/members', [\App\Http\Controllers\Memos\MemoTeamController::class, 'addMember'])->name('memo-teams.members.add');
                 Route::delete('/{memoTeam}/members/{user}', [\App\Http\Controllers\Memos\MemoTeamController::class, 'removeMember'])->name('memo-teams.members.remove');
                 Route::patch('/{memoTeam}/members/{user}', [\App\Http\Controllers\Memos\MemoTeamController::class, 'updateMemberAdmin'])->name('memo-teams.members.update-admin');
+                Route::post('/{memoTeam}/members/{user}/move', [\App\Http\Controllers\Memos\MemoTeamController::class, 'moveMember'])->name('memo-teams.members.move');
             });
 
             // Setting nomor memo (superadmin)

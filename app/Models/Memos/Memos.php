@@ -15,7 +15,7 @@ class Memos extends Model
     protected $fillable = [
         'memo_number', 'perihal', 'kepada', 'dari', 'instruksi', 'bank',
         'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka',
-        'penandatangan', 'jabatan', 'total_amount', 'show_total',
+        'penandatangan', 'jabatan', 'signers', 'total_amount', 'show_total', 'show_items',
         'tagihan_source_column',
         'status', 'business_unit', 'team_id', 'admin_id', 'show_letterhead',
         'dynamic_columns_definition', 'keterangan_label', 'created_by', 'expires_at'
@@ -26,10 +26,27 @@ class Memos extends Model
         'total_amount' => 'decimal:2',
         'dynamic_columns_definition' => 'array',
         'tagihan_source_column' => 'array',
+        'signers' => 'array',
         'sertakan_rekening' => 'boolean',
         'show_letterhead' => 'boolean',
         'show_total' => 'boolean',
+        'show_items' => 'boolean',
     ];
+
+    /**
+     * Daftar penandatangan untuk tampilan/PDF. Memo lama (belum punya signers)
+     * jatuh ke penandatangan tunggal dari kolom penandatangan & jabatan.
+     */
+    public function signerList(): array
+    {
+        if (!empty($this->signers) && is_array($this->signers)) {
+            return $this->signers;
+        }
+
+        return $this->penandatangan
+            ? [['label' => '', 'nama' => $this->penandatangan, 'jabatan' => (string) $this->jabatan]]
+            : [];
+    }
 
     protected static function booted()
     {

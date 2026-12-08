@@ -147,6 +147,40 @@
                         </a>
                     </li>
                 </ul>
+
+                <p class="mt-5 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">Pengaturan</p>
+                <ul class="space-y-1">
+                    <li>
+                        <a href="{{ route('memo-settings.signatures') }}" title="Tanda Tangan Saya"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('memo-settings.signatures*') ? 'active' : '' }}">
+                            <i class="fas fa-signature w-5 mr-3 text-gray-400"></i>
+                            <span>Tanda Tangan Saya</span>
+                        </a>
+                    </li>
+                    @if(auth()->user()->isMemoSuperadmin())
+                    <li>
+                        <a href="{{ route('memo-settings.templates') }}" title="Template Memo"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('memo-settings.templates') ? 'active' : '' }}">
+                            <i class="fas fa-file-upload w-5 mr-3 text-gray-400"></i>
+                            <span>Template Memo</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('memo-teams.index') }}" title="Tim &amp; Anggota"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('memo-teams.*') ? 'active' : '' }}">
+                            <i class="fas fa-users w-5 mr-3 text-gray-400"></i>
+                            <span>Tim &amp; Anggota</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('memo-number-settings.index') }}" title="Setting Nomor Memo"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('memo-number-settings.*') ? 'active' : '' }}">
+                            <i class="fas fa-hashtag w-5 mr-3 text-gray-400"></i>
+                            <span>Setting Nomor Memo</span>
+                        </a>
+                    </li>
+                    @endif
+                </ul>
             </nav>
 
             <!-- User Profile + Logout -->

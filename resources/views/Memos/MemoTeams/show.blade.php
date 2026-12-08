@@ -130,6 +130,17 @@
                             </select>
                         </form>
                         @endif
+                        @if(isset($otherTeams) && $otherTeams->count())
+                        <form method="POST" action="{{ route('memo-teams.members.move', [$team, $member]) }}" onsubmit="return confirm('Pindahkan {{ $member->name }} ke tim yang dipilih?')">
+                            @csrf
+                            <select name="to_team_id" class="text-xs border rounded p-1" onchange="if(this.value){this.form.requestSubmit()}">
+                                <option value="">Pindah ke tim...</option>
+                                @foreach($otherTeams as $ot)
+                                    <option value="{{ $ot->id }}">{{ $ot->team_name }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                        @endif
                         <form method="POST" action="{{ route('memo-teams.members.remove', [$team, $member]) }}" onsubmit="return confirm('Keluarkan {{ $member->name }} dari tim ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs text-red-500 hover:underline">Keluarkan</button>

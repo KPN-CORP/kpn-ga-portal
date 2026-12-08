@@ -8,6 +8,7 @@ use App\Models\Memos\MemoTeamAdmin;
 use App\Models\Memos\MemoTeamMember;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -53,6 +54,7 @@ class MemoTeamController extends Controller
         return view('Memos.MemoTeams.show', [
             'team' => $memoTeam,
             'users' => $users,
+            'otherTeams' => MemoTeam::where('id', '!=', $memoTeam->id)->orderBy('team_name')->get(['id', 'team_name']),
         ]);
     }
 
@@ -166,6 +168,49 @@ class MemoTeamController extends Controller
     {
         MemoTeamMember::where('team_id', $memoTeam->id)->where('user_id', $user->id)->delete();
         return back()->with('success', 'Anggota dikeluarkan dari tim');
+    }
+
+    /**
+     * Pindahkan anggota ke tim lain dalam satu langkah (keluar dari tim asal + masuk tim tujuan).
+     * Memo yang sudah dibuat tetap tercatat di tim lamanya (nomor memo tidak berubah);
+     * memo baru otomatis memakai tim & admin acuan yang baru.
+     */
+    public function moveMember(Request $request, MemoTeam $memoTeam, User $user)
+    {
+        $request->validate([
+            'to_team_id' => ['required', 'integer', 'exists:memo_teams,id', Rule::notIn([$memoTeam->id])],
+            'responsible_admin_id' => [
+                'nullable',
+                Rule::exists('memo_team_admins', 'user_id')->where('team_id', (int) $request->input('to_team_id')),
+            ],
+        ], [
+            'to_team_id.not_in' => 'Pilih tim tujuan yang berbeda dari tim asal.',
+        ]);
+
+        $target = MemoTeam::findOrFail($request->integer('to_team_id'));
+
+        abort_unless(
+            MemoTeamMember::where('team_id', $memoTeam->id)->where('user_id', $user->id)->exists(),
+            404,
+            'User bukan anggota tim ini'
+        );
+
+        DB::transaction(function () use ($memoTeam, $target, $user, $request) {
+            $responsibleAdminId = $request->input('responsible_admin_id');
+            if (!$responsibleAdminId) {
+                $adminIds = $target->admins()->pluck('users.id');
+                $responsibleAdminId = $adminIds->count() === 1 ? $adminIds->first() : null;
+            }
+
+            MemoTeamMember::where('team_id', $memoTeam->id)->where('user_id', $user->id)->delete();
+
+            MemoTeamMember::updateOrCreate(
+                ['team_id' => $target->id, 'user_id' => $user->id],
+                ['responsible_admin_id' => $responsibleAdminId, 'assigned_by' => auth()->id()]
+            );
+        });
+
+        return back()->with('success', $user->name . ' dipindahkan ke tim ' . $target->team_name);
     }
 
     public function updateMemberAdmin(Request $request, MemoTeam $memoTeam, User $user)
