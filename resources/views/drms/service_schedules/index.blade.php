@@ -16,13 +16,7 @@
 
     {{-- FILTER --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <form method="GET" action="{{ route('drms.service-schedules.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <!-- <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">🔍 Cari</label>
-                <input type="text" name="search" value="{{ request('search') }}" 
-                       placeholder="Cari kendaraan..." 
-                       class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
-            </div> -->
+        <form method="GET" action="{{ route('drms.service-schedules.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">🚗 Kendaraan</label>
                 @include('drms.partials.vehicle-search', [
@@ -36,8 +30,8 @@
                 ])
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📌 Jenis Servis</label>
-                <select name="service_type" class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
+                <label class="block text-xs font-medium text-gray-600 mb-1">🛠️ Jenis Servis</label>
+                <select name="service_type" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="">Semua</option>
                     <option value="oil_change" {{ request('service_type') == 'oil_change' ? 'selected' : '' }}>Ganti Oli</option>
                     <option value="filter_change" {{ request('service_type') == 'filter_change' ? 'selected' : '' }}>Ganti Filter</option>
@@ -48,8 +42,17 @@
                 </select>
             </div>
             <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">📌 Status</label>
+                <select name="status" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Semua</option>
+                    @foreach(['open' => 'Menunggu Approval', 'progress' => 'Dalam Proses', 'done' => 'Selesai', 'rejected' => 'Ditolak'] as $v => $l)
+                        <option value="{{ $v }}" {{ request('status') == $v ? 'selected' : '' }}>{{ $l }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Periode</label>
-                <select name="month" class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
+                <select name="month" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="all" {{ $month === 'all' ? 'selected' : '' }}>Semua</option>
                     <optgroup label="Per Tahun">
                         @foreach($yearOptions as $y)
@@ -64,36 +67,36 @@
                         @endforeach
                     </optgroup>
                 </select>
-                <p class="text-xs text-gray-400 mt-1">Diabaikan jika "Dari/Sampai Tanggal" diisi.</p>
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Dari Tanggal</label>
-                <input type="date" name="date_from" value="{{ request('date_from') }}" 
-                       class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
+                <input type="date" name="date_from" value="{{ request('date_from') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Sampai Tanggal</label>
-                <input type="date" name="date_to" value="{{ request('date_to') }}" 
-                       class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
+                <input type="date" name="date_to" value="{{ request('date_to') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">📌 Status</label>
-                <select name="status" class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
-                    <option value="">Semua</option>
-                    @foreach(['open' => 'Menunggu Approval', 'progress' => 'Dalam Proses', 'done' => 'Selesai', 'rejected' => 'Ditolak'] as $v => $l)
-                        <option value="{{ $v }}" {{ request('status') == $v ? 'selected' : '' }}>{{ $l }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="flex gap-2 sm:col-span-2 lg:col-span-5">
-                <button type="submit" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
-                    🔍 Tampilkan
-                </button>
-                @if(request()->anyFilled(['search', 'vehicle_id', 'service_type', 'status', 'date_from', 'date_to']) || $month !== now()->format('Y'))
-                    <a href="{{ route('drms.service-schedules.index') }}" class="flex-1 sm:flex-none text-center bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2.5 rounded-lg text-sm font-semibold transition">
-                        Reset
+
+            {-- AKSI --}
+            <div class="sm:col-span-2 lg:col-span-full flex flex-col sm:flex-row sm:items-center gap-3 pt-3 border-t border-gray-100">
+                <p class="text-xs text-gray-400 sm:mr-auto">Periode diabaikan jika "Dari / Sampai Tanggal" diisi.</p>
+                <div class="grid grid-cols-2 sm:flex gap-2">
+                    @if(request()->anyFilled(['search', 'vehicle_id', 'service_type', 'status', 'date_from', 'date_to']) || $month !== now()->format('Y'))
+                        <a href="{{ route('drms.service-schedules.index') }}"
+                           class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                            ↺ Reset
+                        </a>
+                    @endif
+                    <a href="{{ route('drms.service-schedules.export', request()->query()) }}"
+                       class="inline-flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        Download Excel
                     </a>
-                @endif
+                    <button type="submit"
+                            class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+                        🔍 Tampilkan
+                    </button>
+                </div>
             </div>
         </form>
     </div>

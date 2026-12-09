@@ -9,6 +9,8 @@ use App\Helpers\ImageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\Drms\ServiceSchedulesExport;
 
 class ServiceScheduleController extends Controller
 {
@@ -23,56 +25,7 @@ class ServiceScheduleController extends Controller
     {
         $buId = $this->getBusinessUnitId();
 
-        $query = ServiceSchedule::with('vehicle');
-
-        // Filter Business Unit
-        if ($buId) {
-            $query->whereHas('vehicle', fn($q) => $q->where('business_unit_id', $buId));
-        }
-
-        // Filter berdasarkan pencarian kendaraan
-        if ($request->filled('search')) {
-            $search = '%' . $request->search . '%';
-            $query->whereHas('vehicle', function ($q) use ($search) {
-                $q->where('plate_number', 'LIKE', $search)
-                  ->orWhere('type', 'LIKE', $search);
-            });
-        }
-
-        // Filter tanggal servis (mulai)
-        if ($request->filled('date_from')) {
-            $query->whereDate('service_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('service_date', '<=', $request->date_to);
-        }
-
-        // Filter jenis servis (kolom service_type sekarang array/JSON)
-        if ($request->filled('service_type')) {
-            $query->whereJsonContains('service_type', $request->service_type);
-        }
-
-        // Filter status pengajuan (open / progress / done / rejected)
-        if ($request->filled('status') && in_array($request->status, ['open', 'progress', 'done', 'rejected'], true)) {
-            $query->where('status', $request->status);
-        }
-
-        // Filter kendaraan
-        if ($request->filled('vehicle_id')) {
-            $query->where('vehicle_id', $request->vehicle_id);
-        }
-
-        // Filter Periode (DEFAULT: tahun berjalan), kecuali user sudah memakai filter tanggal manual.
-        // Nilai month: 'all' = semua | 'YYYY' = 1 tahun | 'YYYY-MM' = 1 bulan.
-        $month = $request->get('month', now()->format('Y'));
-        if (!$request->filled('date_from') && !$request->filled('date_to')) {
-            if (preg_match('/^\d{4}$/', $month)) {
-                $query->whereYear('service_date', $month);
-            } elseif (preg_match('/^\d{4}-\d{2}$/', $month)) {
-                [$year, $monthNum] = explode('-', $month);
-                $query->whereYear('service_date', $year)->whereMonth('service_date', $monthNum);
-            }
-        }
+        [$query, $month] = $this->filteredQuery($request, $buId);
 
         // Statistik dihitung dari SEMUA data hasil filter (bukan cuma 20 baris di halaman ini).
         $statRows = (clone $query)->setEagerLoads([])->get(['vehicle_id', 'cost', 'service_type']);
@@ -97,12 +50,81 @@ class ServiceScheduleController extends Controller
             if ($selected->lt($first)) $first = $selected;
         }
         $yearOptions = range((int) now()->year, (int) $first->year);
-        $monthOptions = [];
-        for ($d = now()->startOfMonth(); $d->gte($first); $d = $d->copy()->subMonth()) {
-            $monthOptions[] = $d->format('Y-m');
+
+        return view('drms.service_schedules.index-compact', compact('services', 'vehicles', 'month', 'stats', 'yearOptions'));
+    }
+
+    /**
+     * Query terfilter -- dipakai bersama oleh index() dan export() supaya isi Excel
+     * SAMA dengan yang tampil di halaman. Mengembalikan [$query, $month].
+     */
+    private function filteredQuery(Request $request, $buId): array
+    {
+        $query = ServiceSchedule::with('vehicle');
+
+        // Filter Business Unit
+        if ($buId) {
+            $query->whereHas('vehicle', fn($q) => $q->where('business_unit_id', $buId));
         }
 
-        return view('drms.service_schedules.index', compact('services', 'vehicles', 'month', 'stats', 'yearOptions', 'monthOptions'));
+        // Filter berdasarkan pencarian kendaraan
+        if ($request->filled('search')) {
+            $search = '%' . $request->search . '%';
+            $query->whereHas('vehicle', function ($q) use ($search) {
+                $q->where('plate_number', 'LIKE', $search)
+                  ->orWhere('type', 'LIKE', $search);
+            });
+        }
+
+        // Filter jenis servis (kolom service_type sekarang array/JSON)
+        if ($request->filled('service_type')) {
+            $query->whereJsonContains('service_type', $request->service_type);
+        }
+
+        // Filter status pengajuan (open / progress / done / rejected)
+        if ($request->filled('status') && in_array($request->status, ['open', 'progress', 'done', 'rejected'], true)) {
+            $query->where('status', $request->status);
+        }
+
+        // Filter kendaraan
+        if ($request->filled('vehicle_id')) {
+            $query->where('vehicle_id', $request->vehicle_id);
+        }
+
+        // Filter Periode (DEFAULT: tahun berjalan). Dua dropdown: year ('all' | 'YYYY') dan mon ('01'-'12').
+        // Param lama month ('all' | 'YYYY' | 'YYYY-MM') tetap didukung (link dari dashboard).
+        if ($request->has('year')) {
+            $year = (string) $request->get('year');
+            if ($year === 'all') {
+                $month = 'all';
+            } else {
+                $year = preg_match('/^\d{4}$/', $year) ? $year : now()->format('Y');
+                $mon  = (string) $request->get('mon');
+                $month = preg_match('/^(0[1-9]|1[0-2])$/', $mon) ? "$year-$mon" : $year;
+            }
+        } else {
+            $month = (string) $request->get('month', now()->format('Y'));
+        }
+
+        if (preg_match('/^\d{4}$/', $month)) {
+            $query->whereYear('service_date', $month);
+        } elseif (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$year, $monthNum] = explode('-', $month);
+            $query->whereYear('service_date', $year)->whereMonth('service_date', $monthNum);
+        }
+
+        return [$query, $month];
+    }
+
+    /** Download hasil filter (semua halaman, bukan cuma 20 baris) sebagai Excel. */
+    public function export(Request $request)
+    {
+        $buId = $this->getBusinessUnitId();
+        [$query] = $this->filteredQuery($request, $buId);
+
+        $query->with('vehicle', 'creator', 'approver')->reorder()->orderByDesc('service_date')->orderByDesc('id');
+
+        return Excel::download(new ServiceSchedulesExport($query), 'servis-rutin_' . now()->format('Ymd_His') . '.xlsx');
     }
 
     public function create()

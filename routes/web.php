@@ -464,9 +464,11 @@ Route::middleware(['auth'])->group(function () {
 
         
         // ===== SERVIS RUTIN =====
+        Route::get('service-schedules/export', [ServiceScheduleController::class, 'export'])->name('service-schedules.export');
         Route::resource('service-schedules', ServiceScheduleController::class);
 
         // ===== PERBAIKAN =====
+        Route::get('repairs/export', [RepairController::class, 'export'])->name('repairs.export');
         Route::patch('repairs/{id}/status', [RepairController::class, 'updateStatus'])->name('repairs.updateStatus');
         Route::resource('repairs', RepairController::class);
 

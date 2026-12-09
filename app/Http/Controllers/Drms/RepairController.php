@@ -9,6 +9,8 @@ use App\Helpers\ImageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\Drms\RepairsExport;
 
 class RepairController extends Controller
 {
@@ -23,6 +25,40 @@ class RepairController extends Controller
     {
         $buId = $this->getBusinessUnitId();
 
+        [$query, $month] = $this->filteredQuery($request, $buId);
+
+        // Statistik dihitung dari SEMUA data hasil filter (bukan cuma 20 baris di halaman ini).
+        $stats = [
+            'open'       => (clone $query)->where('status', 'open')->count(),
+            'progress'   => (clone $query)->where('status', 'progress')->count(),
+            'done'       => (clone $query)->where('status', 'done')->count(),
+            'total_cost' => (clone $query)->sum('total_cost'),
+        ];
+
+        $repairs = $query->latest()->paginate(20)->appends($request->query());
+
+        // Data untuk dropdown filter
+        $vehicles = Vehicle::when($buId, fn($q) => $q->where('business_unit_id', $buId))->get();
+
+        // Pilihan dropdown periode: tahun & bulan dari data paling awal s.d. sekarang (terbaru di atas).
+        $firstDate = Repair::when($buId, fn($q) => $q->whereHas('vehicle', fn($sq) => $sq->where('business_unit_id', $buId)))->min('report_date');
+        $first = $firstDate ? \Carbon\Carbon::parse($firstDate)->startOfMonth() : now()->startOfMonth();
+        // Periode yang sedang dipilih (mis. dari link dashboard) tetap masuk dropdown walau lebih lama dari data.
+        if (preg_match('/^(\d{4})(?:-(0[1-9]|1[0-2]))?$/', $month, $mm)) {
+            $selected = \Carbon\Carbon::create((int) $mm[1], isset($mm[2]) ? (int) $mm[2] : 1, 1)->startOfMonth();
+            if ($selected->lt($first)) $first = $selected;
+        }
+        $yearOptions = range((int) now()->year, (int) $first->year);
+
+        return view('drms.repairs.index-compact', compact('repairs', 'vehicles', 'month', 'stats', 'yearOptions'));
+    }
+
+    /**
+     * Query terfilter -- dipakai bersama oleh index() dan export() supaya isi Excel
+     * SAMA dengan yang tampil di halaman. Mengembalikan [$query, $month].
+     */
+    private function filteredQuery(Request $request, $buId): array
+    {
         $query = Repair::with('vehicle', 'reporter');
 
         // Filter Business Unit
@@ -52,59 +88,45 @@ class RepairController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Filter tanggal
-        if ($request->filled('date_from')) {
-            $query->whereDate('report_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('report_date', '<=', $request->date_to);
-        }
-
         // Filter kendaraan
         if ($request->filled('vehicle_id')) {
             $query->where('vehicle_id', $request->vehicle_id);
         }
 
-        // Filter Periode (DEFAULT: tahun berjalan), kecuali user sudah memakai filter tanggal manual.
-        // Nilai month: 'all' = semua | 'YYYY' = 1 tahun | 'YYYY-MM' = 1 bulan.
-        $month = $request->get('month', now()->format('Y'));
-        if (!$request->filled('date_from') && !$request->filled('date_to')) {
-            if (preg_match('/^\d{4}$/', $month)) {
-                $query->whereYear('report_date', $month);
-            } elseif (preg_match('/^\d{4}-\d{2}$/', $month)) {
-                [$year, $monthNum] = explode('-', $month);
-                $query->whereYear('report_date', $year)->whereMonth('report_date', $monthNum);
+        // Filter Periode (DEFAULT: tahun berjalan). Dua dropdown: year ('all' | 'YYYY') dan mon ('01'-'12').
+        // Param lama month ('all' | 'YYYY' | 'YYYY-MM') tetap didukung (link dari dashboard).
+        if ($request->has('year')) {
+            $year = (string) $request->get('year');
+            if ($year === 'all') {
+                $month = 'all';
+            } else {
+                $year = preg_match('/^\d{4}$/', $year) ? $year : now()->format('Y');
+                $mon  = (string) $request->get('mon');
+                $month = preg_match('/^(0[1-9]|1[0-2])$/', $mon) ? "$year-$mon" : $year;
             }
+        } else {
+            $month = (string) $request->get('month', now()->format('Y'));
         }
 
-        // Statistik dihitung dari SEMUA data hasil filter (bukan cuma 20 baris di halaman ini).
-        $stats = [
-            'open'       => (clone $query)->where('status', 'open')->count(),
-            'progress'   => (clone $query)->where('status', 'progress')->count(),
-            'done'       => (clone $query)->where('status', 'done')->count(),
-            'total_cost' => (clone $query)->sum('total_cost'),
-        ];
-
-        $repairs = $query->latest()->paginate(20)->appends($request->query());
-
-        // Data untuk dropdown filter
-        $vehicles = Vehicle::when($buId, fn($q) => $q->where('business_unit_id', $buId))->get();
-
-        // Pilihan dropdown periode: tahun & bulan dari data paling awal s.d. sekarang (terbaru di atas).
-        $firstDate = Repair::when($buId, fn($q) => $q->whereHas('vehicle', fn($sq) => $sq->where('business_unit_id', $buId)))->min('report_date');
-        $first = $firstDate ? \Carbon\Carbon::parse($firstDate)->startOfMonth() : now()->startOfMonth();
-        // Periode yang sedang dipilih (mis. dari link dashboard) tetap masuk dropdown walau lebih lama dari data.
-        if (preg_match('/^(\d{4})(?:-(0[1-9]|1[0-2]))?$/', $month, $mm)) {
-            $selected = \Carbon\Carbon::create((int) $mm[1], isset($mm[2]) ? (int) $mm[2] : 1, 1)->startOfMonth();
-            if ($selected->lt($first)) $first = $selected;
-        }
-        $yearOptions = range((int) now()->year, (int) $first->year);
-        $monthOptions = [];
-        for ($d = now()->startOfMonth(); $d->gte($first); $d = $d->copy()->subMonth()) {
-            $monthOptions[] = $d->format('Y-m');
+        if (preg_match('/^\d{4}$/', $month)) {
+            $query->whereYear('report_date', $month);
+        } elseif (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$year, $monthNum] = explode('-', $month);
+            $query->whereYear('report_date', $year)->whereMonth('report_date', $monthNum);
         }
 
-        return view('drms.repairs.index', compact('repairs', 'vehicles', 'month', 'stats', 'yearOptions', 'monthOptions'));
+        return [$query, $month];
+    }
+
+    /** Download hasil filter (semua halaman, bukan cuma 20 baris) sebagai Excel. */
+    public function export(Request $request)
+    {
+        $buId = $this->getBusinessUnitId();
+        [$query] = $this->filteredQuery($request, $buId);
+
+        $query->with('vehicle', 'reporter', 'approver')->reorder()->orderByDesc('report_date')->orderByDesc('id');
+
+        return Excel::download(new RepairsExport($query), 'perbaikan_' . now()->format('Ymd_His') . '.xlsx');
     }
 
     public function create()
