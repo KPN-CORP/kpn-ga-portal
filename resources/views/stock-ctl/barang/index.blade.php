@@ -145,12 +145,13 @@
                         <option value="Roll">Roll</option>
                         <option value="Galon">Galon</option>
                         <option value="Botol">Botol</option>
+                        <option value="Tube">Tube</option>
 
                     </select>
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-600 mb-1">Harga</label>
-                    <input type="number" step="100" name="harga" x-model="editedItem.harga" 
+                    <input type="number" step="any" name="harga" x-model="editedItem.harga" 
                            class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div class="mb-4">

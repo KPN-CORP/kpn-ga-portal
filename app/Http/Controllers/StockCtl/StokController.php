@@ -65,6 +65,29 @@ class StokController extends Controller
         return view('stock-ctl.stok.index', compact('stok', 'areas'));
     }
 
+    /**
+     * Ubah stok minimum. Semua admin boleh (admin hanya untuk area di Bisnis Unit-nya, superadmin semua).
+     */
+    public function updateMinimum(Request $request, $id)
+    {
+        $request->validate([
+            'stok_minimum' => 'required|numeric|min:0',
+        ]);
+
+        $access = session('stock_ctl_access');
+        $stok = Stok::with('areaKerja')->findOrFail($id);
+
+        if (empty($access['is_super'])) {
+            if (!$stok->areaKerja || $stok->areaKerja->id_bisnis_unit != ($access['id_bisnis_unit'] ?? null)) {
+                abort(403, 'Anda tidak memiliki akses ke area ini.');
+            }
+        }
+
+        $stok->update(['stok_minimum' => $request->stok_minimum]);
+
+        return back()->with('success', 'Stok minimum berhasil diperbarui.');
+    }
+
     public function createAwal()
     {
         $access = session('stock_ctl_access');

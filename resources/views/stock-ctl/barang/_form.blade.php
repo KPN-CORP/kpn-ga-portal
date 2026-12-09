@@ -43,13 +43,14 @@
         <option value="roll" {{ old('satuan', $barang->satuan ?? '') == 'roll' ? 'selected' : '' }}>Roll</option>
         <option value="galon" {{ old('satuan', $barang->satuan ?? '') == 'galon' ? 'selected' : '' }}>Galon</option>
         <option value="botol" {{ old('satuan', $barang->satuan ?? '') == 'botol' ? 'selected' : '' }}>Botol</option>
+        <option value="tube" {{ old('satuan', $barang->satuan ?? '') == 'tube' ? 'selected' : '' }}>Tube</option>
 
     </select>
 </div>
 
 <div class="mb-4">
     <label class="block text-sm font-medium text-gray-600 mb-1">Harga</label>
-    <input type="number" step="100" name="harga" value="{{ old('harga', $barang->harga ?? '') }}" 
+    <input type="number" step="any" name="harga" value="{{ old('harga', $barang->harga ?? '') }}" 
            class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
 </div>
 

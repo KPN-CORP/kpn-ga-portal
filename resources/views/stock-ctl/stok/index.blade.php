@@ -1,7 +1,14 @@
 @extends('layouts.app_stock_sidebar')
 
 @section('content')
+<style>[x-cloak]{display:none !important;}</style>
 <div class="space-y-6 text-sm text-gray-800 font-sans">
+    @if(session('success'))
+        <div class="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3">{{ session('success') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3">{{ $errors->first() }}</div>
+    @endif
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h2 class="text-xl font-semibold text-gray-800">Stok</h2>
         <div class="flex gap-2">
@@ -53,11 +60,12 @@
                     <th class="px-4 py-3 text-left">Stok Minimum</th>
                     <th class="px-4 py-3 text-left">Status</th>
                     <th class="px-4 py-3 text-left">Update Terakhir</th>
+                    <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
                 @forelse($stok as $item)
-                <tr class="hover:bg-gray-50">
+                <tr class="hover:bg-gray-50" x-data="{ edit: false }">
                     <td class="px-4 py-3">
                         {{ $item->areaKerja->nama_area ?? '-' }} 
                         ({{ $item->areaKerja->bisnisUnit->nama_bisnis_unit ?? '-' }})
@@ -66,7 +74,17 @@
                     <td class="px-4 py-3">{{ $item->barang->nama_barang ?? '-' }}</td>
                     <td class="px-4 py-3">{{ number_format($item->jumlah) }}</td>
                     <td class="px-4 py-3">{{ $item->barang->satuan ?? '-' }}</td>
-                    <td class="px-4 py-3">{{ number_format($item->stok_minimum) }}</td>
+                    <td class="px-4 py-3">
+                        <span x-show="!edit">{{ number_format($item->stok_minimum) }}</span>
+                        <form x-show="edit" x-cloak method="POST" action="{{ route('stock-ctl.stok.minimum', $item->id_stok) }}" class="flex items-center gap-1">
+                            @csrf
+                            @method('PUT')
+                            <input type="number" step="any" min="0" name="stok_minimum" value="{{ $item->stok_minimum + 0 }}"
+                                   class="w-24 border rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500" required>
+                            <button type="submit" class="px-2 py-1 bg-blue-600 text-white rounded-lg text-xs">Simpan</button>
+                            <button type="button" @click="edit = false" class="px-2 py-1 bg-gray-200 rounded-lg text-xs">Batal</button>
+                        </form>
+                    </td>
                     <td class="px-4 py-3">
                         @if($item->jumlah <= $item->stok_minimum)
                             <span class="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">Habis</span>
@@ -75,9 +93,14 @@
                         @endif
                     </td>
                     <td class="px-4 py-3">{{ $item->last_update ? \Carbon\Carbon::parse($item->last_update)->format('d M Y H:i') : '-' }}</td>
+                    <td class="px-4 py-3">
+                        <button type="button" x-show="!edit" @click="edit = true" class="text-blue-600 hover:underline text-xs font-semibold">
+                            <i class="fas fa-edit mr-1"></i>Edit Min
+                        </button>
+                    </td>
                 </tr>
                 @empty
-                <tr><td colspan="8" class="py-10 text-center text-gray-500">Belum ada data stok</td></tr>
+                <tr><td colspan="9" class="py-10 text-center text-gray-500">Belum ada data stok</td></tr>
                 @endforelse
             </tbody>
         </table>

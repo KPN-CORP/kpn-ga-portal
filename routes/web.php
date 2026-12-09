@@ -294,6 +294,7 @@ Route::middleware(['auth'])->group(function () {
 
             Route::resource('barang', BarangController::class);
             Route::get('stok', [StokController::class, 'index'])->name('stok.index');
+            Route::put('stok/{id}/minimum', [StokController::class, 'updateMinimum'])->name('stok.minimum');
             Route::get('stok/awal', [StokController::class, 'createAwal'])->name('stok.awal');
             Route::post('stok/awal', [StokController::class, 'storeAwal'])->name('stok.awal.store');
             Route::get('transaksi/masuk', [TransaksiController::class, 'createMasuk'])->name('transaksi.masuk');
