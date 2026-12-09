@@ -79,6 +79,7 @@ use App\Http\Controllers\Supplies\SuppliesPermintaanController;
 use App\Http\Controllers\Supplies\SuppliesApprovalController;
 use App\Http\Controllers\Supplies\SuppliesLaporanController;
 use App\Http\Controllers\Drms\DriverTripLogController;
+use App\Http\Controllers\Drms\Ocr_TripLogController; // OCR-TRIP
 use App\Http\Controllers\Drms\AdminOperationalController;
 use App\Http\Controllers\Drms\RequestReleaseController;
 use App\Http\Controllers\Drms\ImageController;
@@ -419,6 +420,10 @@ Route::middleware(['auth'])->group(function () {
                 ->name('driver.trip.log.create');
             Route::post('/trip-log/{requestId}/store', [DriverTripLogController::class, 'store'])
                 ->name('driver.trip.log.store');
+            // OCR-TRIP-BEGIN (Log Perjalanan versi OCR; halaman lama tidak diubah)
+            Route::get('/ocr_trip_log/{requestId}/create', [Ocr_TripLogController::class, 'create'])->name('ocr_trip_log.create');
+            Route::post('/ocr_trip_log/{requestId}/store', [Ocr_TripLogController::class, 'store'])->name('ocr_trip_log.store');
+            // OCR-TRIP-END
 
             // ===== LAPORAN PENGELUARAN DRIVER (BARU) =====
             Route::get('/expenses', [DriverExpenseReportController::class, 'index'])
