@@ -178,8 +178,9 @@ class FounddeskController extends Controller
 
     /**
      * Dashboard grafik: serah terima (disposisi berstatus "diserahkan", per disposition_date)
-     * dan barang yang masih tersedia (status "tersedia", per found_date),
-     * per bulan pada tahun yang dipilih lewat filter tahun.
+     * dan barang yang masih tersedia (status "tersedia", per found_date), per bulan pada tahun
+     * terpilih. Filter: tahun, kategori, lokasi. Baris detail ikut dikirim ke view supaya batang
+     * grafik bisa diklik dan membuka daftar barangnya (panel kanan).
      */
     public function dashboard(Request $request)
     {
@@ -199,35 +200,86 @@ class FounddeskController extends Controller
             $tahun = $tahunIni;
         }
 
-        // ---- Per bulan (tahun terpilih)
-        $serahBln = FounddeskDisposition::where('status', 'diserahkan')
-            ->whereYear('disposition_date', $tahun)
-            ->selectRaw('MONTH(disposition_date) as bln, COUNT(*) as jml')
-            ->groupBy('bln')->pluck('jml', 'bln');
-        $tersediaBln = FounddeskItem::where('status', 'tersedia')
-            ->whereYear('found_date', $tahun)
-            ->selectRaw('MONTH(found_date) as bln, COUNT(*) as jml')
-            ->groupBy('bln')->pluck('jml', 'bln');
+        // Filter kategori & lokasi (berlaku untuk grafik, kartu, dan panel detail)
+        $scope = function ($q) use ($request) {
+            if ($request->filled('category_id')) {
+                $q->where('category_id', $request->category_id);
+            }
+            if ($request->filled('location_id')) {
+                $q->where('location_id', $request->location_id);
+            }
+            return $q;
+        };
 
-        $serahBulanan = $tersediaBulanan = [];
-        for ($m = 1; $m <= 12; $m++) {
-            $serahBulanan[]    = (int) ($serahBln[$m] ?? 0);
-            $tersediaBulanan[] = (int) ($tersediaBln[$m] ?? 0);
+        // ---- Serah terima pada tahun terpilih
+        $serah = FounddeskDisposition::with(['item.category', 'item.location'])
+            ->where('status', 'diserahkan')
+            ->whereYear('disposition_date', $tahun)
+            ->whereHas('item', fn ($q) => $scope($q))
+            ->orderBy('disposition_date')
+            ->get();
+
+        // ---- Barang yang masih tersedia, menurut bulan ditemukan pada tahun terpilih
+        $sedia = $scope(FounddeskItem::query())
+            ->with(['category', 'location'])
+            ->where('status', 'tersedia')
+            ->whereYear('found_date', $tahun)
+            ->orderBy('found_date')
+            ->get();
+
+        $rows = [];
+        $serahBulanan = $tersediaBulanan = array_fill(0, 12, 0);
+
+        foreach ($serah as $d) {
+            $m = (int) $d->disposition_date->format('n');
+            $serahBulanan[$m - 1]++;
+            $rows[] = [
+                's'        => 'serah',
+                'm'        => $m,
+                'tgl'      => $d->disposition_date->format('Y-m-d'),
+                'no'       => $d->disposition_no,
+                'kode'     => $d->item->item_code ?? '-',
+                'nama'     => $d->item->name ?? '-',
+                'kat'      => $d->item->category->name ?? 'Tanpa data',
+                'lok'      => $d->item->location->name ?? 'Tanpa data',
+                'penerima' => $d->recipient_name,
+                'url'      => route('founddesk.disposition.show', $d->id),
+            ];
         }
 
-        // ---- Kartu ringkasan
-        $totalSerahTahun = array_sum($serahBulanan);
-        $tersediaSekarang = FounddeskItem::where('status', 'tersedia')->count();
-        $serahBulanIni = FounddeskDisposition::where('status', 'diserahkan')
+        foreach ($sedia as $i) {
+            $m = (int) $i->found_date->format('n');
+            $tersediaBulanan[$m - 1]++;
+            $rows[] = [
+                's'        => 'sedia',
+                'm'        => $m,
+                'tgl'      => $i->found_date->format('Y-m-d'),
+                'no'       => null,
+                'kode'     => $i->item_code,
+                'nama'     => $i->name,
+                'kat'      => $i->category->name ?? 'Tanpa data',
+                'lok'      => $i->location->name ?? 'Tanpa data',
+                'penerima' => null,
+                'url'      => route('founddesk.index', ['search' => $i->item_code, 'status' => 'tersedia']),
+            ];
+        }
+
+        // ---- Kartu ringkasan (ikut filter kategori & lokasi)
+        $totalSerahTahun  = $serah->count();
+        $tersediaSekarang = $scope(FounddeskItem::query())->where('status', 'tersedia')->count();
+        $serahBulanIni    = FounddeskDisposition::where('status', 'diserahkan')
             ->whereYear('disposition_date', $tahunIni)
             ->whereMonth('disposition_date', (int) now()->format('n'))
+            ->whereHas('item', fn ($q) => $scope($q))
             ->count();
 
-        $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $labels       = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $pilihanTahun = range($tahunIni, $tahunAwal);
+        $categories   = FounddeskCategory::all();
+        $locations    = FounddeskLocation::all();
 
         return view('founddesk.founddesk_dashboard', compact(
-            'tahun', 'tahunIni', 'pilihanTahun', 'labels',
+            'tahun', 'tahunIni', 'pilihanTahun', 'labels', 'rows', 'categories', 'locations',
             'serahBulanan', 'tersediaBulanan',
             'totalSerahTahun', 'tersediaSekarang', 'serahBulanIni'
         ));
