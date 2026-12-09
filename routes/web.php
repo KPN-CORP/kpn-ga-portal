@@ -814,6 +814,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware(['auth', 'founddesk.access'])
         ->group(function () {
             Route::get('/', [FounddeskController::class, 'index'])->name('index');
+            Route::get('/dashboard', [FounddeskController::class, 'dashboard'])->name('dashboard');
             Route::get('/create', [FounddeskController::class, 'create'])->name('create');
             Route::post('/', [FounddeskController::class, 'store'])->name('store');
             Route::delete('/{id}', [FounddeskController::class, 'destroy'])->name('destroy');

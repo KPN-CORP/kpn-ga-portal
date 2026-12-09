@@ -177,6 +177,63 @@ class FounddeskController extends Controller
     }
 
     /**
+     * Dashboard grafik: serah terima (disposisi berstatus "diserahkan", per disposition_date)
+     * dan barang yang masih tersedia (status "tersedia", per found_date),
+     * per bulan pada tahun yang dipilih lewat filter tahun.
+     */
+    public function dashboard(Request $request)
+    {
+        $tahunIni = (int) now()->format('Y');
+
+        $minFound = FounddeskItem::whereNotNull('found_date')->min('found_date');
+        $minSerah = FounddeskDisposition::where('status', 'diserahkan')->whereNotNull('disposition_date')->min('disposition_date');
+        $awal = array_filter([
+            $minFound ? (int) substr((string) $minFound, 0, 4) : null,
+            $minSerah ? (int) substr((string) $minSerah, 0, 4) : null,
+        ]);
+        $tahunAwal = max($awal ? min($awal) : $tahunIni, 2000);
+        $tahunAwal = min($tahunAwal, $tahunIni);
+
+        $tahun = (int) $request->input('tahun', $tahunIni);
+        if ($tahun < $tahunAwal || $tahun > $tahunIni) {
+            $tahun = $tahunIni;
+        }
+
+        // ---- Per bulan (tahun terpilih)
+        $serahBln = FounddeskDisposition::where('status', 'diserahkan')
+            ->whereYear('disposition_date', $tahun)
+            ->selectRaw('MONTH(disposition_date) as bln, COUNT(*) as jml')
+            ->groupBy('bln')->pluck('jml', 'bln');
+        $tersediaBln = FounddeskItem::where('status', 'tersedia')
+            ->whereYear('found_date', $tahun)
+            ->selectRaw('MONTH(found_date) as bln, COUNT(*) as jml')
+            ->groupBy('bln')->pluck('jml', 'bln');
+
+        $serahBulanan = $tersediaBulanan = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $serahBulanan[]    = (int) ($serahBln[$m] ?? 0);
+            $tersediaBulanan[] = (int) ($tersediaBln[$m] ?? 0);
+        }
+
+        // ---- Kartu ringkasan
+        $totalSerahTahun = array_sum($serahBulanan);
+        $tersediaSekarang = FounddeskItem::where('status', 'tersedia')->count();
+        $serahBulanIni = FounddeskDisposition::where('status', 'diserahkan')
+            ->whereYear('disposition_date', $tahunIni)
+            ->whereMonth('disposition_date', (int) now()->format('n'))
+            ->count();
+
+        $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $pilihanTahun = range($tahunIni, $tahunAwal);
+
+        return view('founddesk.founddesk_dashboard', compact(
+            'tahun', 'tahunIni', 'pilihanTahun', 'labels',
+            'serahBulanan', 'tersediaBulanan',
+            'totalSerahTahun', 'tersediaSekarang', 'serahBulanIni'
+        ));
+    }
+
+    /**
      * Rekap bulanan.
      */
     public function rekap(Request $request)

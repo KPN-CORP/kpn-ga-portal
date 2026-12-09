@@ -28,6 +28,27 @@ class MailingController extends Controller
         return $pelanggan ? $pelanggan->id_pelanggan : null;
     }
 
+    /**
+     * Admin mailing = punya baris di tb_access_menu dengan mailing_proses = 1.
+     * Syarat yang sama dengan sidebar & applyAccessFilter().
+     */
+    private function isMailingAdmin(): bool
+    {
+        $accessMenu = $this->getUserAccess();
+        return $accessMenu && (int) ($accessMenu->mailing_proses ?? 0) === 1;
+    }
+
+    /**
+     * User biasa tidak boleh input maupun melihat proses mailing.
+     * Dipanggil di awal setiap aksi proses/input, bukan cuma menyembunyikan menu.
+     */
+    private function authorizeMailingAdmin(): void
+    {
+        if (!$this->isMailingAdmin()) {
+            abort(403, 'Hanya admin mailing yang dapat mengakses fitur ini.');
+        }
+    }
+
     private function applyAccessFilter($query)
     {
         $accessMenu = $this->getUserAccess();
@@ -228,21 +249,23 @@ class MailingController extends Controller
             $counts[] = (int) ($perBulan[$m] ?? 0);
         }
 
-        // Rata-rata dihitung per bulan yang sudah berjalan (tahun ini sampai bulan ini; tahun lalu 12 bulan)
+        // Bulan berjalan: tahun ini sampai bulan ini; tahun lalu 12 (bulan terakhir)
         $bulanBerjalan = $tahun === $tahunIni ? (int) now()->format('n') : 12;
         $total   = array_sum($counts);
-        $rata    = $bulanBerjalan > 0 ? round($total / $bulanBerjalan, 1) : 0;
+        // Jumlah mailing diserahkan pada bulan berjalan (tahun lalu: bulan terakhir, Des)
+        $jmlBulanIni = $bulanBerjalan > 0 ? (int) $counts[$bulanBerjalan - 1] : 0;
         $maxJml  = max($counts);
         $bulanTertinggi = $maxJml > 0 ? array_search($maxJml, $counts, true) : null;
 
         $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $years  = range($tahunIni, $tahunAwal);
 
-        return view('mailing.chart', compact('tahun', 'years', 'labels', 'counts', 'total', 'rata', 'maxJml', 'bulanTertinggi', 'bulanBerjalan'));
+        return view('mailing.chart', compact('tahun', 'years', 'labels', 'counts', 'total', 'jmlBulanIni', 'maxJml', 'bulanTertinggi', 'bulanBerjalan'));
     }
 
     public function proses()
     {
+        $this->authorizeMailingAdmin();
         $today = Carbon::now()->format('Y-m-d');
         $query = Mailing::whereIn('mailing_status', ['Mailing Room', 'Lantai 47']);
         $query = $this->applyAccessFilter($query);
@@ -285,6 +308,7 @@ class MailingController extends Controller
      */
     public function bulkSelesai(Request $request)
     {
+        $this->authorizeMailingAdmin();
         $request->validate([
             'mailing_ids' => 'required|array|min:1',
             'mailing_ids.*' => 'exists:tb_mailing,id_mailing',
@@ -361,6 +385,7 @@ class MailingController extends Controller
      */
     public function selesai(Request $request, $id)
     {
+        $this->authorizeMailingAdmin();
         try {
             $validated = $request->validate([
                 'mailing_foto' => 'required|image',
@@ -418,6 +443,7 @@ class MailingController extends Controller
 
     public function storeBulk(Request $request)
     {
+        $this->authorizeMailingAdmin();
         // sama seperti kode Anda sebelumnya, tidak perlu kompresi di sini
         try {
             $request->validate(['mailings' => 'required|array|min:1']);
@@ -459,13 +485,15 @@ class MailingController extends Controller
 
     public function create()
     {
+        $this->authorizeMailingAdmin();
         $ekspedisi = Ekspedisi::orderBy('nama_ekspedisi')->get();
         return view('mailing.create', compact('ekspedisi'));
     }
 
     public function viewFoto(Request $request, $id)
     {
-        $mailing = Mailing::findOrFail($id);
+        // User biasa hanya boleh membuka foto mailing miliknya (filter sama dengan Arsip)
+        $mailing = $this->applyAccessFilter(Mailing::query())->where('id_mailing', $id)->firstOrFail();
         if (!$mailing->mailing_foto) abort(404, 'Foto tidak ditemukan');
 
         // Cloud punya file -> tampil langsung. Tidak ada di Cloud tetapi aman di Local ->
@@ -477,6 +505,7 @@ class MailingController extends Controller
 
     public function bulkLantai47(Request $request)
     {
+        $this->authorizeMailingAdmin();
         $request->validate(['mailing_ids' => 'required|array|min:1', 'mailing_ids.*' => 'exists:tb_mailing,id_mailing']);
         try {
             $updated = DB::table('tb_mailing')
@@ -491,6 +520,7 @@ class MailingController extends Controller
 
     public function lantai47Get($id)
     {
+        $this->authorizeMailingAdmin();
         try {
             $mailing = Mailing::findOrFail($id);
             if ($mailing->mailing_status !== 'Mailing Room') return back()->with('error', 'Status harus "Mailing Room"');
@@ -503,6 +533,7 @@ class MailingController extends Controller
 
     public function selesaiGet($id)
     {
+        $this->authorizeMailingAdmin();
         $mailing = Mailing::findOrFail($id);
         $pelanggans = Pelanggan::orderBy('nama_pelanggan')->get();
         return view('mailing.complete-form', compact('mailing', 'pelanggans'));
@@ -510,6 +541,7 @@ class MailingController extends Controller
 
     public function getPelanggans()
     {
+        $this->authorizeMailingAdmin();
         try {
             return response()->json(Pelanggan::orderBy('nama_pelanggan')->select('id_pelanggan', 'nama_pelanggan')->get());
         } catch (\Exception $e) {
@@ -519,6 +551,7 @@ class MailingController extends Controller
 
     public function lantai47($id)
     {
+        $this->authorizeMailingAdmin();
         try {
             $mailing = Mailing::findOrFail($id);
             if ($mailing->mailing_status !== 'Mailing Room') return back()->with('error', 'Status harus "Mailing Room"');

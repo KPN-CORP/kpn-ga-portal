@@ -1,11 +1,7 @@
-@extends('layouts.app-sidebar')
+@extends('layouts.app-mailing-sidebar')
 
 @section('title', 'Grafik Mailing')
 @section('breadcrumb', 'Grafik Mailing')
-
-@section('sidebar_navigation')
-    @include('mailing.partials.sidebar')
-@endsection
 
 @section('content')
 @php
@@ -40,9 +36,9 @@
             <p class="text-2xl font-bold text-gray-900 mt-0.5">{{ number_format($total, 0, ',', '.') }}</p>
         </div>
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3">
-            <p class="text-xs text-gray-500">Rata-rata per bulan</p>
-            <p class="text-2xl font-bold text-gray-900 mt-0.5">{{ number_format($rata, 1, ',', '.') }}</p>
-            <p class="text-[11px] text-gray-400">dari {{ $bulanBerjalan }} bulan berjalan</p>
+            <p class="text-xs text-gray-500">{{ $tahun === (int) now()->format('Y') ? 'Bulan ini' : 'Bulan terakhir' }} ({{ $namaBulan[$bulanBerjalan - 1] ?? '-' }})</p>
+            <p class="text-2xl font-bold text-gray-900 mt-0.5">{{ number_format($jmlBulanIni, 0, ',', '.') }}</p>
+            <p class="text-[11px] text-gray-400">mailing diserahkan</p>
         </div>
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3">
             <p class="text-xs text-gray-500">Bulan tertinggi</p>

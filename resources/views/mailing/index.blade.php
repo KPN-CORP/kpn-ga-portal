@@ -1,8 +1,4 @@
-@extends('layouts.app-sidebar')
-
-@section('sidebar_navigation')
-    @include('mailing.partials.sidebar')
-@endsection
+@extends('layouts.app-mailing-sidebar')
 
 @section('content')
 @php
@@ -217,10 +213,11 @@
             Belum ada mailing yang diselesaikan
             @endif
         </p>
-        <a href="{{ route('mailing.proses') }}" 
+        @if(!empty($canViewAll))<a href="{{ route('mailing.proses') }}" 
            class="mt-3 inline-block text-blue-600 hover:text-blue-800 text-sm font-semibold">
             Lihat mailing dalam proses →
         </a>
+        @endif
     </div>
     @endforelse
 </div>
@@ -406,10 +403,11 @@
                         Belum ada mailing yang diselesaikan
                         @endif
                     </p>
-                    <a href="{{ route('mailing.proses') }}" 
+                    @if(!empty($canViewAll))<a href="{{ route('mailing.proses') }}" 
                        class="mt-3 inline-block text-blue-600 hover:text-blue-800 text-sm font-semibold">
                         Lihat mailing dalam proses →
                     </a>
+                    @endif
                 </td>
             </tr>
             @endforelse

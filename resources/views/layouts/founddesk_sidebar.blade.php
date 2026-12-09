@@ -117,6 +117,15 @@
                     </a>
                 </li>
 
+                {{-- Dashboard (grafik serah terima & barang tersedia) --}}
+                <li>
+                    <a href="{{ route('founddesk.dashboard') }}" title="Dashboard"
+                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('founddesk.dashboard') ? 'active' : '' }}">
+                        <i class="fas fa-chart-line w-5 mr-3 text-gray-400"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+
                 {{-- ===================== MENU FOUNDDESK ===================== --}}
                 @php
                     $fdListActive = request()->routeIs('founddesk.index', 'founddesk.create', 'founddesk.disposition.*');

@@ -1,9 +1,5 @@
 {{-- [file name]: proses.blade.php --}}
-@extends('layouts.app-sidebar')
-
-@section('sidebar_navigation')
-    @include('mailing.partials.sidebar')
-@endsection
+@extends('layouts.app-mailing-sidebar')
 
 @section('content')
 @php
