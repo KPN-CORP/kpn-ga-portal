@@ -57,6 +57,8 @@ use App\Http\Controllers\Drms\VehicleDocumentController;
 use App\Http\Controllers\Drms\ServiceScheduleController;
 use App\Http\Controllers\Drms\RepairController;
 use App\Http\Controllers\Drms\FuelLogController;
+use App\Http\Controllers\Drms\Ocr_FuelLogController; // OCR
+use App\Http\Controllers\Drms\Ocr_JobController; // OCR
 use App\Http\Controllers\Drms\AdminExpenseReportController;
 use App\Http\Controllers\Work\WorkReportController;
 use App\Http\Controllers\Work\WorkReportCategoryController;
@@ -492,6 +494,12 @@ Route::middleware(['auth'])->group(function () {
             Route::get('fuel-logs/{fuel_log}/edit', [FuelLogController::class, 'edit'])->name('fuel-logs.edit');
             Route::put('fuel-logs/{fuel_log}', [FuelLogController::class, 'update'])->name('fuel-logs.update');
             Route::patch('fuel-logs/{fuel_log}', [FuelLogController::class, 'update']);
+            // OCR-BEGIN (halaman baru BBM + OCR; hanya HP, sama seperti halaman lama)
+            Route::get('ocr_fuel_logs/create', [Ocr_FuelLogController::class, 'create'])->name('ocr_fuel_logs.create');
+            Route::post('ocr_fuel_logs',       [Ocr_FuelLogController::class, 'store'])->name('ocr_fuel_logs.store');
+            Route::post('ocr_jobs',            [Ocr_JobController::class, 'store'])->name('ocr_jobs.store');
+            Route::get('ocr_jobs/{id}',        [Ocr_JobController::class, 'show'])->name('ocr_jobs.show');
+            // OCR-END
         });
 
         Route::get('fuel-logs', [FuelLogController::class, 'index'])->name('fuel-logs.index');

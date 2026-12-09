@@ -413,11 +413,25 @@ class BudgetPeran
             });
     }
 
-    /** Tambah kategori/subkategori baru: Admin dan Dept Head. PIC hanya boleh mengubah, tidak menambah. */
+    /** Tambah KATEGORI baru: Admin dan Dept Head. PIC tidak (subkategori: lihat bisaTambahSub). */
     public static function bisaTambahMaster($user = null): bool
     {
         $p = self::peran($user ?? auth()->user());
         return $p === self::ADMIN || $p === self::DEPT_HEAD;
+    }
+
+    /**
+     * Tambah subkategori baru di sebuah kategori: Admin dan Dept Head (kategori yang terlihat olehnya, dicek di controller).
+     * PIC juga boleh, tetapi hanya di kategori milik Dept Head-nya yang boleh ia ubah (bila PIC dibatasi: kategori yang ditugaskan). Kategori Umum: bukan PIC.
+     */
+    public static function bisaTambahSub($kategori, $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+        $p = self::peran($user);
+        if ($p === self::ADMIN || $p === self::DEPT_HEAD) {
+            return true;
+        }
+        return $p === self::PIC && self::bisaUbahKategori($kategori, $user);
     }
 
     /** Ubah nama/urutan/status kategori: Admin; Dept Head pemilik; PIC dari Dept Head tsb (bila dibatasi: hanya yang ditugaskan). Kategori Umum: Admin saja. */

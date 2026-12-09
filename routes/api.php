@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\OperationalReportController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\FuelLogController;
 use App\Http\Controllers\Api\GaAgentController;
+use App\Http\Controllers\Api\Ocr_AgentController; // OCR
 
 Route::prefix('integration')->group(function () {
 
@@ -47,3 +48,12 @@ Route::prefix('agent')->middleware(['ga.agent', 'throttle:240,1'])->group(functi
     Route::post('requests/{id}/upload',      [GaAgentController::class, 'upload']);
     Route::post('requests/{id}/fail',        [GaAgentController::class, 'fail']);
 });
+
+// OCR-BEGIN (worker OCR di Local Server; token & IP sama dengan GA Agent)
+Route::prefix('agent/ocr_jobs')->middleware(['ga.agent', 'throttle:240,1'])->group(function () {
+    Route::get('next',         [Ocr_AgentController::class, 'next']);
+    Route::get('{id}/image',   [Ocr_AgentController::class, 'image']);
+    Route::post('{id}/result', [Ocr_AgentController::class, 'result']);
+    Route::post('{id}/fail',   [Ocr_AgentController::class, 'fail']);
+});
+// OCR-END

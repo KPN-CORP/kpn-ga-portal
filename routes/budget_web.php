@@ -39,7 +39,7 @@ Route::middleware(['auth', $cek])->prefix('budgeting')->name('budgeting.')->grou
     Route::delete('/tagihan/{tagihan}', [TagihanController::class, 'hapus'])->name('tagihan.hapus');
     Route::get('/unduh', [TemplateController::class, 'unduh'])->name('unduh');
 
-    // Kategori/subkategori: semua peran boleh MELIHAT. Tambah: Admin dan Dept Head. Ubah: Admin, Dept Head, dan PIC (sebatas bagian yang ditugaskan). Hapus: Admin.
+    // Kategori/subkategori: semua peran boleh MELIHAT. Tambah kategori: Admin dan Dept Head; tambah subkategori: Admin, Dept Head, dan PIC. Ubah: Admin, Dept Head, dan PIC (sebatas bagian yang ditugaskan). Hapus: Admin.
     // Pembatasan tambah/ubah dijaga di MasterController::simpanKategori
     Route::get('/master', [MasterController::class, 'index'])->name('master');
     Route::post('/master/kategori', [MasterController::class, 'simpanKategori'])->name('master.simpan');

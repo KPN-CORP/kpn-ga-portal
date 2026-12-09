@@ -17,7 +17,7 @@ use App\Support\budget_s\BudgetCatat;
 use App\Support\budget_s\BudgetPeran;
 use Illuminate\Http\Request;
 
-/** Master tahun, kategori, subkategori. Tahun/kunci/hapus: Admin (dijaga di route). Tambah kategori/sub: Admin dan Dept Head. Ubah: Admin, Dept Head, dan PIC (sebatas bagian yang ditugaskan). */
+/** Master tahun, kategori, subkategori. Tahun/kunci/hapus: Admin (dijaga di route). Tambah kategori: Admin dan Dept Head. Tambah sub: Admin, Dept Head, dan PIC (di kategori Dept Head-nya yang boleh ia ubah). Ubah: Admin, Dept Head, dan PIC (sebatas bagian yang ditugaskan). */
 class MasterController extends Controller
 {
     public function index(Request $r)
@@ -56,7 +56,9 @@ class MasterController extends Controller
             ->sortBy(fn ($k) => $k->kunciUrut())->values();
         if ($tahunPilih) {
             // Hanya kategori dan subkategori yang punya item di tahun yang dipilih
-            $kategori = $kategori->each(fn ($k) => $k->setRelation('subs', $k->subs->filter(fn ($sb) => isset($tahunSub[$sb->id]))->values()))
+            // Subkategori yang belum punya item sama sekali (baru dibuat) tetap tampil supaya langsung bisa diisi
+            $subBaru = BudgetSub::doesntHave('items')->pluck('id')->flip();
+            $kategori = $kategori->each(fn ($k) => $k->setRelation('subs', $k->subs->filter(fn ($sb) => isset($tahunSub[$sb->id]) || $subBaru->has($sb->id))->values()))
                 ->filter(fn ($k) => $k->subs->isNotEmpty())->values();
         }
 
@@ -95,6 +97,7 @@ class MasterController extends Controller
 
         return view('budget_p.master.index', [
             'bolehTambah' => BudgetPeran::bisaTambahMaster($user),
+            'bolehTambahSub' => $kategori->mapWithKeys(fn ($k) => [$k->id => BudgetPeran::bisaTambahSub($k, $user)])->all(),
             'bolehUbahK' => $bolehUbahK,
             'bolehUbahS' => $bolehUbahS,
             'picKat' => $picKat,
@@ -179,9 +182,9 @@ class MasterController extends Controller
         $ubah = $r->filled('id');
         $ubahKategori = $ubah && $r->input('jenis') === 'kategori';
 
-        // PIC boleh mengubah bagian yang ditugaskan, tetapi tidak menambah kategori/subkategori baru
-        if (!$ubah && !BudgetPeran::bisaTambahMaster($user)) {
-            return back()->withErrors(['master' => 'PIC tidak bisa menambah kategori atau subkategori baru. Minta Dept Head menambahkannya; Anda tetap bisa mengubah bagian yang ditugaskan kepada Anda.']);
+        // PIC boleh menambah SUBkategori (di kategori Dept Head-nya yang boleh ia ubah), tetapi tidak menambah kategori baru
+        if (!$ubah && $r->input('jenis') === 'kategori' && !BudgetPeran::bisaTambahMaster($user)) {
+            return back()->withErrors(['master' => 'PIC tidak bisa menambah kategori baru. Minta Dept Head menambahkannya; Anda tetap bisa menambah subkategori di kategori yang ditugaskan kepada Anda.']);
         }
         $data = [
             'nama' => $r->input('nama'),
@@ -230,6 +233,10 @@ class MasterController extends Controller
             abort_unless(BudgetPeran::bisaUbahSub($s, $user), 403);
         }
         abort_unless(BudgetKategori::terlihatOleh($user)->whereKey($data['kategori_id'])->exists(), 403);
+        if (!$ubah) {
+            $induk = BudgetKategori::findOrFail($data['kategori_id']);
+            abort_unless(BudgetPeran::bisaTambahSub($induk, $user), 403, 'Anda tidak bisa menambah subkategori di kategori ini.');
+        }
 
         if ($r->filled('id')) {
             $s = BudgetSub::findOrFail($r->input('id'));

@@ -22,7 +22,7 @@
             @if($admin)
                 Kelola tahun anggaran, kategori, dan subkategori seluruh departemen.
             @elseif($isPic)
-                Anda bisa mengubah nama, urutan, dan status kategori atau subkategori yang ditugaskan kepada Anda. Menambah yang baru dilakukan Dept Head.
+                Anda bisa mengubah nama, urutan, dan status kategori atau subkategori yang ditugaskan kepada Anda. Anda bisa menambah subkategori di kategori tersebut; kategori baru ditambahkan Dept Head.
             @else
                 Tambah dan atur kategori serta subkategori departemen Anda. Yang Anda buat hanya terlihat oleh Anda dan PIC yang ditugaskan, tidak bercampur dengan Dept Head lain.
             @endif
@@ -120,7 +120,7 @@
                     @empty
                         <div class="pg-sub"><span class="lbl" style="grid-column:1/-1">Belum ada subkategori{{ $tahunPilih ? ' di tahun ' . $tahunPilih : '' }}.</span></div>
                     @endforelse
-                    @if($bolehTambah)
+                    @if($bolehTambahSub[$k->id] ?? false)
                         <div class="pg-foot">
                             <button type="button" class="btn sm pr" data-d="{{ json_encode(['kategori_id' => $k->id, 'urut' => $k->subs->count() + 1, 'kategori' => $k->nama]) }}" onclick="subModal(JSON.parse(this.dataset.d))">+ Tambah subkategori</button>
                         </div>
