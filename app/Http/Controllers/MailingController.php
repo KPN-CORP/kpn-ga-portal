@@ -195,6 +195,52 @@ class MailingController extends Controller
         return view('mailing.index', compact('mailings', 'canViewAll', 'pelangganId'));
     }
 
+    /**
+     * Grafik: jumlah mailing yang sudah diserahkan ke user (status Selesai) per bulan, satu tahun.
+     * Khusus admin mailing (mailing_proses = 1); user lain mendapat 403. Menu sidebarnya memakai syarat yang sama.
+     */
+    public function chart(Request $request)
+    {
+        $accessMenu = $this->getUserAccess();
+        if (!$accessMenu || (int) ($accessMenu->mailing_proses ?? 0) !== 1) {
+            abort(403, 'Grafik mailing hanya untuk admin.');
+        }
+
+        $tahunIni  = (int) now()->format('Y');
+        $minTanggal = Mailing::where('mailing_status', 'Selesai')->whereNotNull('mailing_tanggal_selesai')->min('mailing_tanggal_selesai');
+        $tahunAwal = $minTanggal ? min((int) substr((string) $minTanggal, 0, 4), $tahunIni) : $tahunIni;
+        $tahunAwal = max($tahunAwal, 2000);
+
+        $tahun = (int) $request->input('tahun', $tahunIni);
+        if ($tahun < $tahunAwal || $tahun > $tahunIni) {
+            $tahun = $tahunIni;
+        }
+
+        // Jumlah per bulan berdasarkan tanggal diserahkan (mailing_tanggal_selesai)
+        $perBulan = Mailing::where('mailing_status', 'Selesai')
+            ->whereYear('mailing_tanggal_selesai', $tahun)
+            ->selectRaw('MONTH(mailing_tanggal_selesai) as bln, COUNT(*) as jml')
+            ->groupBy('bln')
+            ->pluck('jml', 'bln');
+
+        $counts = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $counts[] = (int) ($perBulan[$m] ?? 0);
+        }
+
+        // Rata-rata dihitung per bulan yang sudah berjalan (tahun ini sampai bulan ini; tahun lalu 12 bulan)
+        $bulanBerjalan = $tahun === $tahunIni ? (int) now()->format('n') : 12;
+        $total   = array_sum($counts);
+        $rata    = $bulanBerjalan > 0 ? round($total / $bulanBerjalan, 1) : 0;
+        $maxJml  = max($counts);
+        $bulanTertinggi = $maxJml > 0 ? array_search($maxJml, $counts, true) : null;
+
+        $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $years  = range($tahunIni, $tahunAwal);
+
+        return view('mailing.chart', compact('tahun', 'years', 'labels', 'counts', 'total', 'rata', 'maxJml', 'bulanTertinggi', 'bulanBerjalan'));
+    }
+
     public function proses()
     {
         $today = Carbon::now()->format('Y-m-d');

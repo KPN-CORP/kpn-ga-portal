@@ -1,5 +1,9 @@
 @extends('layouts.app-sidebar')
 
+@section('sidebar_navigation')
+    @include('mailing.partials.sidebar')
+@endsection
+
 @section('content')
 <div class="space-y-6">
 

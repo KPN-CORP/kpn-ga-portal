@@ -1,0 +1,13 @@
+diff --git a/resources/views/apartemen/admin/dashboard.blade.php b/resources/views/apartemen/admin/dashboard.blade.php
+index 1135129..bb95ee4 100644
+--- a/resources/views/apartemen/admin/dashboard.blade.php
++++ b/resources/views/apartemen/admin/dashboard.blade.php
+@@ -354,7 +354,7 @@ function datasets() {
+             type: 'bar', label: u, data: hidden.has(u) ? LABELS.map(() => 0) : SERIES[u],
+             backgroundColor: LABELS.map((_, m) => shade(COLOR[u], m)),
+             borderRadius: 4, borderSkipped: false, stack: 'bu', barPercentage: 0.65, categoryPercentage: 0.8,
+-            datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, color: TEXT[u], anchor: 'center', align: 'center', font: { weight: 'bold', size: 11 } }
++            datalabels: { display: false } // angka per Bisnis Unit cukup di tooltip, panel, dan legenda; di batang hanya total
+         }));
+         // garis tak terlihat hanya untuk menampilkan total di atas batang
+         bars.push({

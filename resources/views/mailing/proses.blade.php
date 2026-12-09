@@ -1,6 +1,10 @@
 {{-- [file name]: proses.blade.php --}}
 @extends('layouts.app-sidebar')
 
+@section('sidebar_navigation')
+    @include('mailing.partials.sidebar')
+@endsection
+
 @section('content')
 @php
     // Filter dianggap aktif hanya jika nilainya terisi (bukan sekadar ada di URL)

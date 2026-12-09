@@ -28,7 +28,7 @@ use App\Services\Apartemen\UnitService;
 class AdminController extends Controller
 {
     // DASHBOARD ADMIN
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         // Status unit mengikuti penempatan yang benar-benar berjalan (bukan status basi).
         UnitService::sinkronSemua();
@@ -82,13 +82,129 @@ class AdminController extends Controller
             ->where('status', 'MAINTENANCE')
             ->get();
 
+        $chartPenginap = $this->penginapPerBulan($request);
+
         return view('apartemen.admin.dashboard', compact(
             'stats',
             'pendingRequests',
             'upcomingCheckouts',
             'overdueAssigns',
-            'maintenanceUnits'
+            'maintenanceUnits',
+            'chartPenginap'
         ));
+    }
+
+    // Grafik dashboard: jumlah penghuni yang menginap per bulan (Jan-Des) pada satu tahun, beserta
+    // daftar namanya untuk panel kanan. Orang dihitung sekali per bulan (berdasarkan id karyawan).
+    // Penempatan dianggap menginap pada bulan yang beririsan dengan jadwalnya; yang sudah lewat jadwal
+    // tapi belum check-out masih dihitung sampai hari ini (sama dengan halaman Laporan).
+    // Datanya ikut route dashboard, jadi akses mengikuti middleware apartemen.access:apt_admin.
+    private function penginapPerBulan(Request $request): array
+    {
+        $now       = now();
+        $tahunIni  = (int) $now->format('Y');
+        $minMulai  = ApartemenAssign::whereIn('status', ['AKTIF', 'SELESAI'])->min('tanggal_mulai');
+        $tahunAwal = $minMulai ? min((int) substr((string) $minMulai, 0, 4), $tahunIni) : $tahunIni;
+        $tahunAwal = max($tahunAwal, 2000);
+
+        $tahun = (int) $request->input('tahun', $tahunIni);
+        if ($tahun < $tahunAwal || $tahun > $tahunIni + 1) {
+            $tahun = $tahunIni;
+        }
+
+        $awalTahun  = Carbon::create($tahun, 1, 1)->startOfDay();
+        $akhirTahun = Carbon::create($tahun, 12, 31)->endOfDay();
+
+        $penghuni = ApartemenPenghuni::whereNull('deleted_at')
+            ->whereHas('assign', function ($a) use ($awalTahun, $akhirTahun, $now) {
+                $a->whereIn('status', ['AKTIF', 'SELESAI'])
+                  ->whereDate('tanggal_mulai', '<=', $akhirTahun)
+                  ->where(function ($w) use ($awalTahun, $now) {
+                      $w->whereDate('tanggal_selesai', '>=', $awalTahun)
+                        ->orWhere(fn($x) => $x->where('status', 'AKTIF')->where('tanggal_selesai', '<', $now));
+                  });
+            })
+            ->with('assign.unit.apartemen', 'assign.request.user')
+            ->get();
+
+        $buCache = [];
+        $bulan = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $bulan[$m] = [];
+        }
+
+        foreach ($penghuni as $pg) {
+            $a = $pg->assign;
+            if (!$a || !$a->tanggal_mulai || !$a->tanggal_selesai) {
+                continue;
+            }
+
+            $mulai   = $a->tanggal_mulai->copy()->startOfDay();
+            $selesai = $a->tanggal_selesai->copy()->endOfDay();
+            if ($a->status === 'AKTIF' && $selesai->lt($now)) {
+                $selesai = $now->copy();
+            }
+
+            [, $statusText] = $this->reportStatus($a);
+
+            // Bisnis unit = bisnis unit pemohon (sama dengan filter Riwayat/Laporan); cadangan: unit kerja penghuni.
+            $pemohon = optional($a->request)->user;
+            $uid     = $pemohon->id ?? 0;
+            if (!array_key_exists($uid, $buCache)) {
+                $buCache[$uid] = BisnisUnit::resolveNamaForUser($pemohon);
+            }
+            $bu = $buCache[$uid] ?: ($pg->unit_kerja ?: 'Lainnya');
+
+            $kunci = $pg->id_karyawan ?: ('nama:' . $pg->nama);
+
+            for ($m = 1; $m <= 12; $m++) {
+                $awalBulan  = Carbon::create($tahun, $m, 1)->startOfDay();
+                $akhirBulan = $awalBulan->copy()->endOfMonth();
+                if ($mulai->gt($akhirBulan) || $selesai->lt($awalBulan)) {
+                    continue;
+                }
+                if (isset($bulan[$m][$kunci])) {
+                    continue; // satu orang dihitung sekali per bulan
+                }
+                $bulan[$m][$kunci] = [
+                    'nama'       => $pg->nama,
+                    'bu'         => $bu,
+                    'nik'        => $pg->id_karyawan,
+                    'unit_kerja' => $pg->unit_kerja,
+                    'apartemen'  => $a->unit->apartemen->nama_apartemen ?? '-',
+                    'unit'       => $a->unit->nomor_unit ?? '-',
+                    'periode'    => $a->tanggal_mulai->format('d/m/Y') . ' - ' . $a->tanggal_selesai->format('d/m/Y'),
+                    'status'     => $statusText,
+                ];
+            }
+        }
+
+        $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $counts = [];
+        $people = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $rows = collect($bulan[$m])->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+            $counts[] = count($rows);
+            $people[] = $rows;
+        }
+
+        // Bisnis unit yang muncul di tahun ini (urut abjad) + jumlah per bulan untuk tiap bisnis unit.
+        $units  = collect($people)->flatten(1)->pluck('bu')->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+        $series = [];
+        foreach ($units as $u) {
+            $series[$u] = array_map(fn($rows) => count(array_filter($rows, fn($r) => $r['bu'] === $u)), $people);
+        }
+
+        return [
+            'tahun'  => $tahun,
+            'years'  => range($tahunIni + 1, $tahunAwal),
+            'labels' => $labels,
+            'counts' => $counts,
+            'units'  => $units,
+            'series' => $series,
+            'people' => $people,
+            'total'  => collect($bulan)->flatMap(fn($r) => array_keys($r))->unique()->count(),
+        ];
     }
 
     public function calendarEvents()

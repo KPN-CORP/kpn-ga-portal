@@ -198,6 +198,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [MailingController::class, 'index'])->name('index');
         Route::get('/proses', [MailingController::class, 'proses'])->name('proses');
         Route::get('/create', [MailingController::class, 'create'])->name('create');
+        // Grafik jumlah mailing yang diserahkan ke user per bulan (khusus admin mailing, dicek di controller)
+        Route::get('/chart', [MailingController::class, 'chart'])->name('chart');
         Route::post('/store-bulk', [MailingController::class, 'storeBulk'])->name('store.bulk');
         Route::post('/lantai47/{id}', [MailingController::class, 'lantai47'])->name('lantai47');
         Route::post('/selesai/{id}', [MailingController::class, 'selesai'])->name('selesai');

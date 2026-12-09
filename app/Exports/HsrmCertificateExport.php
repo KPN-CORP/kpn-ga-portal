@@ -52,7 +52,7 @@ class HsrmCertificateExport implements FromQuery, WithHeadings, WithMapping, Sho
     public function headings(): array
     {
         return [
-            'Employee Name',
+            'Name',
             'Certificate Number',
             'Certificate Type',
             'Issuing Authority',
