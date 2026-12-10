@@ -74,7 +74,7 @@ class KartuPinjamController extends IDCardBaseController
 
         $v = Validator::make($req->all(), [
             'nomor_kartu' => 'required|string|max:50|unique:idcard_kartu_pinjam,nomor_kartu',
-            'jenis'       => 'required|in:magang,visitor,umum',
+            'jenis'       => 'required|in:' . implode(',', array_keys(IdCardKartuPinjam::JENIS_LABELS)),
             'keterangan'  => 'nullable|string|max:255',
         ], ['nomor_kartu.unique' => 'Nomor kartu ini sudah terdaftar.']);
         if ($v->fails()) {
@@ -101,7 +101,7 @@ class KartuPinjamController extends IDCardBaseController
         $kartu = IdCardKartuPinjam::findOrFail($id);
 
         $v = Validator::make($req->all(), [
-            'jenis'      => 'required|in:magang,visitor,umum',
+            'jenis'      => 'required|in:' . implode(',', array_keys(IdCardKartuPinjam::JENIS_LABELS)),
             'keterangan' => 'nullable|string|max:255',
         ]);
         if ($v->fails()) {

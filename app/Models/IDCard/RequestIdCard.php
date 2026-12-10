@@ -22,6 +22,7 @@ class RequestIdCard extends Model
         'magang'           => 'Magang',
         'magang_extend'    => 'Magang Extend',
         'visitor'          => 'Visitor',
+        'vip'              => 'VIP',
         'request_item'     => 'Request Item',
     ];
 
@@ -31,7 +32,10 @@ class RequestIdCard extends Model
     ];
 
     // Kategori yang punya masa aktif (Masa Berlaku s/d Sampai Tanggal) + nomor kartu
-    public const KATEGORI_PERIODE = ['magang', 'magang_extend', 'visitor'];
+    public const KATEGORI_PERIODE = ['magang', 'magang_extend', 'visitor', 'vip'];
+
+    // Tamu: alurnya sama (nomor kartu diisi saat approve, boleh 1 hari, bisa extend)
+    public const KATEGORI_TAMU = ['visitor', 'vip'];
 
     public const STATUS_LABELS = [
         'pending'  => 'Menunggu',
@@ -53,7 +57,7 @@ class RequestIdCard extends Model
     public const KATEGORI_ITEM_SATUAN = ['request_item'];
 
     // Kartu fisik yang harus dikembalikan ke GA (magang & visitor)
-    public const KATEGORI_KEMBALI = ['magang', 'magang_extend', 'visitor'];
+    public const KATEGORI_KEMBALI = ['magang', 'magang_extend', 'visitor', 'vip'];
 
     public const RETURN_STATUS_LABELS = [
         'none'      => 'Belum dikembalikan',
@@ -216,7 +220,7 @@ class RequestIdCard extends Model
      */
     public function getIsVisitorAktifAttribute(): bool
     {
-        return $this->kategori === 'visitor'
+        return in_array($this->kategori, self::KATEGORI_TAMU, true)
             && $this->status === 'approved'
             && (bool) $this->is_active
             && $this->sampai_tanggal

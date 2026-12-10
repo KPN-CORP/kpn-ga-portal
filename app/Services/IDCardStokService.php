@@ -280,7 +280,11 @@ class IDCardStokService
     public function nomorTersedia(string $kategori): Collection
     {
         try {
-            $jenis = $kategori === 'visitor' ? ['visitor', 'umum'] : ['magang', 'umum'];
+            $jenis = match ($kategori) {
+                'vip'     => ['vip'],
+                'visitor' => ['visitor', 'umum'],
+                default   => ['magang', 'umum'],
+            };
             $kartu = IdCardKartuPinjam::where('is_active', 1)->whereIn('jenis', $jenis)->orderBy('nomor_kartu')->get();
 
             return $this->statusKartuPinjam($kartu)
@@ -305,7 +309,7 @@ class IDCardStokService
             }
             IdCardKartuPinjam::create([
                 'nomor_kartu' => $nomor,
-                'jenis'       => $kategori === 'visitor' ? 'visitor' : 'magang',
+                'jenis'       => in_array($kategori, RequestIdCard::KATEGORI_TAMU, true) ? $kategori : 'magang',
                 'is_active'   => 1,
                 'created_by'  => $userId,
             ]);

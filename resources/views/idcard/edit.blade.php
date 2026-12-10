@@ -26,9 +26,9 @@
         @php $kunciVisitor = $data->status !== 'pending'; @endphp
         @if($kunciVisitor)
             <div class="bg-blue-50 border border-blue-200 text-blue-800 text-sm px-4 py-3 rounded mb-4">
-                Visitor ini masih aktif, sehingga Anda dapat mengubah lantai, masa aktif, dan nomor kartu. Kategori tidak dapat diubah.
+                {{ $data->kategori_text }} ini masih aktif, sehingga Anda dapat mengubah lantai, masa aktif, dan nomor kartu. Kategori tidak dapat diubah.
             </div>
-            <input type="hidden" name="kategori" value="visitor">
+            <input type="hidden" name="kategori" value="{{ $data->kategori }}">
         @endif
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
             <div>
@@ -111,7 +111,7 @@
             `;
         }
 
-        if (val === 'magang' || val === 'magang_extend' || val === 'visitor') {
+        if (val === 'magang' || val === 'magang_extend' || val === 'visitor' || val === 'vip') {
             html += `
                 <div>
                     <label class="block text-sm font-medium mb-1">Masa Berlaku *</label>
@@ -121,7 +121,7 @@
                     <label class="block text-sm font-medium mb-1">Sampai Tanggal *</label>
                     <input type="date" name="sampai_tanggal" value="{{ old('sampai_tanggal', optional($data->sampai_tanggal)->format('Y-m-d')) }}" class="w-full border p-2 rounded" required>
                 </div>
-                ${(val === 'visitor' && {{ $data->status === 'pending' ? 'true' : 'false' }}) ? '' : `
+                ${((val === 'visitor' || val === 'vip') && {{ $data->status === 'pending' ? 'true' : 'false' }}) ? '' : `
                 <div>
                     <label class="block text-sm font-medium mb-1">Nomor Kartu *</label>
                     <input type="text" name="nomor_kartu" value="{{ old('nomor_kartu', $data->nomor_kartu) }}" class="w-full border p-2 rounded" required>

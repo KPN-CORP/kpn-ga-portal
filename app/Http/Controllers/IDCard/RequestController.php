@@ -49,11 +49,11 @@ class RequestController extends IDCardBaseController
         $jenis = $req->get('jenis');
         $q     = trim((string) $req->get('q', ''));
 
-        if (!in_array($jenis, ['magang', 'visitor'], true) || mb_strlen($q) < 2) {
+        if (!in_array($jenis, ['magang', 'visitor', 'vip'], true) || mb_strlen($q) < 2) {
             return response()->json([]);
         }
 
-        $kategori = $jenis === 'magang' ? ['magang', 'magang_extend'] : ['visitor'];
+        $kategori = $jenis === 'magang' ? ['magang', 'magang_extend'] : [$jenis];
 
         // 1) NIK yang cocok dengan kata kunci (nama / NIK / nomor kartu)
         $niks = RequestIdCard::whereIn('kategori', $kategori)
@@ -130,12 +130,12 @@ class RequestController extends IDCardBaseController
         $req->merge(['kategori' => $kategori]);
 
         // Extend (magang_extend / visitor mode extend) wajib menunjuk data lama
-        $wajibExtend = $kategori === 'magang_extend' || ($kategori === 'visitor' && $mode === 'extend');
+        $wajibExtend = $kategori === 'magang_extend' || (in_array($kategori, RequestIdCard::KATEGORI_TAMU, true) && $mode === 'extend');
 
         $validationRules = [
             'nik'      => 'required|string|max:50',
             'nama'     => 'required|string|max:100',
-            'kategori' => 'required|in:karyawan_baru,karyawan_mutasi,ganti_kartu,magang,magang_extend,visitor,request_item',
+            'kategori' => 'required|in:karyawan_baru,karyawan_mutasi,ganti_kartu,magang,magang_extend,visitor,vip,request_item',
             'bisnis_unit_id' => 'required|exists:tb_bisnis_unit,id_bisnis_unit',
             'keterangan' => 'required|string|max:255'
         ];
@@ -187,8 +187,8 @@ class RequestController extends IDCardBaseController
                 'integer',
                 function ($attribute, $value, $fail) use ($req, $kategori) {
                     $src = RequestIdCard::find($value);
-                    $jenisOk = $src && ($kategori === 'visitor'
-                        ? $src->kategori === 'visitor'
+                    $jenisOk = $src && (in_array($kategori, RequestIdCard::KATEGORI_TAMU, true)
+                        ? $src->kategori === $kategori
                         : in_array($src->kategori, ['magang', 'magang_extend']));
                     if (!$src || $src->status !== 'approved' || !$jenisOk || $src->nik !== $req->nik) {
                         $fail('Data lama untuk extend tidak valid. Silakan cari dan pilih ulang.');
@@ -202,10 +202,10 @@ class RequestController extends IDCardBaseController
             $validationRules['foto'] = 'required|image|mimes:jpg,jpeg,png|max:10240';
         }
 
-        if (in_array($kategori, ['magang', 'magang_extend', 'visitor'])) {
+        if (in_array($kategori, RequestIdCard::KATEGORI_PERIODE)) {
             $validationRules['masa_berlaku'] = 'required|date';
             // Visitor boleh kunjungan 1 hari (sampai = mulai), magang harus setelah tanggal mulai
-            $validationRules['sampai_tanggal'] = $kategori === 'visitor'
+            $validationRules['sampai_tanggal'] = in_array($kategori, RequestIdCard::KATEGORI_TAMU, true)
                 ? 'required|date|after_or_equal:masa_berlaku'
                 : 'required|date|after:masa_berlaku';
             if ($kategori === 'magang') {
@@ -291,7 +291,7 @@ class RequestController extends IDCardBaseController
                 $dataToCreate['foto'] = $filename;
             }
 
-            if (in_array($kategori, ['magang', 'magang_extend', 'visitor'])) {
+            if (in_array($kategori, RequestIdCard::KATEGORI_PERIODE)) {
                 $dataToCreate['masa_berlaku'] = $req->masa_berlaku;
                 $dataToCreate['sampai_tanggal'] = $req->sampai_tanggal;
                 $dataToCreate['nomor_kartu'] = $req->nomor_kartu;

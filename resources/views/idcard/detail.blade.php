@@ -22,7 +22,7 @@
         'return_rejected'  => ['Pengembalian ditolak',   'bg-red-100',    'text-red-600',    'M6 18L18 6M6 6l12 12'],
     ];
     $isMagang = in_array($data->kategori, ['magang', 'magang_extend']);
-    $isPeriode = $isMagang || $data->kategori === 'visitor';
+    $isPeriode = $isMagang || in_array($data->kategori, \App\Models\IDCard\RequestIdCard::KATEGORI_TAMU, true);
 @endphp
 <div class="bg-white shadow rounded-lg p-6">
     <h2 class="text-2xl font-semibold mb-4 text-left">Detail Request ID Card</h2>
@@ -158,7 +158,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Kartu *</label>
-                        <input type="text" name="nomor_kartu" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="{{ $data->nomor_kartu ?? '' }}" placeholder="{{ $data->kategori === 'visitor' ? 'Kata atau angka, contoh: VISITOR 05 / 1234' : 'Contoh: MAG20240115001' }}" maxlength="50" required list="kartuTersediaList" autocomplete="off">
+                        <input type="text" name="nomor_kartu" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="{{ $data->nomor_kartu ?? '' }}" placeholder="{{ in_array($data->kategori, ['visitor', 'vip'], true) ? 'Kata atau angka, contoh: VISITOR 05 / 1234' : 'Contoh: MAG20240115001' }}" maxlength="50" required list="kartuTersediaList" autocomplete="off">
                         @if(isset($kartuTersedia) && $kartuTersedia->isNotEmpty())
                             <datalist id="kartuTersediaList">
                                 @foreach($kartuTersedia as $nomorKartu)
@@ -207,7 +207,7 @@
                 Kartu ini saat ini <strong>{{ $data->is_active ? 'aktif' : 'nonaktif' }}</strong>.
             </p>
             @if(!empty($canEditLantai))
-                <a href="{{ route('idcard.edit', $data->id) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-yellow-600 text-white rounded-md hover:bg-yellow-700">{{ $data->kategori === 'visitor' ? 'Edit Visitor' : 'Edit Lantai' }}</a>
+                <a href="{{ route('idcard.edit', $data->id) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-yellow-600 text-white rounded-md hover:bg-yellow-700">{{ in_array($data->kategori, ['visitor', 'vip'], true) ? 'Edit ' . \App\Models\IDCard\RequestIdCard::KATEGORI_LABELS[$data->kategori] : 'Edit Lantai' }}</a>
             @endif
             @if($data->is_active)
                 <button type="button" data-toggle-card="nonaktif" data-id="{{ $data->id }}" data-nama="{{ $data->nama }}" data-nomor="{{ $data->nomor_kartu }}"

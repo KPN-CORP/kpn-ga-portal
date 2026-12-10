@@ -37,7 +37,7 @@
             @if($kartuRingkas)
                 <div class="bg-white border rounded-xl p-4">
                     <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-semibold text-gray-800">Kartu Pinjam (Magang &amp; Visitor)</h3>
+                        <h3 class="font-semibold text-gray-800">Kartu Pinjam (Magang, Visitor &amp; VIP)</h3>
                         <a href="{{ route('idcard.kartu-pinjam') }}" class="text-xs text-blue-600 hover:underline">Lihat daftar</a>
                     </div>
                     <div class="grid grid-cols-4 gap-3">

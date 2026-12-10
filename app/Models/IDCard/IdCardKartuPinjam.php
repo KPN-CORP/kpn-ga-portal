@@ -5,7 +5,7 @@ namespace App\Models\IDCard;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Daftar kartu fisik pinjam (magang / visitor). Tidak terkait stok.
+ * Daftar kartu fisik pinjam (magang / visitor / VIP). Tidak terkait stok.
  * Status "Digunakan" / "Ada" dihitung dari request_idcard oleh IDCardStokService::statusKartuPinjam().
  */
 class IdCardKartuPinjam extends Model
@@ -15,6 +15,7 @@ class IdCardKartuPinjam extends Model
     public const JENIS_LABELS = [
         'magang'  => 'Magang',
         'visitor' => 'Visitor',
+        'vip'     => 'VIP',
         'umum'    => 'Magang & Visitor',
     ];
 

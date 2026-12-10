@@ -63,7 +63,7 @@ class ApprovalController extends IDCardBaseController
                 ],
             ];
             if ($req->has('sampai_tanggal') && !empty($req->sampai_tanggal)) {
-                $rules['sampai_tanggal'] = $item->kategori === 'visitor'
+                $rules['sampai_tanggal'] = in_array($item->kategori, RequestIdCard::KATEGORI_TAMU, true)
                     ? 'date|after_or_equal:' . optional($item->masa_berlaku)->format('Y-m-d')
                     : 'date|after:masa_berlaku';
             }

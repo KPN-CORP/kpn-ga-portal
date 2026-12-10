@@ -49,7 +49,7 @@
                 </div>
             </div>
 
-            {{-- Pilihan New / Extend (Magang & Visitor) --}}
+            {{-- Pilihan New / Extend (Magang, Visitor & VIP) --}}
             <div id="modeBox" class="hidden">
                 <label class="block text-sm font-medium mb-1">Jenis Request *</label>
                 <div class="flex flex-wrap gap-6 text-sm">
@@ -140,7 +140,7 @@
 
             <div>
                 <label class="block text-sm font-medium mb-1">Lantai Kerja / Keterangan *</label>
-                <input type="text" name="keterangan" id="keterangan" value="{{ old('keterangan') }}" maxlength="255" class="w-full border border-gray-300 p-2 rounded text-sm" placeholder="Contoh: Lantai 42 (untuk Visitor: lantai yang dituju)" required>
+                <input type="text" name="keterangan" id="keterangan" value="{{ old('keterangan') }}" maxlength="255" class="w-full border border-gray-300 p-2 rounded text-sm" placeholder="Contoh: Lantai 42 (untuk Visitor / VIP: lantai yang dituju)" required>
             </div>
         </div>
 
@@ -195,8 +195,12 @@ document.addEventListener('DOMContentLoaded', function() {
         return modeExtend.checked ? 'extend' : 'new';
     }
 
+    function isTamu(k) {
+        return k === 'visitor' || k === 'vip';
+    }
+
     function isPeriodeKategori(k) {
-        return k === 'magang' || k === 'visitor';
+        return k === 'magang' || isTamu(k);
     }
 
     function generateNikMagang() {
@@ -208,10 +212,10 @@ document.addEventListener('DOMContentLoaded', function() {
         return `Intern${year}${month}${day}${counter}`;
     }
 
-    function generateNikVisitor() {
+    function generateNikVisitor(prefix) {
         const now = new Date();
         const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
-        return `Visitor${ymd}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+        return `${prefix}${ymd}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
     }
 
     function generateNomorKartuMagang() {
@@ -271,7 +275,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (mulai) mulai.value = item.masa_berlaku_baru || '';
         if (sampai) { sampai.value = ''; sampai.min = item.masa_berlaku_baru || ''; sampai.focus(); }
 
-        if (kategori === 'visitor') {
+        if (isTamu(kategori)) {
             // Nomor kartu visitor biasanya diisi saat approve; bawa nomor lama sebagai usulan
             removeVisitorNomorHidden();
             if (item.nomor_kartu) {
@@ -341,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function doSearch() {
         const kategori = kategoriSelect.value;
-        const jenis = kategori === 'visitor' ? 'visitor' : 'magang';
+        const jenis = isTamu(kategori) ? kategori : 'magang';
         const q = extendSearch.value.trim();
         if (q.length < 2) { extendResults.classList.add('hidden'); return; }
 
@@ -417,11 +421,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (periode) {
-            const nama = kategori === 'magang' ? 'Intern' : 'Visitor';
+            const nama = kategori === 'magang' ? 'Intern' : (kategori === 'vip' ? 'VIP' : 'Visitor');
             modeNewLabel.textContent = 'New ' + nama;
             modeExtendLabel.textContent = 'Extend ' + nama;
-            extendHint.textContent = kategori === 'visitor'
-                ? 'Hanya data visitor yang sudah disetujui. NIK dipakai ulang, tinggal isi masa aktif baru.'
+            extendHint.textContent = isTamu(kategori)
+                ? `Hanya data ${nama} yang sudah disetujui. NIK dipakai ulang, tinggal isi masa aktif baru.`
                 : 'Hanya data intern yang sudah disetujui. Nama, NIK, bisnis unit, nomor kartu, dan lantai terisi otomatis.';
 
             tanggalJoinContainer.style.display = 'none';
@@ -438,8 +442,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 nikInput.value = '';
                 nikInput.placeholder = 'Terisi otomatis setelah memilih data lama';
                 lockNik(true);
-            } else if (kategori === 'visitor') {
-                nikInput.value = generateNikVisitor();
+            } else if (isTamu(kategori)) {
+                nikInput.value = generateNikVisitor(nama);
                 lockNik(true);
             } else {
                 nikInput.value = generateNikMagang();
@@ -459,7 +463,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <label class="block text-sm font-medium mb-1">Sampai Tanggal *</label>
                             <input type="date" name="sampai_tanggal" class="w-full border border-gray-300 p-2 rounded text-sm" required>
                         </div>
-                        ${kategori === 'visitor' ? '' : `
+                        ${isTamu(kategori) ? '' : `
                         <div>
                             <label class="block text-sm font-medium mb-1">Nomor Kartu *</label>
                             <input type="text" name="nomor_kartu" class="w-full border border-gray-300 p-2 rounded text-sm" value="${nomorKartu}" ${nomorReadonly ? 'readonly style="background-color:#f3f4f6;"' : ''} required>

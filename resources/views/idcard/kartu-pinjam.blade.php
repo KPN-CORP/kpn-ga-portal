@@ -22,7 +22,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-xl font-semibold text-gray-800">Kartu Pinjam</h2>
-            <p class="text-xs text-gray-500 mt-1">Kartu fisik magang dan visitor. Hanya dicatat <b>Digunakan</b> atau <b>Ada</b>, tidak ikut hitungan stok.</p>
+            <p class="text-xs text-gray-500 mt-1">Kartu fisik magang, visitor, dan VIP. Hanya dicatat <b>Digunakan</b> atau <b>Ada</b>, tidak ikut hitungan stok.</p>
         </div>
         <button type="button" @click="add = true" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700">
             <i class="fas fa-plus mr-2"></i> Tambah Kartu

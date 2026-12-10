@@ -25,7 +25,7 @@
             <p class="text-xs text-gray-500 mt-1">
                 Tiap admin punya stok sendiri. Saat admin menyetujui request <b>Karyawan Baru, Karyawan Mutasi, dan Ganti Kartu</b>,
                 yang berkurang adalah stok admin yang menyetujui.
-                Magang dan visitor tidak dihitung di sini, lihat menu
+                Magang, visitor, dan VIP tidak dihitung di sini, lihat menu
                 <a href="{{ route('idcard.kartu-pinjam') }}" class="text-blue-600 hover:underline">Kartu Pinjam</a>.
             </p>
         </div>

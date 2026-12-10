@@ -100,7 +100,7 @@ class DetailController extends IDCardBaseController
         }
 
         // Kartu sudah disetujui selain visitor: hanya lantai yang boleh diubah
-        $lantaiSaja = $data->status !== 'pending' && $data->kategori !== 'visitor';
+        $lantaiSaja = $data->status !== 'pending' && !in_array($data->kategori, RequestIdCard::KATEGORI_TAMU, true);
 
         $bisnisUnits = DB::table('tb_bisnis_unit')->get();
         return view('idcard.edit', compact('data', 'bisnisUnits', 'lantaiSaja'));
@@ -119,7 +119,7 @@ class DetailController extends IDCardBaseController
         }
 
         // Kartu sudah disetujui selain visitor: hanya lantai (keterangan) yang diubah
-        if ($editVisitorAktif && $item->kategori !== 'visitor') {
+        if ($editVisitorAktif && !in_array($item->kategori, RequestIdCard::KATEGORI_TAMU, true)) {
             $v = Validator::make($req->all(), ['keterangan' => 'required|string|max:255']);
             if ($v->fails()) {
                 return back()->withErrors($v)->withInput();
@@ -142,12 +142,12 @@ class DetailController extends IDCardBaseController
         }
 
         // Visitor aktif (sudah disetujui): kategori terkunci
-        $kategori = $editVisitorAktif ? 'visitor' : $req->kategori;
+        $kategori = $editVisitorAktif ? $item->kategori : $req->kategori;
 
         $validationRules = [
             'nik'      => 'required|string|max:50',
             'nama'     => 'required|string|max:100',
-            'kategori' => 'required|in:karyawan_baru,karyawan_mutasi,ganti_kartu,magang,magang_extend,visitor,request_item',
+            'kategori' => 'required|in:karyawan_baru,karyawan_mutasi,ganti_kartu,magang,magang_extend,visitor,vip,request_item',
             'bisnis_unit_id' => 'required|exists:tb_bisnis_unit,id_bisnis_unit',
             'keterangan' => 'required|string|max:255'
         ];
@@ -177,10 +177,10 @@ class DetailController extends IDCardBaseController
             $validationRules['foto'] = 'nullable|image|mimes:jpg,jpeg,png|max:10240';
         }
 
-        if (in_array($kategori, ['magang', 'magang_extend', 'visitor'])) {
+        if (in_array($kategori, RequestIdCard::KATEGORI_PERIODE)) {
             $validationRules['masa_berlaku'] = 'required|date';
             // Visitor boleh kunjungan 1 hari (sampai = mulai), magang harus setelah tanggal mulai
-            $validationRules['sampai_tanggal'] = $kategori === 'visitor'
+            $validationRules['sampai_tanggal'] = in_array($kategori, RequestIdCard::KATEGORI_TAMU, true)
                 ? 'required|date|after_or_equal:masa_berlaku'
                 : 'required|date|after:masa_berlaku';
             if ($kategori === 'magang') {
@@ -255,7 +255,7 @@ class DetailController extends IDCardBaseController
                 $item->tanggal_join = $req->tanggal_join;
             }
 
-            if (in_array($kategori, ['magang', 'magang_extend', 'visitor'])) {
+            if (in_array($kategori, RequestIdCard::KATEGORI_PERIODE)) {
                 $item->masa_berlaku = $req->masa_berlaku;
                 $item->sampai_tanggal = $req->sampai_tanggal;
                 $item->nomor_kartu = $req->nomor_kartu;
