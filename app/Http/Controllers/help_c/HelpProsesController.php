@@ -618,6 +618,12 @@ class HelpProsesController extends Controller
             return redirect()->route('no-access');
         }
 
+        // Default periode dashboard = tahun berjalan (1 Jan - 31 Des). Halaman lain tetap bulan berjalan.
+        if (!$request->hasAny(['dari', 'sampai', 'tahun', 'bulan'])) {
+            $thn = now()->year;
+            $request->merge(['dari' => "{$thn}-01-01", 'sampai' => "{$thn}-12-31"]);
+        }
+
         // Dipakai hanya untuk periode & pencarian; hak akses/filter BU bawaannya tidak dipakai di halaman ini.
         $f = $this->siapkanFilter($request, false);
         $rentang  = $f['rentang'];
