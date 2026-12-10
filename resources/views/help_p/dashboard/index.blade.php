@@ -38,9 +38,9 @@
     {{-- KPI --}}
     <div class="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p class="text-xs font-medium text-slate-500">Total dinilai</p>
-            <p class="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">{{ number_format($totalDinilai) }}</p>
-            <p class="mt-1 text-xs text-slate-400">Tanpa tiket dialihkan</p>
+            <p class="text-xs font-medium text-slate-500">Total tiket selesai</p>
+            <p class="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">{{ number_format($totalSemua) }}</p>
+            <p class="mt-1 text-xs text-slate-400 tabular-nums">{{ number_format($totalDinilai) }} dinilai + {{ number_format($tot['alih']) }} dialihkan</p>
         </div>
         @foreach($kelompok as $k => $info)
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
