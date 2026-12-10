@@ -38,7 +38,15 @@ class BarangController extends Controller
             }
         }
 
-        $barang = $query->orderBy('kode_barang')->paginate(15)->withQueryString();
+        // Urutan: Bisnis Unit (yang belum punya BU paling bawah), Kode, lalu Nama Barang
+        $barang = $query
+            ->orderByRaw('stock_ctl_barang.id_bisnis_unit IS NULL')
+            ->orderBy(BisnisUnit::select('nama_bisnis_unit')
+                ->whereColumn('tb_bisnis_unit.id_bisnis_unit', 'stock_ctl_barang.id_bisnis_unit'))
+            ->orderBy('kode_barang')
+            ->orderBy('nama_barang')
+            ->paginate(15)
+            ->withQueryString();
         $units  = $isSuper ? BisnisUnit::orderBy('nama_bisnis_unit')->get() : collect();
 
         return view('stock-ctl.barang.index', compact('barang', 'units'));

@@ -14,7 +14,6 @@
         'lewat'  => ['label' => "{$batasHari} hari ke atas",     'warna' => '#dc2626'],
         'vendor' => ['label' => 'Vendor',                        'warna' => '#7c3aed'],
     ];
-    $warnaAlih  = '#d97706';   // dialihkan keluar
     $warnaTerima = '#0891b2';  // terima pengalihan
 @endphp
 
@@ -34,11 +33,11 @@
     </div>
 
     <div class="mb-6">
-        @include('help_p.partials.grafik-filter', ['aksi' => 'help.dashboard', 'tampilStatus' => false])
+        @include('help_p.partials.grafik-filter', ['aksi' => 'help.dashboard', 'tampilStatus' => false, 'tampilCari' => false])
     </div>
 
     {{-- KPI --}}
-    <div class="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p class="text-xs font-medium text-slate-500">Total tiket selesai</p>
             <p class="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">{{ number_format($totalSemua) }}</p>
@@ -53,13 +52,6 @@
                 <p class="mt-1 text-xs text-slate-400 tabular-nums">dari {{ number_format($totalDinilai) }} dinilai</p>
             </div>
         @endforeach
-        <div class="rounded-xl border border-dashed border-slate-300 bg-white p-4 shadow-sm">
-            <p class="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full" style="background: {{ $warnaAlih }};"></span>Tiket dialihkan (tidak dinilai)
-            </p>
-            <p class="mt-1.5 text-2xl font-semibold tabular-nums" style="color: {{ $warnaAlih }};">{{ number_format($tot['alih']) }}</p>
-            <p class="mt-1 text-xs text-slate-400">Dialihkan antar BU / eskalasi GA Corp</p>
-        </div>
     </div>
 
     {{-- GRAFIK PER BU --}}
@@ -67,7 +59,7 @@
         <div>
             <h3 class="text-sm font-semibold text-slate-900">Tiket Selesai per Bisnis Unit</h3>
             <p class="text-xs text-slate-400 mt-0.5 max-w-2xl">
-                BU = BU admin yang menyelesaikan tiket (data user). Hanya tiket yang dinilai; pengalihan ditulis terpisah di bawah nama BU dan di grafik berikutnya.
+                BU = BU admin yang menyelesaikan tiket (data user). Hanya tiket yang dinilai; pengalihan yang diterima ditulis di bawah nama BU.
                 Diurutkan dari "{{ $batasHari }} hari ke atas" terbanyak. Klik batang untuk melihat daftar tiket di panel kanan; klik nama BU untuk memfilter.
             </p>
         </div>
@@ -138,9 +130,6 @@
                                         {{ number_format($b['total']) }} tiket
                                         @if($b['total'] < 5)<span class="ml-1 text-slate-400">· n kecil</span>@endif
                                     </p>
-                                    @if($b['keluar'] > 0)
-                                        <p class="text-[11px] tabular-nums" style="color: {{ $warnaAlih }};">{{ number_format($b['keluar']) }} dialihkan keluar</p>
-                                    @endif
                                     @if($b['alih'] > 0)
                                         <button type="button" class="hd-bar text-[11px] tabular-nums underline decoration-dotted hover:opacity-80"
                                                 data-bu="{{ $b['id'] ?? 'lain' }}" data-k="alih" data-label="{{ $b['label'] }}"

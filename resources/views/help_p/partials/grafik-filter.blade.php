@@ -1,7 +1,7 @@
 {{--
     resources/views/help_p/partials/grafik-filter.blade.php
     Filter bersama halaman Timeline & Grafik.
-    Parameter: aksi (nama route halaman), tampilStatus (default true)
+    Parameter: aksi (nama route halaman), tampilStatus (default true), tampilCari (default true)
     Periode = SATU tombol rentang tanggal: klik tanggal awal, lalu tanggal akhir (otomatis ditampilkan).
     Parameter URL: ?dari=YYYY-MM-DD&sampai=YYYY-MM-DD   (variabel $rentang disediakan controller)
 --}}
@@ -12,7 +12,7 @@
     $adaFilter = request()->anyFilled(['bisnis_unit_id', 'search', 'status', 'dari', 'sampai', 'tahun']);
 @endphp
 <div class="bg-white rounded-lg shadow p-4 border">
-    <form method="GET" action="{{ route($aksi) }}" class="grid grid-cols-1 md:grid-cols-2 {{ ($tampilStatus ?? true) ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }} gap-4 items-end">
+    <form method="GET" action="{{ route($aksi) }}" class="grid grid-cols-1 md:grid-cols-2 {{ ($tampilStatus ?? true) ? 'lg:grid-cols-4' : (($tampilCari ?? true) ? 'lg:grid-cols-3' : 'lg:grid-cols-2') }} gap-4 items-end">
         <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">🏢 Business Unit</label>
             @if($bisnisUnitTerkunci)
@@ -90,11 +90,13 @@
             </div>
         </div>
 
+        @if($tampilCari ?? true)
         <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">🔎 Cari Tiket</label>
             <input type="text" name="search" value="{{ $search }}" placeholder="Nomor tiket / judul..."
                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
         </div>
+        @endif
 
         @if($tampilStatus ?? true)
         <div>
