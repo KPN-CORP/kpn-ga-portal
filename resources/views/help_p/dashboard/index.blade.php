@@ -18,6 +18,8 @@
     $warnaTerima = '#0891b2';  // terima pengalihan
 @endphp
 
+<div id="hdSplit" class="flex gap-4 items-start">
+<div class="flex-1 min-w-0">
 <div class="text-sm text-slate-800 font-sans">
 
     {{-- HEADER --}}
@@ -66,7 +68,7 @@
             <h3 class="text-sm font-semibold text-slate-900">Tiket Selesai per Bisnis Unit</h3>
             <p class="text-xs text-slate-400 mt-0.5 max-w-2xl">
                 BU = BU admin yang menyelesaikan tiket (data user). Hanya tiket yang dinilai; pengalihan ditulis terpisah di bawah nama BU dan di grafik berikutnya.
-                Diurutkan dari "{{ $batasHari }} hari ke atas" terbanyak. Klik satu BU untuk memfilter.
+                Diurutkan dari "{{ $batasHari }} hari ke atas" terbanyak. Klik batang untuk melihat daftar tiket di panel kanan; klik nama BU untuk memfilter.
             </p>
         </div>
         <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
@@ -109,23 +111,29 @@
                                     : null;
                                 $tag   = $href ? 'a' : 'div';
                             @endphp
-                            <{{ $tag }} @if($href) href="{{ $href }}" @endif
-                                class="flex-1 min-w-[6.5rem] rounded-lg px-1 {{ $aktif ? 'bg-violet-50' : ($href ? 'hover:bg-slate-50' : '') }}">
+                            <div class="flex-1 min-w-[6.5rem] rounded-lg px-1 {{ $aktif ? 'bg-violet-50' : '' }}">
                                 <div class="flex items-end justify-center gap-1.5" style="height: {{ $tinggi }}px;">
                                     @foreach($kelompok as $k => $info)
                                         @php $h = $b[$k] / $puncak * $tinggi; @endphp
                                         <div class="relative h-full w-7" title="{{ $b['label'] }} · {{ $info['label'] }}: {{ $b[$k] }} tiket">
                                             @if($b[$k] > 0)
-                                                <div class="absolute bottom-0 inset-x-0 rounded-t" style="height: {{ $h }}px; background: {{ $info['warna'] }};"></div>
+                                                <button type="button" class="hd-bar absolute bottom-0 inset-x-0 rounded-t cursor-pointer hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-slate-400"
+                                                        data-bu="{{ $b['id'] ?? 'lain' }}" data-k="{{ $k }}" data-label="{{ $b['label'] }}"
+                                                        aria-label="{{ $b['label'] }} · {{ $info['label'] }}: {{ $b[$k] }} tiket"
+                                                        style="height: {{ $h }}px; min-height: 6px; background: {{ $info['warna'] }};"></button>
                                             @endif
-                                            <span class="absolute left-1/2 -translate-x-1/2 text-[11px] tabular-nums {{ $b[$k] > 0 ? 'font-semibold text-slate-700' : 'text-slate-300' }}"
+                                            <span class="absolute left-1/2 -translate-x-1/2 text-[11px] tabular-nums pointer-events-none {{ $b[$k] > 0 ? 'font-semibold text-slate-700' : 'text-slate-300' }}"
                                                   style="bottom: {{ $h + 3 }}px;">{{ number_format($b[$k]) }}</span>
                                         </div>
                                     @endforeach
                                 </div>
 
                                 <div class="pt-2 pb-1 text-center">
-                                    <p class="font-semibold text-slate-800 truncate">{{ $b['label'] }}</p>
+                                    @if($href)
+                                        <a href="{{ $href }}" class="block font-semibold text-slate-800 truncate hover:underline" title="{{ $aktif ? 'Hapus filter BU' : 'Filter dashboard ke BU ini' }}">{{ $b['label'] }}</a>
+                                    @else
+                                        <p class="font-semibold text-slate-800 truncate">{{ $b['label'] }}</p>
+                                    @endif
                                     <p class="text-xs text-slate-400 tabular-nums">
                                         {{ number_format($b['total']) }} tiket
                                         @if($b['total'] < 5)<span class="ml-1 text-slate-400">· n kecil</span>@endif
@@ -134,10 +142,12 @@
                                         <p class="text-[11px] tabular-nums" style="color: {{ $warnaAlih }};">{{ number_format($b['keluar']) }} dialihkan keluar</p>
                                     @endif
                                     @if($b['alih'] > 0)
-                                        <p class="text-[11px] tabular-nums" style="color: {{ $warnaTerima }};">{{ number_format($b['alih']) }} terima pengalihan</p>
+                                        <button type="button" class="hd-bar text-[11px] tabular-nums underline decoration-dotted hover:opacity-80"
+                                                data-bu="{{ $b['id'] ?? 'lain' }}" data-k="alih" data-label="{{ $b['label'] }}"
+                                                style="color: {{ $warnaTerima }};">{{ number_format($b['alih']) }} terima pengalihan</button>
                                     @endif
                                 </div>
-                            </{{ $tag }}>
+                            </div>
                         @endforeach
                     </div>
                 </div>
@@ -151,66 +161,159 @@
             <p class="mt-4 py-10 text-center text-slate-400">Belum ada tiket selesai pada periode ini.</p>
         @endif
     </section>
-
-    {{-- PENGALIHAN ANTAR BU --}}
-    @if(count($baris))
-        @php
-            $seriPindah = [
-                'keluar' => ['label' => 'Dialihkan keluar',   'warna' => $warnaAlih],
-                'alih'   => ['label' => 'Terima pengalihan',  'warna' => $warnaTerima],
-            ];
-            $maks2    = max(1, collect($baris)->flatMap(fn ($b) => [$b['keluar'], $b['alih']])->max());
-            $langkah2 = max(1, (int) ceil($maks2 / 4));
-            $puncak2  = $langkah2 * 4;
-        @endphp
-        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm mt-6">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-900">Pengalihan Tiket antar Bisnis Unit</h3>
-                <p class="text-xs text-slate-400 mt-0.5 max-w-2xl">
-                    Dialihkan keluar = tiket yang diambil admin BU ini lalu dialihkan ke admin BU lain.
-                    Terima pengalihan = tiket dari BU lain yang diselesaikan BU ini. Tidak dinilai dengan aturan {{ $batasHari }} hari.
-                </p>
-            </div>
-            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                @foreach($seriPindah as $info)
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-sm" style="background: {{ $info['warna'] }};"></span>{{ $info['label'] }}
-                    </span>
-                @endforeach
-            </div>
-
-            <div class="mt-4 overflow-x-auto">
-                <div class="relative pt-7 pl-9" style="min-width: {{ max(320, count($baris) * 112) }}px;">
-                    <div class="absolute left-9 right-0 pointer-events-none" style="top: 1.75rem; height: {{ $tinggi }}px;">
-                        @for($i = 0; $i <= 4; $i++)
-                            <div class="absolute inset-x-0 border-t {{ $i === 0 ? 'border-slate-300' : 'border-slate-100' }}" style="bottom: {{ $i * 25 }}%;">
-                                <span class="absolute -left-9 w-8 pr-1 -translate-y-1/2 text-right text-[11px] text-slate-400 tabular-nums">{{ $i * $langkah2 }}</span>
-                            </div>
-                        @endfor
-                    </div>
-
-                    <div class="relative flex">
-                        @foreach($baris as $b)
-                            <div class="flex-1 min-w-[6.5rem] px-1">
-                                <div class="flex items-end justify-center gap-1.5" style="height: {{ $tinggi }}px;">
-                                    @foreach($seriPindah as $k => $info)
-                                        @php $h = $b[$k] / $puncak2 * $tinggi; @endphp
-                                        <div class="relative h-full w-7" title="{{ $b['label'] }} · {{ $info['label'] }}: {{ $b[$k] }} tiket">
-                                            @if($b[$k] > 0)
-                                                <div class="absolute bottom-0 inset-x-0 rounded-t" style="height: {{ $h }}px; background: {{ $info['warna'] }};"></div>
-                                            @endif
-                                            <span class="absolute left-1/2 -translate-x-1/2 text-[11px] tabular-nums {{ $b[$k] > 0 ? 'font-semibold text-slate-700' : 'text-slate-300' }}"
-                                                  style="bottom: {{ $h + 3 }}px;">{{ number_format($b[$k]) }}</span>
-                                        </div>
-                                    @endforeach
-                                </div>
-                                <p class="pt-2 pb-1 text-center font-semibold text-slate-800 truncate">{{ $b['label'] }}</p>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </section>
-    @endif
 </div>
+</div>{{-- /kolom grafik --}}
+
+{{-- Panel detail (kanan) - ikut membagi halaman, tidak menimpa --}}
+<aside id="hdPanel" aria-label="Detail tiket"
+       style="display:none;width:460px;flex-shrink:0;position:sticky;top:1rem;max-height:calc(100vh - 2rem)"
+       class="bg-white rounded-xl shadow-sm border border-slate-200 flex-col overflow-hidden">
+    <div class="flex items-start justify-between gap-3 px-4 pt-4 pb-3 border-b border-slate-100">
+        <div class="min-w-0">
+            <h3 id="hdTitle" class="text-base font-bold text-slate-900 truncate"></h3>
+            <p id="hdSub" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" id="hdClose" class="w-8 h-8 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 text-xl leading-none" aria-label="Tutup">&times;</button>
+    </div>
+    <div id="hdListView" class="px-4 py-3 space-y-3 overflow-y-auto flex-1 min-h-0">
+        <input type="search" id="hdSearch" placeholder="Cari nomor tiket, judul, atau penyelesai" aria-label="Cari"
+               class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300">
+        <p class="text-[11px] text-slate-400">Klik baris untuk melihat detail tiket.</p>
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400 text-left">
+                    <th class="font-medium pb-2 px-1">Tiket</th>
+                    <th class="font-medium pb-2 px-1">Selesai</th>
+                    <th class="font-medium pb-2 px-1 text-right">Durasi</th>
+                </tr>
+            </thead>
+            <tbody id="hdBody"></tbody>
+        </table>
+    </div>
+    <div id="hdPager" class="flex items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 text-xs text-slate-500">
+        <button type="button" id="hdPrev" class="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 disabled:opacity-40">&lsaquo; Sebelumnya</button>
+        <span id="hdPageInfo" class="text-center"></span>
+        <button type="button" id="hdNext" class="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 disabled:opacity-40">Berikutnya &rsaquo;</button>
+    </div>
+    <div id="hdDetail" class="px-4 py-3 overflow-y-auto flex-1 min-h-0" style="display:none"></div>
+</aside>
+</div>{{-- /hdSplit --}}
 @endsection
+
+@push('styles')
+<style>
+    #hdSplit { contain: inline-size; }
+    @media (max-width: 1023px) {
+        #hdSplit { flex-direction: column; }
+        #hdPanel { width: 100% !important; position: static !important; max-height: none !important; }
+    }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    const DATA  = @json($daftarTiket);
+    const KEL   = @json(collect($kelompok)->map(fn ($i) => $i['label'])->all() + ['alih' => 'Tiket dialihkan (terima pengalihan)']);
+    const WARNA = @json(collect($kelompok)->map(fn ($i) => $i['warna'])->all() + ['alih' => $warnaTerima]);
+    const PERIODE = @json($periode);
+    const PG = 10;
+    const $ = id => document.getElementById(id);
+    let st = null; // { bu, k, label, q, pg, detail }
+
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const durasi = d => {
+        const h = Math.floor(d / 3600);
+        return h >= 24 ? Math.floor(h / 24) + ' hr ' + (h % 24) + ' jam' : h + ' jam ' + Math.floor((d % 3600) / 60) + ' mnt';
+    };
+    const list = () => {
+        const q = st.q.trim().toLowerCase();
+        return DATA.filter(r => r.bu === st.bu && r.k === st.k && (!q ||
+            [r.nomor, r.judul, r.penutup, r.kategori].join(' ').toLowerCase().includes(q)))
+            .sort((a, b) => b.durasi - a.durasi);
+    };
+
+    function renderDetail() {
+        const r = DATA.find(x => x.id === st.detail && x.bu === st.bu && x.k === st.k);
+        if (!r) { st.detail = null; return render(); }
+        const row = (k, v) => '<div class="flex gap-2 text-sm"><span class="w-24 flex-shrink-0 text-slate-400">' + k + '</span><span class="text-slate-800">' + esc(v || '-') + '</span></div>';
+        $('hdDetail').innerHTML =
+            '<button type="button" id="hdBack" class="text-sm text-blue-600 hover:underline mb-3">&lsaquo; Kembali ke daftar</button>' +
+            '<p class="font-semibold text-slate-900">' + esc(r.nomor) + '</p>' +
+            '<p class="text-sm text-slate-700 mb-3">' + esc(r.judul) + '</p>' +
+            '<div class="space-y-1.5">' +
+                row('Kategori', r.kategori) + row('Status', r.status) + row('Penyelesai', r.penutup) +
+                row('Dibuat', r.dibuat) + row('Selesai', r.selesai) + row('Durasi', durasi(r.durasi)) +
+            '</div>' +
+            '<a href="' + esc(r.url) + '" class="inline-block mt-4 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Buka tiket</a>';
+        $('hdBack').addEventListener('click', () => { st.detail = null; render(); });
+    }
+
+    function render() {
+        $('hdTitle').textContent = st.label;
+        $('hdSub').innerHTML = '<span style="color:' + WARNA[st.k] + '">&#9679;</span> ' + esc(KEL[st.k]) + ' · ' + esc(PERIODE);
+
+        if (st.detail != null) {
+            $('hdListView').style.display = 'none';
+            $('hdPager').style.display = 'none';
+            $('hdDetail').style.display = 'block';
+            return renderDetail();
+        }
+        $('hdDetail').style.display = 'none';
+        $('hdListView').style.display = '';
+        $('hdPager').style.display = '';
+
+        const all = list();
+        const pages = Math.max(1, Math.ceil(all.length / PG));
+        st.pg = Math.min(st.pg, pages - 1);
+        const rows = all.slice(st.pg * PG, (st.pg + 1) * PG);
+
+        $('hdBody').innerHTML = rows.length ? rows.map(r =>
+            '<tr data-id="' + r.id + '" class="border-t border-slate-100 align-top cursor-pointer hover:bg-slate-50 transition">' +
+            '<td class="py-2 px-1 text-slate-700"><div class="font-medium">' + esc(r.nomor) + '</div>' +
+                '<div class="text-xs text-slate-500">' + esc(r.judul) + '</div>' +
+                '<div class="text-[11px] text-slate-400 mt-0.5">Oleh ' + esc(r.penutup) + '</div></td>' +
+            '<td class="py-2 px-1 whitespace-nowrap text-slate-600">' + esc(r.selesai) + '</td>' +
+            '<td class="py-2 px-1 whitespace-nowrap text-right tabular-nums text-slate-700">' + durasi(r.durasi) + '</td></tr>').join('')
+            : '<tr><td colspan="3" class="py-8 text-center text-slate-400">Tidak ada tiket yang sesuai.</td></tr>';
+
+        $('hdPageInfo').textContent = 'Halaman ' + (st.pg + 1) + ' dari ' + pages +
+            (all.length ? ' · ' + (st.pg * PG + 1) + '-' + Math.min(all.length, (st.pg + 1) * PG) + ' dari ' + all.length : '');
+        $('hdPrev').disabled = st.pg === 0;
+        $('hdNext').disabled = st.pg >= pages - 1;
+    }
+
+    function open(bu, k, label) {
+        // klik batang yang sama lagi = tutup panel
+        if (st && st.bu === bu && st.k === k && $('hdPanel').style.display === 'flex') return close();
+        st = { bu: bu, k: k, label: label, q: '', pg: 0, detail: null };
+        $('hdSearch').value = '';
+        $('hdPanel').style.display = 'flex';
+        render();
+        document.querySelectorAll('.hd-bar').forEach(b =>
+            b.style.outline = (b.dataset.bu === bu && b.dataset.k === k) ? '2px solid #0f172a' : '');
+    }
+    function close() {
+        $('hdPanel').style.display = 'none'; st = null;
+        document.querySelectorAll('.hd-bar').forEach(b => b.style.outline = '');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.hd-bar').forEach(b =>
+            b.addEventListener('click', () => open(b.dataset.bu, b.dataset.k, b.dataset.label)));
+        $('hdClose').addEventListener('click', close);
+        $('hdSearch').addEventListener('input', e => { if (st) { st.q = e.target.value; st.pg = 0; render(); } });
+        $('hdPrev').addEventListener('click', () => { if (st) { st.pg--; render(); } });
+        $('hdNext').addEventListener('click', () => { if (st) { st.pg++; render(); } });
+        $('hdBody').addEventListener('click', e => {
+            const tr = e.target.closest('tr[data-id]');
+            if (tr && st) { st.detail = Number(tr.dataset.id); render(); }
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || !st) return;
+            if (st.detail != null) { st.detail = null; render(); } else close();
+        });
+    });
+})();
+</script>
+@endpush

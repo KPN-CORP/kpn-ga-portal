@@ -643,6 +643,7 @@ class HelpProsesController extends Controller
 
         $perBU  = [];   // key (id BU | 'lain' = tanpa BU / belum terpetakan) => label + jumlah per kelompok
         $pindah = [];   // pengalihan PIC antar admin: [nama dari, nama ke] (nama huruf kecil), untuk hitungan "dialihkan keluar"
+        $daftarTiket = [];   // rincian tiket per BU & kelompok, untuk panel detail saat batang diklik
 
         $query = HelpTiket::query()
             ->whereIn('status', ['DONE', 'CLOSED'])
@@ -658,7 +659,7 @@ class HelpProsesController extends Controller
             });
         }
 
-        $query->chunkById(500, function ($chunk) use (&$perBU, &$pindah, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
+        $query->chunkById(500, function ($chunk) use (&$perBU, &$pindah, &$daftarTiket, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
             foreach ($chunk as $t) {
                 $selesai = $HT::waktuSelesai($t);
                 if (!$selesai || !$selesai->between($rentang['awal'], $rentang['akhir'])) {
@@ -682,11 +683,15 @@ class HelpProsesController extends Controller
 
                 $jejak = $HT::jejakAdmin($t, $sekarang);
 
+                // Pengalihan asli = ada admin yang melepas tiket. Penunjukan PIC pertama kali (log memakai teks
+                // pengganti 'Belum ditugaskan') bukan pengalihan: tidak dihitung "dialihkan keluar" dan tidak
+                // mengeluarkan tiket dari penilaian aturan hari.
+                $alihAsli = array_values(array_filter($jejak['alih'], fn ($a) =>
+                    !empty($a['dari']) && mb_strtolower(trim($a['dari'])) !== 'belum ditugaskan'));
+
                 // pengalihan dicatat sebelum filter BU: BU yang mengalihkan bisa beda dengan BU penyelesai
-                foreach ($jejak['alih'] as $a) {
-                    if (!empty($a['dari'])) {
-                        $pindah[] = [mb_strtolower(trim($a['dari'])), mb_strtolower(trim((string) $a['ke']))];
-                    }
+                foreach ($alihAsli as $a) {
+                    $pindah[] = [mb_strtolower(trim($a['dari'])), mb_strtolower(trim((string) $a['ke']))];
                 }
 
                 if ($bisnisUnitId && $buId !== $bisnisUnitId) {
@@ -695,7 +700,7 @@ class HelpProsesController extends Controller
 
                 $detik = max(0, $selesai->timestamp - Carbon::parse($t->created_at)->timestamp);
                 $lempar = array_values(array_filter([
-                    $jejak['alih'][0]['ts'] ?? null,
+                    $alihAsli[0]['ts'] ?? null,
                     $jejak['over'],
                 ]));
 
@@ -709,6 +714,21 @@ class HelpProsesController extends Controller
 
                 $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0, 'keluar' => 0];
                 $perBU[$key][$k]++;
+
+                $daftarTiket[] = [
+                    'id'       => $t->id,
+                    'bu'       => (string) $key,
+                    'k'        => $k,
+                    'nomor'    => $t->nomor_tiket,
+                    'judul'    => $t->judul,
+                    'kategori' => optional($t->kategori)->nama,
+                    'status'   => $t->status,
+                    'penutup'  => optional($penutup)->nama_pelanggan ?: '-',
+                    'dibuat'   => Carbon::parse($t->created_at)->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                    'selesai'  => $selesai->copy()->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                    'durasi'   => $detik,
+                    'url'      => route('help.proses.show', $t->id),
+                ];
             }
         });
 
@@ -769,7 +789,7 @@ class HelpProsesController extends Controller
 
         return view('help_p.dashboard.index', compact(
             'rentang', 'status', 'bisnisUnits', 'bisnisUnitId', 'bisnisUnitTerkunci', 'search',
-            'baris', 'tot', 'totalDinilai', 'totalSemua', 'batasHari'
+            'baris', 'tot', 'totalDinilai', 'totalSemua', 'batasHari', 'daftarTiket'
         ));
     }
 
