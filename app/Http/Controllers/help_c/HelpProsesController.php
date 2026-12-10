@@ -641,7 +641,8 @@ class HelpProsesController extends Controller
         $buByNama           = $bisnisUnits->keyBy(fn ($b) => mb_strtolower(trim($b->nama_bisnis_unit)));
         $bisnisUnitId       = $request->filled('bisnis_unit_id') ? (int) $request->bisnis_unit_id : null;
 
-        $perBU = [];   // key (id BU | 'lain' = tanpa BU / belum terpetakan) => label + jumlah per kelompok
+        $perBU  = [];   // key (id BU | 'lain' = tanpa BU / belum terpetakan) => label + jumlah per kelompok
+        $pindah = [];   // pengalihan PIC antar admin: [nama dari, nama ke] (nama huruf kecil), untuk hitungan "dialihkan keluar"
 
         $query = HelpTiket::query()
             ->whereIn('status', ['DONE', 'CLOSED'])
@@ -657,7 +658,7 @@ class HelpProsesController extends Controller
             });
         }
 
-        $query->chunkById(500, function ($chunk) use (&$perBU, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
+        $query->chunkById(500, function ($chunk) use (&$perBU, &$pindah, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
             foreach ($chunk as $t) {
                 $selesai = $HT::waktuSelesai($t);
                 if (!$selesai || !$selesai->between($rentang['awal'], $rentang['akhir'])) {
@@ -679,12 +680,20 @@ class HelpProsesController extends Controller
                     $key = 'lain';  $label = 'Lainnya';  $buId = null;   // belum terpetakan ke tb_bisnis_unit
                 }
 
+                $jejak = $HT::jejakAdmin($t, $sekarang);
+
+                // pengalihan dicatat sebelum filter BU: BU yang mengalihkan bisa beda dengan BU penyelesai
+                foreach ($jejak['alih'] as $a) {
+                    if (!empty($a['dari'])) {
+                        $pindah[] = [mb_strtolower(trim($a['dari'])), mb_strtolower(trim((string) $a['ke']))];
+                    }
+                }
+
                 if ($bisnisUnitId && $buId !== $bisnisUnitId) {
                     continue;
                 }
 
                 $detik = max(0, $selesai->timestamp - Carbon::parse($t->created_at)->timestamp);
-                $jejak = $HT::jejakAdmin($t, $sekarang);
                 $lempar = array_values(array_filter([
                     $jejak['alih'][0]['ts'] ?? null,
                     $jejak['over'],
@@ -698,10 +707,40 @@ class HelpProsesController extends Controller
                     $k = $detik > $batasDtk ? 'lewat' : 'cepat';
                 }
 
-                $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0];
+                $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0, 'keluar' => 0];
                 $perBU[$key][$k]++;
             }
         });
+
+        // "Dialihkan keluar": log pengalihan hanya menyimpan NAMA admin, jadi BU-nya dicari lewat
+        // tb_pelanggan -> users.company_name -> tb_bisnis_unit. Nama yang tidak ketemu = 'lain' (Lainnya).
+        // Pengalihan antar admin dalam satu BU tidak dihitung.
+        if ($pindah) {
+            $namaKeBU = [];
+            $daftar   = array_values(array_unique(array_merge(...$pindah)));
+            foreach (array_chunk($daftar, 500) as $paket) {
+                foreach (Pelanggan::with('user')->whereIn('nama_pelanggan', $paket)->get() as $p) {
+                    $nm = mb_strtolower(trim((string) $p->nama_pelanggan));
+                    $cn = mb_strtolower(trim((string) optional($p->user)->company_name));
+                    $namaKeBU[$nm] ??= ($cn !== '' && $buByNama->has($cn)) ? (int) $buByNama[$cn]->id_bisnis_unit : 'lain';
+                }
+            }
+            $buById = $bisnisUnits->keyBy('id_bisnis_unit');
+
+            foreach ($pindah as [$dari, $ke]) {
+                $kd = $namaKeBU[$dari] ?? 'lain';
+                $kk = $namaKeBU[$ke] ?? 'lain';
+                if ($kd === $kk || ($bisnisUnitId && $kd !== $bisnisUnitId)) {
+                    continue;
+                }
+                $perBU[$kd] ??= [
+                    'label' => $kd === 'lain' ? 'Lainnya' : $buById[$kd]->nama_bisnis_unit,
+                    'id'    => $kd === 'lain' ? null : $kd,
+                    'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0, 'keluar' => 0,
+                ];
+                $perBU[$kd]['keluar']++;
+            }
+        }
 
         // Batang hanya untuk tiket yang dinilai (cepat, lewat, vendor); tiket dialihkan dicatat terpisah.
         $baris = [];
@@ -712,7 +751,8 @@ class HelpProsesController extends Controller
                 'lain'   => $n['id'] === null,
                 'total'  => $n['cepat'] + $n['lewat'] + $n['vendor'],
                 'cepat'  => $n['cepat'], 'lewat' => $n['lewat'], 'vendor' => $n['vendor'],
-                'alih'   => $n['alih'],
+                'alih'   => $n['alih'],       // tiket dialihkan yang diselesaikan BU ini ("terima pengalihan")
+                'keluar' => $n['keluar'],     // pengalihan yang dilakukan admin BU ini ke BU lain
             ];
         }
         // paling banyak "7 hari ke atas" di kiri, "Lainnya" selalu di paling kanan
