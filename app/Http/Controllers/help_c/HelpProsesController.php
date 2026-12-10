@@ -597,6 +597,164 @@ class HelpProsesController extends Controller
     }
 
     /**
+     * Dashboard "Tiket Selesai" per Business Unit. KHUSUS SUPERADMIN (lihat User::isGaHelpDashboard()).
+     *
+     * Empat kelompok:
+     *  - Kurang dari 7 hari  : selesai (dibuat -> selesai) <= BATAS_HARI x 24 jam
+     *  - 7 hari ke atas      : selesai > BATAS_HARI x 24 jam
+     *  - Vendor              : pernah diserahkan ke vendor
+     *  - Dialihkan           : tiket pernah dilempar (dialihkan ke petugas lain atau diteruskan ke GA Corp);
+     *                          TIDAK dinilai dengan aturan 7 hari, supaya penerima tidak ikut dianggap telat
+     * Urutan prioritas: Dialihkan -> Vendor -> 7 hari. Satu tiket hanya masuk satu kelompok.
+     *
+     * Bisnis Unit = BU ADMIN YANG MENYELESAIKAN tiket (pengguna log DONE terakhir; cadangan: PIC tiket),
+     * dibaca dari tabel users (users.company_name), BUKAN dari BU yang dipilih pelapor di tiket.
+     * Filter BU di halaman ini juga mengikuti BU admin penyelesai tersebut.
+     */
+    public function dashboard(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->isGaHelpDashboard()) {
+            return redirect()->route('no-access');
+        }
+
+        // Dipakai hanya untuk periode & pencarian; hak akses/filter BU bawaannya tidak dipakai di halaman ini.
+        $f = $this->siapkanFilter($request, false);
+        $rentang  = $f['rentang'];
+        $status   = $f['status'];
+        $search   = $f['search'];
+        $sekarang = $f['sekarang'];
+
+        $HT        = \App\Support\help_s\HelpTimeline::class;
+        $batasHari = (int) $HT::BATAS_HARI;
+        $batasDtk  = $batasHari * 86400;
+
+        // Superadmin: semua BU. Dipetakan dari nama (users.company_name -> tb_bisnis_unit.nama_bisnis_unit)
+        $bisnisUnits        = BisnisUnit::orderBy('nama_bisnis_unit')->get();
+        $bisnisUnitTerkunci = false;
+        $buByNama           = $bisnisUnits->keyBy(fn ($b) => mb_strtolower(trim($b->nama_bisnis_unit)));
+        $bisnisUnitId       = $request->filled('bisnis_unit_id') ? (int) $request->bisnis_unit_id : null;
+
+        $perBU   = [];   // key (id BU | 0 = tanpa BU | 'x:nama' = belum terpetakan) => label + jumlah per kelompok
+        $terlama = [];   // kandidat daftar "tiket terlama" (7 hari ke atas & vendor)
+        $alihan  = [];   // daftar tiket dialihkan
+
+        $query = HelpTiket::query()
+            ->whereIn('status', ['DONE', 'CLOSED'])
+            ->where('created_at', '<=', $rentang['akhir'])
+            // updated_at >= awal periode: tiket yang selesai di periode pasti terakhir diubah sesudahnya;
+            // ketepatan periode disaring lagi di bawah dengan waktuSelesai().
+            ->where('updated_at', '>=', $rentang['awal'])
+            ->with(['logStatus.pengguna.user', 'ditugaskanKe.user', 'vendorProses', 'kategori']);
+
+        if ($search !== '') {
+            $query->where(function ($w) use ($search) {
+                $w->where('nomor_tiket', 'LIKE', "%{$search}%")->orWhere('judul', 'LIKE', "%{$search}%");
+            });
+        }
+
+        $query->chunkById(500, function ($chunk) use (&$perBU, &$terlama, &$alihan, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
+            foreach ($chunk as $t) {
+                $selesai = $HT::waktuSelesai($t);
+                if (!$selesai || !$selesai->between($rentang['awal'], $rentang['akhir'])) {
+                    continue;
+                }
+
+                // admin yang menyelesaikan: pengguna log DONE terakhir, cadangan PIC tiket
+                $logDone = $t->logStatus->sortBy('created_at')->last(fn ($l) => $l->status_baru === 'DONE');
+                $penutup = optional($logDone)->pengguna ?: $t->ditugaskanKe;
+                $nama    = trim((string) optional(optional($penutup)->user)->company_name);
+                $norm    = mb_strtolower($nama);
+
+                if ($norm === '') {
+                    $key = 0;           $label = 'Tanpa BU';   $buId = null;
+                } elseif ($buByNama->has($norm)) {
+                    $bu  = $buByNama[$norm];
+                    $key = (int) $bu->id_bisnis_unit;  $label = $bu->nama_bisnis_unit;  $buId = $key;
+                } else {
+                    $key = 'x:' . $norm;  $label = $nama;  $buId = null;   // belum terpetakan ke tb_bisnis_unit
+                }
+
+                if ($bisnisUnitId && $buId !== $bisnisUnitId) {
+                    continue;
+                }
+
+                $detik = max(0, $selesai->timestamp - Carbon::parse($t->created_at)->timestamp);
+                $jejak = $HT::jejakAdmin($t, $sekarang);
+                $lempar = array_values(array_filter([
+                    $jejak['alih'][0]['ts'] ?? null,
+                    $jejak['over'],
+                ]));
+
+                if ($lempar) {
+                    $k = 'alih';
+                } elseif ($t->vendorProses->isNotEmpty()) {
+                    $k = 'vendor';
+                } else {
+                    $k = $detik > $batasDtk ? 'lewat' : 'cepat';
+                }
+
+                $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0];
+                $perBU[$key][$k]++;
+
+                $baris = [
+                    'id'       => $t->id,
+                    'nomor'    => $t->nomor_tiket,
+                    'judul'    => $t->judul,
+                    'kategori' => optional($t->kategori)->nama,
+                    'bu'       => $label,
+                    'k'        => $k,
+                    'detik'    => $detik,
+                ];
+
+                if ($k === 'alih') {
+                    $pertama = min($lempar);
+                    $alihKe  = !empty($jejak['alih']) ? end($jejak['alih'])['ke'] : null;
+                    $alihan[] = $baris + [
+                        'dari'    => $jejak['alih'][0]['dari'] ?? ($jejak['segmen'][0]['admin'] ?? null),
+                        'ke'      => $alihKe ?: 'GA Corp',
+                        'jenis'   => !empty($jejak['alih']) ? 'Dialihkan' : 'Ke GA Corp',
+                        'sebelum' => max(0, $pertama - $jejak['laporan']),
+                        'sesudah' => max(0, $selesai->timestamp - $pertama),
+                    ];
+                } elseif ($k !== 'cepat') {
+                    $terlama[] = $baris;
+                }
+            }
+        });
+
+        $baris = [];
+        foreach ($perBU as $key => $n) {
+            $info    = $HT::infoBisnisUnit($n['id'] ? $n['label'] : null);
+            $baris[] = [
+                'id'    => $n['id'],
+                'label' => $n['label'],
+                'warna' => $n['id'] ? $info['warna'] : '#94a3b8',
+                'urut'  => $n['id'] ? $info['urut'] : 100,
+                'total' => $n['cepat'] + $n['lewat'] + $n['vendor'] + $n['alih'],
+                'cepat' => $n['cepat'], 'lewat' => $n['lewat'], 'vendor' => $n['vendor'], 'alih' => $n['alih'],
+            ];
+        }
+        usort($baris, fn ($a, $b) => [$a['urut'], $a['label']] <=> [$b['urut'], $b['label']]);
+
+        $tot = [
+            'cepat'  => array_sum(array_column($baris, 'cepat')),
+            'lewat'  => array_sum(array_column($baris, 'lewat')),
+            'vendor' => array_sum(array_column($baris, 'vendor')),
+            'alih'   => array_sum(array_column($baris, 'alih')),
+        ];
+        $totalSemua = array_sum($tot);
+
+        $terlama = collect($terlama)->sortByDesc('detik')->take(10)->values()->all();
+        $alihan  = collect($alihan)->sortByDesc('sebelum')->take(15)->values()->all();
+
+        return view('help_p.dashboard.index', compact(
+            'rentang', 'status', 'bisnisUnits', 'bisnisUnitId', 'bisnisUnitTerkunci', 'search',
+            'baris', 'tot', 'totalSemua', 'terlama', 'alihan', 'batasHari'
+        ));
+    }
+
+    /**
      * JSON rincian satu admin (dipanggil saat baris admin dibuka): daftar tiket yang dia tangani
      * beserta waktu dibuat, diambil, dan selesai / diteruskan.
      */

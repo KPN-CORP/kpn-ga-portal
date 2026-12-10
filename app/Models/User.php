@@ -113,6 +113,13 @@ class User extends Authenticatable
         return $m && ($m->ga_help_admin == 1 || $m->ga_help_proses == 1 || $m->ga_help_full_akses == 1);
     }
 
+    // Dashboard Help (Tiket Selesai per BU): user dengan tb_access_menu.ga_help_full_akses = 1,
+    // atau akun 'admin' (selalu boleh, sama seperti "Super admin bebas" di middleware ga.help.admin).
+    public function isGaHelpDashboard(): bool
+    {
+        return $this->username === 'admin' || $this->hasFullGaHelpAccess();
+    }
+
     // Cek apakah user bisa mengakses tiket tertentu
     public function canAccessTicket($tiket)
     {

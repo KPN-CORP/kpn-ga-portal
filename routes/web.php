@@ -265,6 +265,9 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/grafik/daftar', [HelpProsesController::class, 'grafikDaftar'])->name('grafik.daftar');
         });
 
+        // Dashboard tiket selesai per BU: khusus superadmin (dicek di controller)
+        Route::get('/dashboard', [HelpProsesController::class, 'dashboard'])->name('dashboard');
+
         Route::get('/log-sistem', [HelpTiketController::class, 'logSistem'])
             ->name('log-sistem')
             ->middleware('ga_admin');

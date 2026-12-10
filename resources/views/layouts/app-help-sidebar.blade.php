@@ -142,6 +142,15 @@
                         <span>Timeline</span>
                     </a>
                 </li>
+                @if(auth()->user()->isGaHelpDashboard())
+                <li>
+                    <a href="{{ route('help.dashboard') }}" title="Dashboard"
+                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.dashboard') ? 'active' : '' }}">
+                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                @endif
                 <!-- <li>
                     <a href="{{ route('help.grafik') }}" title="Grafik"
                        class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.grafik*') ? 'active' : '' }}">
