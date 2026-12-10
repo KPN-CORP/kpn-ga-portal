@@ -788,6 +788,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [WorkReportController::class, 'store'])->name('store');
         Route::get('/export', [WorkReportController::class, 'export'])->name('export');
         Route::get('/chart', [WorkReportController::class, 'chart'])->name('chart');
+        Route::get('/tiket-lama', [WorkReportController::class, 'tiketLamaCari'])->name('tiket-lama.cari');
+        Route::get('/tiket-lama/{id}', [WorkReportController::class, 'tiketLamaDetail'])->whereNumber('id')->name('tiket-lama.detail');
         Route::get('/targets', [WorkReportTargetController::class, 'index'])->name('targets.index');
         Route::post('/targets', [WorkReportTargetController::class, 'store'])->name('targets.store');
         Route::get('/{workReport}/edit', [WorkReportController::class, 'edit'])->name('edit');

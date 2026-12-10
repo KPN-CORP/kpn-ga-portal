@@ -48,6 +48,52 @@
             </div>
         </div>
 
+        @if(!empty($bisaTiketLama))
+        <!-- Tiket Lama (sudah selesai): khusus akses work_tiket_lama -->
+        <div class="mb-4 p-4 rounded-lg border border-amber-200 bg-amber-50/60" id="tlBox">
+            <div class="flex items-center justify-between gap-3">
+                <label class="block text-sm font-medium text-gray-700">Tiket Lama / Sudah Selesai (opsional)</label>
+                <button type="button" id="tlToggle" class="text-xs text-blue-600 underline">Cari tiket lama</button>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">
+                Untuk memasukkan tiket DONE/CLOSED yang belum punya laporan. Data & foto tiket dipakai untuk mengisi form;
+                <strong>tiketnya tidak diubah</strong> (status, log, dan komentar tetap).
+            </p>
+            @error('tiket_lama_id')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+
+            <div id="tlPanel" class="hidden mt-3">
+                <input type="text" id="tlSearch" placeholder="Ketik nomor atau judul tiket..." autocomplete="off"
+                       class="block w-full rounded-md border-gray-300 shadow-sm">
+                <div id="tlResults" class="mt-2 max-h-60 overflow-y-auto border rounded-md bg-white divide-y text-sm"></div>
+            </div>
+
+            <input type="hidden" name="tiket_lama_id" id="tiket_lama_id" value="{{ old('tiket_lama_id') }}">
+
+            <div id="tlSelected" class="hidden mt-3 text-sm text-gray-700">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-semibold" id="tlNomor"></div>
+                        <div id="tlJudul"></div>
+                        <div class="text-xs text-gray-500 mt-1" id="tlInfo"></div>
+                    </div>
+                    <button type="button" id="tlClear" class="text-xs text-red-600 underline shrink-0">Batal pilih</button>
+                </div>
+
+                <div class="mt-3">
+                    <div class="text-xs font-medium text-gray-600 mb-1">Foto awal tiket (dipakai sebagai foto progres bila tidak mengunggah)</div>
+                    <div id="tlFotoAwal" class="flex gap-2 flex-wrap"></div>
+                </div>
+
+                <div class="mt-3">
+                    <div class="text-xs font-medium text-gray-600 mb-1">Foto hasil tiket (pilih satu sebagai foto selesai, bila tidak mengunggah)</div>
+                    <div id="tlFotoHasil" class="flex gap-3 flex-wrap"></div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <!-- Kategori -->
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Kategori Pekerjaan</label>
@@ -205,6 +251,137 @@ document.addEventListener('DOMContentLoaded', function() {
     apply();
 });
 </script>
+
+@if(!empty($bisaTiketLama))
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const el = id => document.getElementById(id);
+    const toggle = el('tlToggle'), panel = el('tlPanel'), search = el('tlSearch'), results = el('tlResults');
+    const hidden = el('tiket_lama_id'), selBox = el('tlSelected');
+    if (!toggle) return;
+
+    const ontSel = document.getElementById('help_tiket_id'); // select tiket ON_PROCESS
+    const form   = el('reportForm');
+    const f = n => form.querySelector('[name="' + n + '"]');
+    const urlCari   = @json(route('work-reports.tiket-lama.cari'));
+    const urlDetail = id => @json(url('work-reports/tiket-lama')) + '/' + id;
+    let timer = null, autoDesc = null;
+
+    function mk(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+    }
+    function thumb(url) {
+        const a = mk('a'); a.href = url; a.target = '_blank';
+        const i = mk('img', 'w-24 h-24 object-cover rounded-md border'); i.src = url; i.alt = 'Foto tiket';
+        a.appendChild(i); return a;
+    }
+
+    async function cari() {
+        results.replaceChildren(mk('div', 'p-3 text-gray-500', 'Mencari...'));
+        try {
+            const r = await fetch(urlCari + '?q=' + encodeURIComponent(search.value.trim()), {
+                headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            if (!r.ok) throw new Error(r.status);
+            const rows = await r.json();
+            results.replaceChildren();
+            if (!rows.length) { results.appendChild(mk('div', 'p-3 text-gray-500', 'Tidak ada tiket lama yang cocok.')); return; }
+            rows.forEach(t => {
+                const b = mk('button', 'w-full text-left p-2 hover:bg-blue-50');
+                b.type = 'button';
+                b.appendChild(mk('div', 'font-medium', t.nomor + ' - ' + (t.judul || '')));
+                b.appendChild(mk('div', 'text-xs text-gray-500', [t.status, t.tgl, t.pic ? 'PIC: ' + t.pic : ''].filter(Boolean).join(' | ')));
+                b.addEventListener('click', () => pilih(t.id, true));
+                results.appendChild(b);
+            });
+        } catch (e) {
+            results.replaceChildren(mk('div', 'p-3 text-red-600', 'Gagal memuat daftar tiket.'));
+        }
+    }
+
+    async function pilih(id, prefill) {
+        try {
+            const r = await fetch(urlDetail(id), {headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
+            if (!r.ok) {
+                const j = await r.json().catch(() => ({}));
+                alert(j.message || 'Gagal memuat tiket.');
+                hidden.value = '';
+                return;
+            }
+            tampil(await r.json(), prefill);
+        } catch (e) { alert('Gagal memuat tiket: ' + e.message); }
+    }
+
+    function tampil(t, prefill) {
+        hidden.value = t.id;
+        // Satu sumber saja: kosongkan & matikan pilihan tiket ON_PROCESS
+        if (ontSel) { ontSel.value = ''; ontSel.dispatchEvent(new Event('change')); ontSel.disabled = true; }
+
+        el('tlNomor').textContent = t.nomor + ' (' + t.status + ')';
+        el('tlJudul').textContent = t.judul || '';
+        el('tlInfo').textContent  = [t.kategori ? 'Kategori helpdesk: ' + t.kategori : '', t.pic ? 'PIC: ' + t.pic : ''].filter(Boolean).join(' | ');
+
+        const awal = el('tlFotoAwal'); awal.replaceChildren();
+        if (t.foto_awal) awal.appendChild(thumb(t.foto_awal)); else awal.appendChild(mk('span', 'text-xs text-gray-500', 'Tidak ada foto awal.'));
+
+        const hasil = el('tlFotoHasil'); hasil.replaceChildren();
+        if (t.foto_hasil.length) {
+            t.foto_hasil.forEach((fh, i) => {
+                const lab = mk('label', 'block text-xs text-gray-600');
+                lab.appendChild(thumb(fh.url));
+                const rd = mk('input'); rd.type = 'radio'; rd.name = 'tiket_lama_foto_selesai'; rd.value = fh.id; rd.checked = (i === 0);
+                const w = mk('div', 'mt-1'); w.appendChild(rd); w.appendChild(document.createTextNode(' Pakai foto ini'));
+                lab.appendChild(w); hasil.appendChild(lab);
+            });
+            const lab = mk('label', 'block text-xs text-gray-600 self-end');
+            const rd = mk('input'); rd.type = 'radio'; rd.name = 'tiket_lama_foto_selesai'; rd.value = '';
+            lab.appendChild(rd); lab.appendChild(document.createTextNode(' Tanpa foto hasil'));
+            hasil.appendChild(lab);
+        } else {
+            hasil.appendChild(mk('span', 'text-xs text-gray-500', 'Tidak ada foto hasil.'));
+        }
+
+        selBox.classList.remove('hidden');
+        panel.classList.add('hidden');
+        toggle.textContent = 'Ganti tiket lama';
+
+        if (!prefill) return;
+        const desc = f('description'), cat = f('category_id');
+        if (desc && (desc.value.trim() === '' || (autoDesc !== null && desc.value === autoDesc))) { desc.value = t.deskripsi || ''; autoDesc = desc.value; }
+        if (cat && t.category_id) cat.value = String(t.category_id);
+        f('report_date').value = t.tgl_mulai;
+        f('report_date_end').value = t.tgl_selesai || '';
+        f('report_date').dispatchEvent(new Event('change'));
+        f('start_time').value = t.jam_mulai;
+        f('end_time').value = t.jam_selesai;
+    }
+
+    function batal() {
+        hidden.value = '';
+        selBox.classList.add('hidden');
+        el('tlFotoAwal').replaceChildren(); el('tlFotoHasil').replaceChildren();
+        if (ontSel) ontSel.disabled = false;
+        toggle.textContent = 'Cari tiket lama';
+    }
+
+    toggle.addEventListener('click', () => {
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) { search.focus(); cari(); }
+    });
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(cari, 300); });
+    el('tlClear').addEventListener('click', batal);
+
+    // Pilih tiket ON_PROCESS -> batalkan pilihan tiket lama
+    if (ontSel) ontSel.addEventListener('change', () => { if (ontSel.value && hidden.value) batal(); });
+
+    // Kembalikan pilihan setelah validasi gagal (tanpa menimpa isian form)
+    if (hidden.value) pilih(hidden.value, false);
+});
+</script>
+@endif
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

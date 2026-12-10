@@ -39,9 +39,11 @@ class AccessMenu extends Model
         'drms_user',
         'drms_admin',
         'drms_superadmin',
+        'drms_voucher_lintas_area', // boleh memberi voucher dari area lain ke request (BU tetap dibatasi)
         'work_user',      // tambah
         'work_admin',     // tambah
         'work_target',    // boleh mengisi target tahunan Work Reports
+        'work_tiket_lama', // boleh memasukkan tiket helpdesk lama (DONE/CLOSED) ke Work Reports
         'drms_all_bu_access',
     ];
     
@@ -74,9 +76,11 @@ class AccessMenu extends Model
         'drms_user'=> 'boolean',
         'drms_admin'=> 'boolean',
         'drms_superadmin'=> 'boolean',
+        'drms_voucher_lintas_area' => 'boolean',
         'work_user' => 'boolean',   // tambah
         'work_admin' => 'boolean',  // tambah
         'work_target' => 'boolean', // boleh mengisi target tahunan Work Reports
+        'work_tiket_lama' => 'boolean', // boleh memasukkan tiket lama ke Work Reports
         'is_superadmin' => 'boolean',
         'kompres_access' => 'boolean',
     ];

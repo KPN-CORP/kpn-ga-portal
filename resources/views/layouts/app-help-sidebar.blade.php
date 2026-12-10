@@ -107,9 +107,8 @@
         <nav class="flex-1 min-h-0 overflow-y-auto p-3">
             <p class="mt-2 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">Navigation</p>
             <ul class="space-y-1">
-                {{-- MENU GLOBAL: Dashboard --}}
+                {{-- 1. GA Portal --}}
                 <li>
-                    {{-- [UBAH] tooltip diseragamkan: "Dashboard GA" -> "GA Portal" --}}
                     <a href="{{ route('dashboard') }}" title="GA Portal"
                        class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                         <i class="fas fa-home w-5 mr-3 text-gray-400"></i>
@@ -117,7 +116,18 @@
                     </a>
                 </li>
 
-                {{-- Menu untuk semua pengguna: tiket milik sendiri --}}
+                {{-- 2. Dashboard (petugas GA Help yang punya akses dashboard) --}}
+                @if(auth()->user() && auth()->user()->isGaHelpAdmin() && auth()->user()->isGaHelpDashboard())
+                <li>
+                    <a href="{{ route('help.dashboard') }}" title="Dashboard"
+                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.dashboard') ? 'active' : '' }}">
+                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                @endif
+
+                {{-- 3. Tiket Saya (semua pengguna) --}}
                 <li>
                     <a href="{{ route('help.tiket.index') }}" title="Tiket Saya"
                        class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.tiket.*') ? 'active' : '' }}">
@@ -126,7 +136,7 @@
                     </a>
                 </li>
 
-                {{-- Menu khusus petugas GA Help (Proses, Timeline, Grafik) --}}
+                {{-- 4 & 5. Proses dan Timeline (petugas GA Help) --}}
                 @if(auth()->user() && auth()->user()->isGaHelpAdmin())
                 <li>
                     <a href="{{ route('help.proses.index') }}" title="Proses Tiket"
@@ -142,23 +152,6 @@
                         <span>Timeline</span>
                     </a>
                 </li>
-                @if(auth()->user()->isGaHelpDashboard())
-                <li>
-                    <a href="{{ route('help.dashboard') }}" title="Dashboard"
-                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.dashboard') ? 'active' : '' }}">
-                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                        <span>Dashboard</span>
-                    </a>
-                </li>
-                @endif
-                <!-- <li>
-                    <a href="{{ route('help.grafik') }}" title="Grafik"
-                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.grafik*') ? 'active' : '' }}">
-                        <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
-                        <span>Grafik</span>
-                    </a>
-                </li> -->
-
                 @endif
 
                 {{-- Menu spesifik modul (disisipkan dari child layout) --}}

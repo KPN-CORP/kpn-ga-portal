@@ -88,16 +88,10 @@ class WorkReportHelpdeskSync
     }
 
     /**
-     * Path foto pertama tiket untuk dipakai laporan SEBAGAI RUJUKAN (file yang sama, tidak disalin).
-     * Return path relatif di disk private, atau null bila file tidak ditemukan.
+     * Path relatif (disk private) file sebuah lampiran, atau null bila file tidak ditemukan.
      */
-    public static function rujukFotoPertama(HelpTiket $tiket)
+    public static function pathLampiran(HelpLampiran $lampiran)
     {
-        $lampiran = self::fotoPertama($tiket);
-        if (!$lampiran) {
-            return null;
-        }
-
         $disk = Storage::disk('private');
         $candidates = [
             $lampiran->path_file,
@@ -110,6 +104,56 @@ class WorkReportHelpdeskSync
         }
 
         return null;
+    }
+
+    /**
+     * Path foto pertama tiket untuk dipakai laporan SEBAGAI RUJUKAN (file yang sama, tidak disalin).
+     * Return path relatif di disk private, atau null bila file tidak ditemukan.
+     */
+    public static function rujukFotoPertama(HelpTiket $tiket)
+    {
+        $lampiran = self::fotoPertama($tiket);
+
+        return $lampiran ? self::pathLampiran($lampiran) : null;
+    }
+
+    /**
+     * Tiket lama yang bisa dimasukkan ke laporan: sudah DONE/CLOSED dan belum punya laporan.
+     */
+    public static function tiketLamaQuery()
+    {
+        return HelpTiket::whereIn('status', ['DONE', 'CLOSED'])
+            ->whereNotIn('id', function ($q) {
+                $q->select('help_tiket_id')->from('work_reports')->whereNotNull('help_tiket_id');
+            });
+    }
+
+    /** Validasi tiket lama yang dipilih (DONE/CLOSED dan belum punya laporan). */
+    public static function ambilTiketLamaValid($tiketId)
+    {
+        return $tiketId ? self::tiketLamaQuery()->where('id', $tiketId)->first() : null;
+    }
+
+    /**
+     * Foto hasil (lampiran tipe COMPLETION bertipe gambar) yang filenya masih ada.
+     * Return koleksi [['id' => lampiranId, 'path' => pathRelatif], ...].
+     */
+    public static function fotoHasil(HelpTiket $tiket)
+    {
+        $lampiran = $tiket->relationLoaded('lampiran') ? $tiket->lampiran : $tiket->lampiran()->get();
+
+        return $lampiran
+            ->where('tipe', HelpLampiran::TYPE_COMPLETION)
+            ->filter(function ($l) {
+                return str_contains((string) $l->tipe_file, 'image');
+            })
+            ->sortBy('id')
+            ->map(function ($l) {
+                $path = self::pathLampiran($l);
+                return $path ? ['id' => (int) $l->id, 'path' => $path] : null;
+            })
+            ->filter()
+            ->values();
     }
 
     /**

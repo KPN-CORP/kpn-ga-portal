@@ -71,6 +71,12 @@ class Voucher extends Model
             $query->where('business_unit_id', $buId);
         }
 
+        // Akses khusus (tb_access_menu.drms_voucher_lintas_area): boleh memberi voucher dari area lain.
+        // Batas BU di atas tetap berlaku.
+        if ($user->canAssignVoucherAnyArea()) {
+            return $query;
+        }
+
         if ($isForwarded) {
             $adminAreas = $user->drmsProfile ? $user->drmsProfile->adminAreaList() : [];
             if (!empty($adminAreas)) {

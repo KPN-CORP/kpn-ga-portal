@@ -97,13 +97,100 @@ class WorkReportController extends Controller
 
         $selectedTiket = old('help_tiket_id', request('tiket'));
 
-        return view('work-reports.create', compact('categories', 'tikets', 'tiketData', 'selectedTiket', 'bantuSemua', 'pelId'));
+        $bisaTiketLama = Auth::user()->canImportOldTiket();
+
+        return view('work-reports.create', compact('categories', 'tikets', 'tiketData', 'selectedTiket', 'bantuSemua', 'pelId', 'bisaTiketLama'));
+    }
+
+    /** Pencarian tiket lama (DONE/CLOSED, belum punya laporan). Khusus user dengan akses work_tiket_lama. */
+    public function tiketLamaCari(Request $request)
+    {
+        $this->pastikanBisaTiketLama();
+
+        $q = trim((string) $request->get('q'));
+        $query = WorkReportHelpdeskSync::tiketLamaQuery()->with(['ditugaskanKe']);
+
+        if ($q !== '') {
+            $query->where(function ($w) use ($q) {
+                $w->where('nomor_tiket', 'LIKE', '%' . $q . '%')
+                  ->orWhere('judul', 'LIKE', '%' . $q . '%');
+            });
+        }
+
+        $rows = $query->orderByDesc('id')->limit(30)->get()->map(function ($t) {
+            return [
+                'id'     => (int) $t->id,
+                'nomor'  => $t->nomor_tiket,
+                'judul'  => $t->judul,
+                'status' => $t->status,
+                'pic'    => optional($t->ditugaskanKe)->nama_lengkap,
+                'tgl'    => optional($t->diselesaikan_pada ?? $t->ditutup_pada ?? $t->created_at)->isoFormat('D MMM Y'),
+            ];
+        })->values();
+
+        return response()->json($rows);
+    }
+
+    /** Detail satu tiket lama untuk mengisi form + pratinjau foto. */
+    public function tiketLamaDetail($id)
+    {
+        $this->pastikanBisaTiketLama();
+
+        $t = WorkReportHelpdeskSync::ambilTiketLamaValid($id);
+        if (!$t) {
+            return response()->json(['message' => 'Tiket tidak ditemukan, belum selesai, atau sudah punya laporan.'], 404);
+        }
+        $t->load(['kategori', 'lampiran', 'ditugaskanKe']);
+
+        $catByName = WorkReportCategory::all()->keyBy(function ($c) {
+            return mb_strtolower(trim($c->name));
+        });
+        $katNama = optional($t->kategori)->nama;
+        $match   = $katNama ? $catByName->get(mb_strtolower(trim($katNama))) : null;
+
+        // Waktu: mulai = diproses (atau dibuat), selesai = diselesaikan (atau ditutup)
+        $mulai   = $t->diproses_pada ?? $t->created_at;
+        $selesai = $t->diselesaikan_pada ?? $t->ditutup_pada ?? $mulai;
+        if ($selesai->lt($mulai)) {
+            $selesai = $mulai->copy();
+        }
+
+        $fotoAwalPath = WorkReportHelpdeskSync::rujukFotoPertama($t);
+        $fotoHasil = WorkReportHelpdeskSync::fotoHasil($t)->map(function ($f) {
+            return ['id' => $f['id'], 'url' => route('private.storage', $f['path'])];
+        })->values();
+
+        return response()->json([
+            'id'          => (int) $t->id,
+            'nomor'       => $t->nomor_tiket,
+            'judul'       => $t->judul,
+            'status'      => $t->status,
+            'kategori'    => $katNama,
+            'pic'         => optional($t->ditugaskanKe)->nama_lengkap,
+            'category_id' => $match ? $match->id : null,
+            'deskripsi'   => trim($t->catatan_penyelesaian ?: trim($t->judul . "\n" . $t->deskripsi)),
+            'tgl_mulai'   => $mulai->format('Y-m-d'),
+            'tgl_selesai' => $selesai->isSameDay($mulai) ? '' : $selesai->format('Y-m-d'),
+            'jam_mulai'   => $mulai->format('H:i'),
+            'jam_selesai' => $selesai->format('H:i'),
+            'foto_awal'   => $fotoAwalPath ? route('private.storage', $fotoAwalPath) : null,
+            'foto_hasil'  => $fotoHasil,
+        ]);
+    }
+
+    private function pastikanBisaTiketLama()
+    {
+        if (!Auth::user()->canImportOldTiket()) {
+            abort(403, 'Anda tidak memiliki akses memasukkan tiket lama ke laporan pekerjaan.');
+        }
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'help_tiket_id' => 'nullable|integer',
+            'tiket_lama_id' => 'nullable|integer',
+            'tiket_lama_foto_selesai' => 'nullable|integer',
             'category_id'   => 'required|exists:work_report_categories,id',
             'photo_before'  => 'nullable|image|max:50000',
             'photo_after'   => 'nullable|image|max:50000',
@@ -127,29 +214,58 @@ class WorkReportController extends Controller
             }
         }
 
+        // Tiket lama (opsional, khusus akses work_tiket_lama): tiket DONE/CLOSED yang belum punya laporan.
+        // Tiketnya TIDAK diubah; hanya laporan baru yang tertaut lewat help_tiket_id.
+        $tiketLama = null;
+        if (!empty($validated['tiket_lama_id'])) {
+            $this->pastikanBisaTiketLama();
+            if ($tiket) {
+                throw ValidationException::withMessages([
+                    'tiket_lama_id' => 'Pilih salah satu: tiket ON_PROCESS atau tiket lama, tidak keduanya.',
+                ]);
+            }
+            $tiketLama = WorkReportHelpdeskSync::ambilTiketLamaValid($validated['tiket_lama_id']);
+            if (!$tiketLama) {
+                throw ValidationException::withMessages([
+                    'tiket_lama_id' => 'Tiket lama tidak ditemukan, belum selesai, atau sudah punya laporan.',
+                ]);
+            }
+        }
+
         $data = $validated;
-        $data['help_tiket_id']   = $tiket ? $tiket->id : null;
+        unset($data['tiket_lama_id'], $data['tiket_lama_foto_selesai']);
+        $data['help_tiket_id']   = $tiket ? $tiket->id : ($tiketLama ? $tiketLama->id : null);
         $data['report_date_end'] = $this->normalizeEndDate($data);
-        $data['created_by'] = Auth::id();
+        // Tiket lama: pembuat laporan = PIC asli tiket (kalau terhubung ke user), selain itu user yang login
+        $data['created_by'] = $tiketLama
+            ? (optional(optional($tiketLama->ditugaskanKe)->user)->id ?: Auth::id())
+            : Auth::id();
 
         // Foto progres: upload sendiri, kalau kosong & ada tiket -> pakai foto pertama dari tiket
         $fotoBeforeDariTiket = false;
         $data['photo_before'] = $this->compressAndStoreImage($request->file('photo_before'));
-        if (!$data['photo_before'] && $tiket) {
-            $data['photo_before'] = WorkReportHelpdeskSync::rujukFotoPertama($tiket);
+        if (!$data['photo_before'] && ($tiket || $tiketLama)) {
+            $data['photo_before'] = WorkReportHelpdeskSync::rujukFotoPertama($tiket ?: $tiketLama);
             $fotoBeforeDariTiket  = (bool) $data['photo_before'];
         }
         $data['photo_after']  = $this->compressAndStoreImage($request->file('photo_after'));
+        // Tiket lama: kalau tidak unggah foto selesai, boleh pakai salah satu foto hasil milik tiket (file dipakai bersama)
+        if (!$data['photo_after'] && $tiketLama && !empty($validated['tiket_lama_foto_selesai'])) {
+            $pilihan = WorkReportHelpdeskSync::fotoHasil($tiketLama)->firstWhere('id', (int) $validated['tiket_lama_foto_selesai']);
+            $data['photo_after'] = $pilihan ? $pilihan['path'] : null;
+        }
 
         try {
-            $report = DB::transaction(function () use ($data, $tiket, $fotoBeforeDariTiket) {
+            $report = DB::transaction(function () use ($data, $tiket, $tiketLama, $fotoBeforeDariTiket) {
                 $report = WorkReport::create($data);
 
                 WorkReportLog::create([
                     'work_report_id' => $report->id,
                     'user_id'        => Auth::id(),
                     'action'         => 'created',
-                    'new_data'       => $report->toArray(),
+                    'new_data'       => $tiketLama
+                        ? array_merge($report->toArray(), ['imported_from_old_ticket' => $tiketLama->nomor_tiket])
+                        : $report->toArray(),
                 ]);
 
                 // Kirim balik ke helpdesk: data + foto, lalu langsung CLOSED
@@ -188,7 +304,9 @@ class WorkReportController extends Controller
         return redirect()->route('work-reports.index')
                          ->with('success', $tiket
                             ? 'Laporan berhasil ditambahkan dan tiket ' . $tiket->nomor_tiket . ' otomatis ditutup.'
-                            : 'Laporan berhasil ditambahkan.');
+                            : ($tiketLama
+                                ? 'Laporan berhasil ditambahkan dari tiket lama ' . $tiketLama->nomor_tiket . ' (tiket tidak diubah).'
+                                : 'Laporan berhasil ditambahkan.'));
     }
 
     public function edit(WorkReport $workReport)

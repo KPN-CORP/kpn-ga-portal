@@ -270,6 +270,15 @@
                     $isExpired = $voucher->is_expired;
                     return !$isExpired || in_array($voucher->id, $attachedVoucherIds);
                 });
+                // Voucher satu area dengan pemohon tampil lebih dulu; sisanya (akses lintas area) di bawahnya
+                $reqArea = optional(optional($driverRequest->requester)->drmsProfile)->area;
+                $selectableVouchers = $selectableVouchers->sortBy(function ($v) use ($reqArea) {
+                    return [
+                        (($v->area ?? '') === ($reqArea ?? '')) ? 0 : 1,
+                        (string) $v->area,
+                        $v->expired_at ? $v->expired_at->timestamp : PHP_INT_MAX,
+                    ];
+                })->values();
                 $selectedVoucherIds = old('voucher_ids', $attachedVoucherIds);
             @endphp
             <div class="border rounded-lg divide-y max-h-64 overflow-y-auto">
@@ -287,6 +296,9 @@
                             (Rp {{ number_format($voucher->nominal,0,',','.') }})
                             @if($voucher->area)
                                 - Area {{ $voucher->area }}
+                            @endif
+                            @if(($voucher->area ?? '') !== ($reqArea ?? ''))
+                                <span class="text-amber-600 font-medium">[luar area pemohon]</span>
                             @endif
                             @if($voucher->businessUnit)
                                 - {{ $voucher->businessUnit->nama_bisnis_unit }}

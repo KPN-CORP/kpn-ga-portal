@@ -291,6 +291,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Boleh memberi voucher dari AREA lain ke request (kolom drms_voucher_lintas_area di tb_access_menu).
+     * Batas BU tetap mengikuti hasDrmsAllBuAccess(); flag ini hanya melonggarkan batas area.
+     */
+    public function canAssignVoucherAnyArea(): bool
+    {
+        return $this->accessMenu && $this->accessMenu->drms_voucher_lintas_area == 1;
+    }
+
+    /**
      * Mendapatkan business unit ID user (dari profile)
      */
     public function getBusinessUnitIdAttribute()
@@ -310,6 +319,12 @@ class User extends Authenticatable
     public function isWorkAdmin()
     {
         return $this->accessMenu && $this->accessMenu->work_admin == 1;
+    }
+
+    /** Boleh memasukkan tiket helpdesk lama (DONE/CLOSED) ke Work Reports (kolom work_tiket_lama di tb_access_menu). */
+    public function canImportOldTiket()
+    {
+        return $this->accessMenu && $this->accessMenu->work_tiket_lama == 1;
     }
 
     /** Boleh mengisi target tahunan Work Reports (kolom work_target di tb_access_menu). */
