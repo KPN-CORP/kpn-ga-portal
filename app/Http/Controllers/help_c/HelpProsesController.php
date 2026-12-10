@@ -635,9 +635,7 @@ class HelpProsesController extends Controller
         $buByNama           = $bisnisUnits->keyBy(fn ($b) => mb_strtolower(trim($b->nama_bisnis_unit)));
         $bisnisUnitId       = $request->filled('bisnis_unit_id') ? (int) $request->bisnis_unit_id : null;
 
-        $perBU   = [];   // key (id BU | 0 = tanpa BU | 'x:nama' = belum terpetakan) => label + jumlah per kelompok
-        $terlama = [];   // kandidat daftar "tiket terlama" (7 hari ke atas & vendor)
-        $alihan  = [];   // daftar tiket dialihkan
+        $perBU = [];   // key (id BU | 'lain' = tanpa BU / belum terpetakan) => label + jumlah per kelompok
 
         $query = HelpTiket::query()
             ->whereIn('status', ['DONE', 'CLOSED'])
@@ -653,7 +651,7 @@ class HelpProsesController extends Controller
             });
         }
 
-        $query->chunkById(500, function ($chunk) use (&$perBU, &$terlama, &$alihan, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
+        $query->chunkById(500, function ($chunk) use (&$perBU, $HT, $rentang, $sekarang, $batasDtk, $buByNama, $bisnisUnitId) {
             foreach ($chunk as $t) {
                 $selesai = $HT::waktuSelesai($t);
                 if (!$selesai || !$selesai->between($rentang['awal'], $rentang['akhir'])) {
@@ -667,12 +665,12 @@ class HelpProsesController extends Controller
                 $norm    = mb_strtolower($nama);
 
                 if ($norm === '') {
-                    $key = 0;           $label = 'Tanpa BU';   $buId = null;
+                    $key = 'lain';      $label = 'Lainnya';    $buId = null;   // tanpa BU
                 } elseif ($buByNama->has($norm)) {
                     $bu  = $buByNama[$norm];
                     $key = (int) $bu->id_bisnis_unit;  $label = $bu->nama_bisnis_unit;  $buId = $key;
                 } else {
-                    $key = 'x:' . $norm;  $label = $nama;  $buId = null;   // belum terpetakan ke tb_bisnis_unit
+                    $key = 'lain';  $label = 'Lainnya';  $buId = null;   // belum terpetakan ke tb_bisnis_unit
                 }
 
                 if ($bisnisUnitId && $buId !== $bisnisUnitId) {
@@ -696,46 +694,23 @@ class HelpProsesController extends Controller
 
                 $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0];
                 $perBU[$key][$k]++;
-
-                $baris = [
-                    'id'       => $t->id,
-                    'nomor'    => $t->nomor_tiket,
-                    'judul'    => $t->judul,
-                    'kategori' => optional($t->kategori)->nama,
-                    'bu'       => $label,
-                    'k'        => $k,
-                    'detik'    => $detik,
-                ];
-
-                if ($k === 'alih') {
-                    $pertama = min($lempar);
-                    $alihKe  = !empty($jejak['alih']) ? end($jejak['alih'])['ke'] : null;
-                    $alihan[] = $baris + [
-                        'dari'    => $jejak['alih'][0]['dari'] ?? ($jejak['segmen'][0]['admin'] ?? null),
-                        'ke'      => $alihKe ?: 'GA Corp',
-                        'jenis'   => !empty($jejak['alih']) ? 'Dialihkan' : 'Ke GA Corp',
-                        'sebelum' => max(0, $pertama - $jejak['laporan']),
-                        'sesudah' => max(0, $selesai->timestamp - $pertama),
-                    ];
-                } elseif ($k !== 'cepat') {
-                    $terlama[] = $baris;
-                }
             }
         });
 
+        // Batang hanya untuk tiket yang dinilai (cepat, lewat, vendor); tiket dialihkan dicatat terpisah.
         $baris = [];
-        foreach ($perBU as $key => $n) {
-            $info    = $HT::infoBisnisUnit($n['id'] ? $n['label'] : null);
+        foreach ($perBU as $n) {
             $baris[] = [
-                'id'    => $n['id'],
-                'label' => $n['label'],
-                'warna' => $n['id'] ? $info['warna'] : '#94a3b8',
-                'urut'  => $n['id'] ? $info['urut'] : 100,
-                'total' => $n['cepat'] + $n['lewat'] + $n['vendor'] + $n['alih'],
-                'cepat' => $n['cepat'], 'lewat' => $n['lewat'], 'vendor' => $n['vendor'], 'alih' => $n['alih'],
+                'id'     => $n['id'],
+                'label'  => $n['label'],
+                'lain'   => $n['id'] === null,
+                'total'  => $n['cepat'] + $n['lewat'] + $n['vendor'],
+                'cepat'  => $n['cepat'], 'lewat' => $n['lewat'], 'vendor' => $n['vendor'],
+                'alih'   => $n['alih'],
             ];
         }
-        usort($baris, fn ($a, $b) => [$a['urut'], $a['label']] <=> [$b['urut'], $b['label']]);
+        // paling banyak "7 hari ke atas" di kiri, "Lainnya" selalu di paling kanan
+        usort($baris, fn ($a, $b) => [$a['lain'], -$a['lewat'], $a['label']] <=> [$b['lain'], -$b['lewat'], $b['label']]);
 
         $tot = [
             'cepat'  => array_sum(array_column($baris, 'cepat')),
@@ -743,14 +718,12 @@ class HelpProsesController extends Controller
             'vendor' => array_sum(array_column($baris, 'vendor')),
             'alih'   => array_sum(array_column($baris, 'alih')),
         ];
-        $totalSemua = array_sum($tot);
-
-        $terlama = collect($terlama)->sortByDesc('detik')->take(10)->values()->all();
-        $alihan  = collect($alihan)->sortByDesc('sebelum')->take(15)->values()->all();
+        $totalDinilai = $tot['cepat'] + $tot['lewat'] + $tot['vendor'];
+        $totalSemua   = $totalDinilai + $tot['alih'];
 
         return view('help_p.dashboard.index', compact(
             'rentang', 'status', 'bisnisUnits', 'bisnisUnitId', 'bisnisUnitTerkunci', 'search',
-            'baris', 'tot', 'totalSemua', 'terlama', 'alihan', 'batasHari'
+            'baris', 'tot', 'totalDinilai', 'totalSemua', 'batasHari'
         ));
     }
 
