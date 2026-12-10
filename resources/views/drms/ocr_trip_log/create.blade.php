@@ -170,7 +170,7 @@
     var OCR_URL_STORE = @json(route('drms.ocr_jobs.store'));
     var OCR_URL_SHOW  = @json(route('drms.ocr_jobs.show', ['id' => '__ID__']));
     var OCR_POLL_MS   = 3000;
-    var OCR_MAX_POLL  = 20;      // 20 x 3 detik = 60 detik, lewat itu isi manual
+    var OCR_MAX_POLL  = 40;      // 40 x 3 detik = 120 detik, lewat itu isi manual
     var BIG_JUMP      = 3000;    // selisih km finish - start di atas ini diberi peringatan
 
     function field(name) { return document.querySelector('input[name="' + name + '"]'); }

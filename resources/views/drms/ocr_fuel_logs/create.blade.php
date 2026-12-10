@@ -732,7 +732,7 @@
     var OCR_URL_STORE = @json(route('drms.ocr_jobs.store'));
     var OCR_URL_SHOW  = @json(route('drms.ocr_jobs.show', ['id' => '__ID__']));
     var OCR_POLL_MS   = 3000;
-    var OCR_MAX_POLL  = 20;      // 20 x 3 detik = 60 detik, lewat itu isi manual
+    var OCR_MAX_POLL  = 40;      // 40 x 3 detik = 120 detik, lewat itu isi manual
 
     function el(sel) { return document.querySelector(sel); }
     function csrf() { var t = el('input[name="_token"]'); return t ? t.value : ''; }
@@ -880,6 +880,7 @@
         if (s.status !== 'done') { hint(priceInput, failedText(s), 'warn'); return; }
 
         var qty = isElectric() ? res.kwh : res.liters;
+        if (qty) qty = Math.round(Number(qty) * 100) / 100;
         var unit = isElectric() ? 'kWh' : 'liter';
         var notes = [];
 
