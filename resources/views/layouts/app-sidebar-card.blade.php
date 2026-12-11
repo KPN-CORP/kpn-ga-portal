@@ -244,21 +244,21 @@
                     @endif
 
                     @if($aksesAdmin)
-                    <!-- Grafik -->
-                    <li>
-                        <a href="{{ url('/idcard/grafik') }}" title="Grafik"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->is('idcard/grafik*') ? 'active' : '' }}">
-                            <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
-                            <span> Dashboard Grafik</span>
-                        </a>
-                    </li>
-
                     <!-- Report -->
                     <li>
                         <a href="{{ url('/idcard/report') }}" title="Report"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->is('idcard/report*') ? 'active' : '' }}">
                             <i class="fas fa-file-alt w-5 mr-3 text-gray-400"></i>
                             <span>Report</span>
+                        </a>
+                    </li>
+
+                    <!-- Grafik -->
+                    <li>
+                        <a href="{{ url('/idcard/grafik') }}" title="Grafik"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->is('idcard/grafik*') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span> Dashboard Grafik</span>
                         </a>
                     </li>
                     @endif

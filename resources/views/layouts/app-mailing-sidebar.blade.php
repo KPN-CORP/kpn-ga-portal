@@ -127,13 +127,6 @@
                 @if($isMailingAdmin)
                     {{-- Admin / superadmin mailing --}}
                     <li>
-                        <a href="{{ route('mailing.chart') }}" title="Dashboard"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.chart') ? 'active' : '' }}">
-                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard Grafik</span>
-                        </a>
-                    </li>
-                    <li>
                         <a href="{{ route('mailing.proses') }}" title="Proses Mailing"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.proses') || request()->routeIs('mailing.create') ? 'active' : '' }}">
                             <i class="fas fa-inbox w-5 mr-3 text-gray-400"></i>
@@ -156,6 +149,16 @@
                             <span>Mailing Diterima</span>
                         </a>
                     </li>
+                @endif
+
+                @if($isMailingAdmin)
+                <li>
+                    <a href="{{ route('mailing.chart') }}" title="Dashboard"
+                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.chart') ? 'active' : '' }}">
+                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                        <span>Dashboard Grafik</span>
+                    </a>
+                </li>
                 @endif
             </ul>
         </nav>

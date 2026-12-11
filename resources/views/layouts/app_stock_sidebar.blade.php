@@ -169,17 +169,6 @@
                     </li>
 
                     @if(!empty($access))
-                        {{-- ===================== DASHBOARD E-STATIONERY (admin & superadmin) ===================== --}}
-                        @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
-                        <li>
-                            <a href="{{ route('stock-ctl.dashboard-drill') }}" title="Dashboard"
-                               class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.dashboard-drill') ? 'active' : '' }}">
-                                <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                                <span>Dashboard Grafik</span>
-                            </a>
-                        </li>
-                        @endif
-
                         {{-- ===================== MANAGEMENT (DROPDOWN) ===================== --}}
                         @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
                         <li class="nav-group" :class="{ open: openGroup === 'management' }">
@@ -370,6 +359,17 @@
                                 @if($pendingAdminCount > 0)
                                     <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingAdminCount }}</span>
                                 @endif
+                            </a>
+                        </li>
+                        @endif
+
+                        {{-- ===================== DASHBOARD E-STATIONERY (admin & superadmin) ===================== --}}
+                        @if(($access['is_admin'] ?? false) || ($access['is_super'] ?? false))
+                        <li>
+                            <a href="{{ route('stock-ctl.dashboard-drill') }}" title="Dashboard"
+                               class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.dashboard-drill') ? 'active' : '' }}">
+                                <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                                <span>Dashboard Grafik</span>
                             </a>
                         </li>
                         @endif

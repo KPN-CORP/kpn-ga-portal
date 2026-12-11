@@ -116,17 +116,6 @@
                     </a>
                 </li>
 
-                {{-- 2. Dashboard (petugas GA Help yang punya akses dashboard) --}}
-                @if(auth()->user() && auth()->user()->isGaHelpAdmin() && auth()->user()->isGaHelpDashboard())
-                <li>
-                    <a href="{{ route('help.dashboard') }}" title="Dashboard"
-                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.dashboard') ? 'active' : '' }}">
-                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                        <span> Dashboard Grafik</span>
-                    </a>
-                </li>
-                @endif
-
                 {{-- 3. Tiket Saya (semua pengguna) --}}
                 <li>
                     <a href="{{ route('help.tiket.index') }}" title="Tiket Saya"
@@ -156,6 +145,17 @@
 
                 {{-- Menu spesifik modul (disisipkan dari child layout) --}}
                 @yield('sidebar_navigation')
+
+                {{-- 2. Dashboard (petugas GA Help yang punya akses dashboard) --}}
+                @if(auth()->user() && auth()->user()->isGaHelpAdmin() && auth()->user()->isGaHelpDashboard())
+                <li>
+                    <a href="{{ route('help.dashboard') }}" title="Dashboard"
+                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('help.dashboard') ? 'active' : '' }}">
+                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                        <span> Dashboard Grafik</span>
+                    </a>
+                </li>
+                @endif
             </ul>
         </nav>
 

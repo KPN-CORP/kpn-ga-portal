@@ -168,17 +168,6 @@
                         </a>
                     </li>
 
-                    @if(auth()->user() && auth()->user()->isDrmsAdmin())
-                    {{-- Dashboard & grafik: selalu dekat GA Portal --}}
-                    <li>
-                        <a href="{{ route('drms.admin.operational.dashboard') }}" title="Dashboard Grafik"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.admin.operational.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard Grafik</span>
-                        </a>
-                    </li>
-                    @endif
-
                     @if(auth()->user() && auth()->user()->isDrmsUser())
                     {{-- Driver Request (User) --}}
                     <li>
@@ -397,6 +386,19 @@
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.vehicles.map') ? 'active' : '' }}">
                             <i class="fas fa-map-marked-alt w-5 mr-3 text-gray-400"></i>
                             <span>Peta Kendaraan</span>
+                        </a>
+                    </li>
+                </ul>
+                @endif
+
+                @if(auth()->user() && auth()->user()->isDrmsAdmin())
+                {{-- Dashboard Grafik: paling bawah sidebar (di bawah Peta Kendaraan untuk superadmin) --}}
+                <ul class="space-y-1 mt-1">
+                    <li>
+                        <a href="{{ route('drms.admin.operational.dashboard') }}" title="Dashboard Grafik"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.admin.operational.dashboard') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span>Dashboard Grafik</span>
                         </a>
                     </li>
                 </ul>

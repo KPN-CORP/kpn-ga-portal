@@ -117,15 +117,6 @@
                     </a>
                 </li>
 
-                {{-- Dashboard (grafik serah terima & barang tersedia) --}}
-                <li>
-                    <a href="{{ route('founddesk.dashboard') }}" title="Dashboard"
-                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('founddesk.dashboard') ? 'active' : '' }}">
-                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                        <span>Dashboard Grafik</span>
-                    </a>
-                </li>
-
                 {{-- ===================== MENU FOUNDDESK ===================== --}}
                 @php
                     $fdListActive = request()->routeIs('founddesk.index', 'founddesk.create', 'founddesk.disposition.*');
@@ -168,6 +159,15 @@
                        class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('founddesk.rekap*') ? 'active' : '' }}">
                         <i class="fas fa-chart-column w-5 mr-3 text-gray-400"></i>
                         <span>Rekap</span>
+                    </a>
+                </li>
+
+                {{-- Dashboard (grafik serah terima & barang tersedia) --}}
+                <li>
+                    <a href="{{ route('founddesk.dashboard') }}" title="Dashboard"
+                       class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('founddesk.dashboard') ? 'active' : '' }}">
+                        <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                        <span>Dashboard Grafik</span>
                     </a>
                 </li>
             </ul>

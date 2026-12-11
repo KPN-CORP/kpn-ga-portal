@@ -176,7 +176,7 @@
                     <li>
                         <a href="{{ route('messenger.dashboard') }}" title="Dashboard Admin"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('messenger.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
                             <span>Dashboard Grafik</span>
                         </a>
                     </li>

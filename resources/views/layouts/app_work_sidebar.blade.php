@@ -141,14 +141,6 @@
                             <span>Laporan Bulanan</span>
                         </a>
                     </li>
-                    <!-- MENU GRAFIK -->
-                    <li>
-                        <a href="{{ route('work-reports.chart') }}" title="Statistik Grafik"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('work-reports.chart') ? 'active' : '' }}">
-                            <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard Grafik</span>
-                        </a>
-                    </li>
                     @if(auth()->user() && auth()->user()->canSetWorkTarget())
                     <li>
                         <a href="{{ route('work-reports.targets.index') }}" title="Target Pekerjaan"
@@ -167,6 +159,15 @@
                         </a>
                     </li>
                     @endif
+
+                    <!-- MENU GRAFIK -->
+                    <li>
+                        <a href="{{ route('work-reports.chart') }}" title="Statistik Grafik"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('work-reports.chart') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span>Dashboard Grafik</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 

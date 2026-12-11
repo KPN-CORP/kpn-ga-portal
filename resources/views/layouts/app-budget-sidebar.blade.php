@@ -327,15 +327,6 @@
                         </a>
                     </li>
 
-                    <!-- Dashboard -->
-                    <li>
-                        <a href="{{ route('budgeting.dashboard', $thn) }}" title="Dashboard"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('budgeting.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-
                     <!-- Grup: Pembudgetan -->
                     <li class="nav-group" :class="{ open: g === 'pembudgetan' }">
                         <div @click="g = g === 'pembudgetan' ? '' : 'pembudgetan'" title="Pembudgetan"
@@ -452,6 +443,15 @@
                         </div>
                     </li>
 
+
+                    <!-- Dashboard -->
+                    <li>
+                        <a href="{{ route('budgeting.dashboard', $thn) }}" title="Dashboard"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('budgeting.dashboard') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 

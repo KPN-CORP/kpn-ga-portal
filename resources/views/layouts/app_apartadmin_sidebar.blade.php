@@ -143,14 +143,6 @@
                     @endphp
 
                     <li>
-                        <a href="{{ route('apartemen.admin.dashboard') }}" title="Dashboard Admin"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('apartemen.admin.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard Grafik</span>
-                        </a>
-                    </li>
-
-                    <li>
                         <a href="{{ route('apartemen.admin.index') }}" title="Permintaan"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 relative {{ request()->routeIs('apartemen.admin.index') ? 'active' : '' }}">
                             <i class="fas fa-inbox w-5 mr-3 text-gray-400"></i>
@@ -204,6 +196,14 @@
                         </a>
                     </li>
                     @endif
+
+                    <li>
+                        <a href="{{ route('apartemen.admin.dashboard') }}" title="Dashboard Admin"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('apartemen.admin.dashboard') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span>Dashboard Grafik</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
