@@ -249,7 +249,7 @@
                         <a href="{{ url('/idcard/grafik') }}" title="Grafik"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->is('idcard/grafik*') ? 'active' : '' }}">
                             <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
-                            <span>Grafik</span>
+                            <span> Dashboard Grafik</span>
                         </a>
                     </li>
 

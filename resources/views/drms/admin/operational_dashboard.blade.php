@@ -341,7 +341,7 @@
 
     {{-- GRAFIK DISTRIBUSI TRANSPORTASI --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <h3 class="font-semibold text-gray-700 mb-3">🚗 Distribusi Transportasi ({{ $periodLabel }})</h3>
+        <h3 class="font-semibold text-gray-700 mb-3">🚗 Pemenuhan Permintaan Transportasi ({{ $periodLabel }})</h3>
         <div class="relative" style="height: 250px; max-width: 400px; margin: 0 auto;">
             <canvas id="transportChart"></canvas>
         </div>

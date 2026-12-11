@@ -12,8 +12,8 @@
     {{-- HEADER + PILIH TAHUN --}}
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold">Grafik Mailing</h1>
-            <p class="text-xs text-gray-500">Jumlah mailing yang sudah diserahkan ke user (status Selesai) per bulan, berdasarkan tanggal diserahkan</p>
+            <h1 class="text-xl font-semibold">Data Serah Terima Dokumen</h1>
+            <p class="text-xs text-gray-500">Jumlah dokuemn yang sudah diserahkan ke user (status Selesai) per bulan, berdasarkan tanggal diserahkan</p>
             <span class="inline-block mt-1 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-md">
                 <i class="fas fa-user-shield mr-1"></i> Khusus admin
             </span>

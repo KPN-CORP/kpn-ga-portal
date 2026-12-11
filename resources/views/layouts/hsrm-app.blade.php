@@ -219,7 +219,7 @@
                     <li>
                         <a href="{{ route('hsrm.dashboard') }}" title="Dashboard"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-home w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
                             <span>Dashboard</span>
                         </a>
                     </li>
@@ -286,7 +286,7 @@
                         <div @click="toggleGroup('quota')" title="My Quota"
                              class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
                             <div class="flex items-center">
-                                <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                                <i class="fas fa-info-circle w-5 mr-3 text-gray-400"></i>
                                 <span class="font-medium">Informasi</span>
                             </div>
                             <i class="fas fa-chevron-down text-xs"></i>
@@ -296,7 +296,7 @@
                                 <li>
                                     <a href="{{ route('hsrm.admin.quotas.index') }}"
                                        class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('hsrm.admin.quotas.*') ? 'active' : '' }}">
-                                        <i class="fas fa-chart-pie w-4 mr-3"></i>
+                                        <i class="fas fa-wallet w-4 mr-3"></i>
                                         <span>Quota Area</span>
                                     </a>
                                 </li>
@@ -330,7 +330,7 @@
                         <div @click="toggleGroup('management')" title="Management"
                              class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
                             <div class="flex items-center">
-                                <i class="fas fa-cogs w-5 mr-3 text-gray-400"></i>
+                                <i class="fas fa-cog w-5 mr-3 text-gray-400"></i>
                                 <span class="font-medium">Management</span>
                             </div>
                             <i class="fas fa-chevron-down text-xs"></i>
@@ -340,7 +340,7 @@
                                 <li>
                                     <a href="{{ route('hsrm.admin.quotas.index') }}"
                                        class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('hsrm.admin.quotas.*') ? 'active' : '' }}">
-                                        <i class="fas fa-chart-pie w-4 mr-3"></i>
+                                        <i class="fas fa-wallet w-4 mr-3"></i>
                                         <span>Budget & Quota</span>
                                     </a>
                                 </li>

@@ -132,7 +132,7 @@
                         {{-- [UBAH] tooltip diseragamkan: "Dashboard" -> "GA Portal" --}}
                         <a href="{{ route('dashboard') }}" title="GA Portal"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-tachometer-alt w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-home w-5 mr-3 text-gray-400"></i>
                             <span>GA Portal</span>
                         </a>
                     </li>
@@ -146,7 +146,7 @@
                         <a href="{{ route('apartemen.admin.dashboard') }}" title="Dashboard Admin"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('apartemen.admin.dashboard') ? 'active' : '' }}">
                             <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard</span>
+                            <span>Dashboard Grafik</span>
                         </a>
                     </li>
 
@@ -199,7 +199,7 @@
                     <li>
                         <a href="{{ route('apartemen.admin.report') }}" title="Laporan"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('apartemen.admin.report') ? 'active' : '' }}">
-                            <i class="fas fa-chart-line w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-file-alt w-5 mr-3 text-gray-400"></i>
                             <span>Laporan</span>
                         </a>
                     </li>

@@ -137,7 +137,7 @@
                     <li>
                         <a href="{{ route('work-reports.index') }}" title="Laporan Bulanan"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('work-reports.index') ? 'active' : '' }}">
-                            <i class="fas fa-clipboard-list w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-file-alt w-5 mr-3 text-gray-400"></i>
                             <span>Laporan Bulanan</span>
                         </a>
                     </li>
@@ -146,7 +146,7 @@
                         <a href="{{ route('work-reports.chart') }}" title="Statistik Grafik"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('work-reports.chart') ? 'active' : '' }}">
                             <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
-                            <span>Statistik Grafik</span>
+                            <span>Dashboard Grafik</span>
                         </a>
                     </li>
                     @if(auth()->user() && auth()->user()->canSetWorkTarget())

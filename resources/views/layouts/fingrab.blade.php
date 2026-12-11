@@ -86,7 +86,7 @@
                     <li>
                         <a href="{{ route('fingrab.dashboard') }}" title="Dashboard"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('fingrab.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i><span>Dashboard</span>
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i><span>Dashboard Grafik</span>
                         </a>
                     </li>
                     <li>

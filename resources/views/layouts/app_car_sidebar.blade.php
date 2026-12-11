@@ -168,6 +168,17 @@
                         </a>
                     </li>
 
+                    @if(auth()->user() && auth()->user()->isDrmsAdmin())
+                    {{-- Dashboard & grafik: selalu dekat GA Portal --}}
+                    <li>
+                        <a href="{{ route('drms.admin.operational.dashboard') }}" title="Dashboard Grafik"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.admin.operational.dashboard') ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span>Dashboard Grafik</span>
+                        </a>
+                    </li>
+                    @endif
+
                     @if(auth()->user() && auth()->user()->isDrmsUser())
                     {{-- Driver Request (User) --}}
                     <li>
@@ -269,20 +280,13 @@
                         <div @click="toggleGroup('operasional')" title="Operasional & Monitoring"
                              class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
                             <div class="flex items-center">
-                                <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                                <i class="fas fa-tachometer-alt w-5 mr-3 text-gray-400"></i>
                                 <span class="font-medium">Operasional &amp; Monitoring</span>
                             </div>
                             <i class="fas fa-chevron-down text-xs"></i>
                         </div>
                         <div class="dropdown-content" :class="openGroup === 'operasional' ? 'open' : 'closed'">
                             <ul class="dropdown-child space-y-1 pb-2">
-                                <li>
-                                    <a href="{{ route('drms.admin.operational.dashboard') }}"
-                                       class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('drms.admin.operational.dashboard') ? 'active' : '' }}">
-                                        <i class="fas fa-chart-line w-4 mr-3"></i>
-                                        <span>Dashboard Grafik</span>
-                                    </a>
-                                </li>
                                 <li>
                                     <a href="{{ route('drms.drivers.schedule') }}"
                                        class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('drms.drivers.schedule') ? 'active' : '' }}">
@@ -374,7 +378,7 @@
                                 <li>
                                     <a href="{{ route('drms.admin.expenses.index') }}"
                                        class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('drms.admin.expenses.*') ? 'active' : '' }}">
-                                        <i class="fas fa-receipt w-4 mr-3"></i>
+                                        <i class="fas fa-file-alt w-4 mr-3"></i>
                                         <span>Laporan Driver PDF</span>
                                     </a>
                                 </li>
@@ -465,10 +469,14 @@
                     initSidebar() {
                         const path = window.location.pathname;
 
+                        // "Dashboard Grafik" kini menu sendiri (di luar dropdown) -> tidak ada grup yang dibuka.
+                        // Dicek LEBIH DULU supaya tidak ikut ke-match grup lain.
+                        if (path.startsWith('/drms/admin/operational-dashboard')) {
+                            this.openGroup = null;
                         // "Jadwal Driver" (/drms/drivers/schedule) masuk grup Operasional,
                         // dicek LEBIH DULU agar tidak ikut ke-match oleh prefix "/drms/drivers"
                         // milik grup Manajemen Data.
-                        if (path.startsWith('/drms/drivers/schedule')) {
+                        } else if (path.startsWith('/drms/drivers/schedule')) {
                             this.openGroup = 'operasional';
                         } else {
                             const masterPaths = [
@@ -476,7 +484,7 @@
                                 '/drms/service-schedules', '/drms/repairs', '/drms/vehicle-documents',
                             ];
                             const operasionalPaths = [
-                                '/drms/admin/operational-dashboard', '/drms/admin/monitoring-logs', '/drms/fuel-logs',
+                                '/drms/admin/monitoring-logs', '/drms/fuel-logs',
                                 '/drms/admin/expenses',
                             ];
 

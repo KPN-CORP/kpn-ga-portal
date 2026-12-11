@@ -129,15 +129,15 @@
                     <li>
                         <a href="{{ route('mailing.chart') }}" title="Dashboard"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.chart') ? 'active' : '' }}">
-                            <i class="fas fa-chart-bar w-5 mr-3 text-gray-400"></i>
-                            <span>Dashboard</span>
+                            <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                            <span>Dashboard Grafik</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('mailing.proses') }}" title="Proses Mailing"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.proses') || request()->routeIs('mailing.create') ? 'active' : '' }}">
                             <i class="fas fa-inbox w-5 mr-3 text-gray-400"></i>
-                            <span>Proses Mailing</span>
+                            <span>Proses Mailing Room</span>
                         </a>
                     </li>
                     <li>

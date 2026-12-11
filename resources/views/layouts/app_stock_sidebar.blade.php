@@ -175,7 +175,7 @@
                             <a href="{{ route('stock-ctl.dashboard-drill') }}" title="Dashboard"
                                class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.dashboard-drill') ? 'active' : '' }}">
                                 <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
-                                <span>Dashboard</span>
+                                <span>Dashboard Grafik</span>
                             </a>
                         </li>
                         @endif
@@ -186,7 +186,7 @@
                             <div @click="toggleGroup('management')" title="Management"
                                  class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
                                 <div class="flex items-center">
-                                    <i class="fas fa-boxes w-5 mr-3 text-gray-400"></i>
+                                    <i class="fas fa-cog w-5 mr-3 text-gray-400"></i>
                                     <span class="font-medium">Management</span>
                                 </div>
                                 <i class="fas fa-chevron-down text-xs"></i>
@@ -233,7 +233,7 @@
                                     <li>
                                         <a href="{{ route('stock-ctl.laporan.index') }}"
                                            class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('stock-ctl.laporan.*') ? 'active' : '' }}">
-                                            <i class="fas fa-chart-bar w-4 mr-3"></i>
+                                            <i class="fas fa-file-alt w-4 mr-3"></i>
                                             <span>Laporan</span>
                                         </a>
                                     </li>
@@ -340,7 +340,7 @@
                         <li>
                             <a href="{{ route('stock-ctl.permintaan.index') }}" title="Permintaan Saya"
                                class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('stock-ctl.permintaan.index') ? 'active' : '' }}">
-                                <i class="fas fa-shopping-cart w-5 mr-3 text-gray-400"></i>
+                                <i class="fas fa-list-ul w-5 mr-3 text-gray-400"></i>
                                 <span>Permintaan Saya</span>
                             </a>
                         </li>

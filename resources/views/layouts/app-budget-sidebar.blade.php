@@ -401,7 +401,7 @@
                         <div @click="g = g === 'pengaturan' ? '' : 'pengaturan'" title="Pengaturan"
                              class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
                             <div class="flex items-center">
-                                <i class="fas fa-gear w-5 mr-3 text-gray-400"></i>
+                                <i class="fas fa-cog w-5 mr-3 text-gray-400"></i>
                                 <span class="font-medium">Pengaturan</span>
                             </div>
                             <i class="fas fa-chevron-down text-xs"></i>

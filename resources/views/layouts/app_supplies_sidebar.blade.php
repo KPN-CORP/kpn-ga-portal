@@ -216,7 +216,7 @@
                                     <li>
                                         <a href="{{ route('supplies.laporan.index') }}"
                                            class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('supplies.laporan.*') ? 'active' : '' }}">
-                                            <i class="fas fa-chart-bar w-4 mr-3"></i>
+                                            <i class="fas fa-file-alt w-4 mr-3"></i>
                                             <span>Laporan</span>
                                         </a>
                                     </li>
