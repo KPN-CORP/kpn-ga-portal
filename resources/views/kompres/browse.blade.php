@@ -8,7 +8,7 @@
             <p class="text-sm text-gray-600">Navigasi ke folder yang berisi gambar/PDF, lalu kompres atau hapus</p>
         </div>
         <a href="{{ route('mailing.proses') }}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-semibold">
-            ← Kembali ke Proses Mailing
+            ← Kembali ke Proses Mailing Room
         </a>
     </div>
 

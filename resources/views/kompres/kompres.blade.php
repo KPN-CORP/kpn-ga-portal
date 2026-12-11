@@ -4,7 +4,7 @@
 <div class="space-y-6">
     <div class="flex justify-between items-center">
         <div>
-            <h1 class="text-xl font-bold text-gray-900">🗜️ Kompres &amp; Kelola File Mailing</h1>
+            <h1 class="text-xl font-bold text-gray-900">🗜️ Kompres &amp; Kelola File Mailing Room</h1>
             <p class="text-sm text-gray-600">
                 Folder target: <strong class="font-mono">{{ $selectedFolder !== '' ? $selectedFolder : '(root) storage/app' }}</strong>
                 <span class="text-gray-400">(termasuk semua subfolder di dalamnya)</span>

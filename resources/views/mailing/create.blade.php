@@ -5,7 +5,7 @@
 
     {{-- HEADER --}}
     <div>
-        <h2 class="text-lg font-semibold">➕ Input Mailing (Bulk)</h2>
+        <h2 class="text-lg font-semibold">➕ Input Mailing Room (Bulk)</h2>
         <p class="text-xs text-gray-500">
             Bisa input banyak sekaligus · Responsive HP & Laptop
         </p>

@@ -127,26 +127,26 @@
                 @if($isMailingAdmin)
                     {{-- Admin / superadmin mailing --}}
                     <li>
-                        <a href="{{ route('mailing.proses') }}" title="Proses Mailing"
+                        <a href="{{ route('mailing.proses') }}" title="Proses Mailing Room"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.proses') || request()->routeIs('mailing.create') ? 'active' : '' }}">
                             <i class="fas fa-inbox w-5 mr-3 text-gray-400"></i>
                             <span>Proses Mailing Room</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('mailing.index') }}" title="Arsip Mailing"
+                        <a href="{{ route('mailing.index') }}" title="Arsip Mailing Room"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.index') ? 'active' : '' }}">
                             <i class="fas fa-archive w-5 mr-3 text-gray-400"></i>
-                            <span>Arsip Mailing</span>
+                            <span>Arsip Mailing Room</span>
                         </a>
                     </li>
                 @else
                     {{-- User biasa: hanya melihat mailing yang dia terima --}}
                     <li>
-                        <a href="{{ route('mailing.index') }}" title="Mailing Diterima"
+                        <a href="{{ route('mailing.index') }}" title="Mailing Room Diterima"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('mailing.index') ? 'active' : '' }}">
                             <i class="fas fa-envelope-open-text w-5 mr-3 text-gray-400"></i>
-                            <span>Mailing Diterima</span>
+                            <span>Mailing Room Diterima</span>
                         </a>
                     </li>
                 @endif

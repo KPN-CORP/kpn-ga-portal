@@ -1,7 +1,7 @@
 @extends('layouts.app-mailing-sidebar')
 
-@section('title', 'Grafik Mailing')
-@section('breadcrumb', 'Grafik Mailing')
+@section('title', 'Grafik Mailing Room')
+@section('breadcrumb', 'Grafik Mailing Room')
 
 @section('content')
 @php

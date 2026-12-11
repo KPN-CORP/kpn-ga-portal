@@ -11,7 +11,7 @@
 {{-- ================= HEADER ================= --}}
 <div class="flex justify-between items-center">
     <div>
-        <h1 class="text-xl font-semibold">Arsip Mailing Selesai</h1>
+        <h1 class="text-xl font-semibold">Arsip Mailing Room Selesai</h1>
         <p class="text-xs text-gray-500">Hanya menampilkan mailing yang sudah selesai</p>
         
         {{-- Tampilkan info akses --}}

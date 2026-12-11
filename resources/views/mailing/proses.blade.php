@@ -11,7 +11,7 @@
     {{-- HEADER --}}
     <div class="flex justify-between items-center">
         <div>
-            <h1 class="text-lg md:text-2xl font-bold text-gray-900">Proses Mailing</h1>
+            <h1 class="text-lg md:text-2xl font-bold text-gray-900">Proses Mailing Room</h1>
             <p class="text-xs md:text-sm text-gray-600">Tracking: Mailing Room → Lantai 47 → Selesai</p>
             
             {{-- TAMPILKAN INFO AKSES --}}
@@ -37,7 +37,7 @@
         <div class="flex gap-2">
             <a href="{{ route('mailing.create') }}"
                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-                + Input Mailing
+                + Input Mailing Room
             </a>
             <button id="toggleFilterBtn" type="button"
                 aria-controls="filterSection" aria-expanded="{{ $hasFilter ? 'true' : 'false' }}"
