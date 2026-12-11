@@ -700,13 +700,26 @@ class HelpProsesController extends Controller
                     $k = $detik > $batasDtk ? 'lewat' : 'cepat';
                 }
 
-                $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0];
+                // Sebaran hari pengerjaan (grafik ke-2): h1 = kurang dari 1 hari, h2..h7 = hari ke-2..7
+                // (1 s.d. 2 hari, dst), h8 = 7 up (> BATAS_HARI). Tiket dialihkan & vendor tidak dihitung,
+                // sama seperti aturan di grafik pertama.
+                $h = null;
+                if ($k === 'cepat' || $k === 'lewat') {
+                    $h = $detik > $batasDtk ? 'h8' : 'h' . min(7, intdiv($detik, 86400) + 1);
+                }
+
+                $perBU[$key] ??= ['label' => $label, 'id' => $buId, 'cepat' => 0, 'lewat' => 0, 'vendor' => 0, 'alih' => 0,
+                                  'hari' => array_fill_keys(['h1','h2','h3','h4','h5','h6','h7','h8'], 0)];
                 $perBU[$key][$k]++;
+                if ($h) {
+                    $perBU[$key]['hari'][$h]++;
+                }
 
                 $daftarTiket[] = [
                     'id'       => $t->id,
                     'bu'       => (string) $key,
                     'k'        => $k,
+                    'h'        => $h,
                     'nomor'    => $t->nomor_tiket,
                     'judul'    => $t->judul,
                     'kategori' => optional($t->kategori)->nama,
@@ -730,6 +743,8 @@ class HelpProsesController extends Controller
                 'total'  => $n['cepat'] + $n['lewat'] + $n['vendor'],
                 'cepat'  => $n['cepat'], 'lewat' => $n['lewat'], 'vendor' => $n['vendor'],
                 'alih'   => $n['alih'],       // tiket dialihkan yang diselesaikan BU ini ("terima pengalihan")
+                'hari'   => $n['hari'],       // sebaran h1..h8 untuk grafik "Lama Pengerjaan"
+                'totalHari' => array_sum($n['hari']),
             ];
         }
         // paling banyak "7 hari ke atas" di kiri, "Lainnya" selalu di paling kanan
