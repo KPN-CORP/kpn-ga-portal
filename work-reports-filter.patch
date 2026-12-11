@@ -1,0 +1,180 @@
+diff --git a/app/Http/Controllers/Work/WorkReportController.php b/app/Http/Controllers/Work/WorkReportController.php
+index fe8d016..caf538f 100644
+--- a/app/Http/Controllers/Work/WorkReportController.php
++++ b/app/Http/Controllers/Work/WorkReportController.php
+@@ -55,15 +55,19 @@ public function index(Request $request)
+                          ->orderBy('start_time', 'desc')
+                          ->get();
+ 
+-        $months = collect();
+-        for ($i = 0; $i < 12; $i++) {
+-            $date = now()->subMonths($i);
+-            $months->put($date->format('Y-m'), $date->isoFormat('MMMM Y'));
+-        }
++        // Pilihan tahun: tahun yang ada datanya + tahun berjalan + tahun yang sedang dipilih
++        $years = WorkReport::selectRaw('YEAR(report_date) as y')
++            ->distinct()
++            ->pluck('y')
++            ->push(now()->year, $startDate->year)
++            ->map(fn ($y) => (int) $y)
++            ->unique()
++            ->sortDesc()
++            ->values();
+ 
+         $categories = WorkReportCategory::orderBy('name')->get();
+ 
+-        return view('work-reports.index', compact('reports', 'month', 'months', 'categories', 'categoryId', 'location'));
++        return view('work-reports.index', compact('reports', 'month', 'years', 'categories', 'categoryId', 'location'));
+     }
+ 
+     public function create()
+diff --git a/resources/views/work-reports/index.blade.php b/resources/views/work-reports/index.blade.php
+index a72280c..e4e7190 100644
+--- a/resources/views/work-reports/index.blade.php
++++ b/resources/views/work-reports/index.blade.php
+@@ -5,66 +5,83 @@
+ 
+ @section('content')
+ <div class="container mx-auto">
+-    <div class="flex flex-wrap justify-between items-center mb-6">
+-        <h1 class="text-2xl font-bold text-gray-800">Laporan Pekerjaan</h1>
+-        <div class="space-x-2">
+-            <a href="{{ route('work-reports.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition">
+-                <i class="fas fa-plus mr-1"></i> Tambah Laporan
+-            </a>
++    <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
++        <h1 class="text-xl font-bold text-gray-800">Laporan Pekerjaan</h1>
++        <div class="flex flex-wrap gap-2">
+             @if(auth()->user()->isWorkAdmin())
+-            <a href="{{ route('work-reports.categories.index') }}" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 transition">
+-                <i class="fas fa-tags mr-1"></i> Kelola Kategori
++            <a href="{{ route('work-reports.categories.index') }}" class="inline-flex items-center h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
++                <i class="fas fa-tags mr-2 text-slate-400"></i> Kelola Kategori
+             </a>
+             @endif
++            <a href="{{ route('work-reports.create') }}" class="inline-flex items-center h-9 px-3 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition">
++                <i class="fas fa-plus mr-2"></i> Tambah Laporan
++            </a>
+         </div>
+     </div>
+ 
+-    <!-- Filter Bulan, Kategori & Lokasi -->
+-    <div class="bg-white p-4 rounded-lg shadow mb-6">
+-        <form method="GET" action="{{ route('work-reports.index') }}" class="flex flex-wrap items-end gap-4">
+-            <div>
+-                <label class="block text-sm font-medium text-gray-700">Bulan</label>
+-                <select name="month" class="mt-1 block w-48 rounded-md border-gray-300 shadow-sm">
+-                    @foreach($months as $key => $label)
+-                        <option value="{{ $key }}" {{ $month == $key ? 'selected' : '' }}>{{ $label }}</option>
++    <!-- Filter Tahun, Bulan, Kategori & Lokasi -->
++    @php
++        [$tahunDipilih, $bulanDipilih] = explode('-', \Carbon\Carbon::parse($month)->format('Y-m'));
++        $field = 'w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
++        $label = 'block mb-1 text-xs font-medium text-slate-500';
++    @endphp
++    <div class="bg-white border soft-border rounded-xl soft-shadow p-3 mb-4">
++        <form id="filterForm" method="GET" action="{{ route('work-reports.index') }}" class="grid grid-cols-2 md:grid-cols-4 lg:flex lg:items-end gap-2">
++            {{-- Controller & export tetap menerima month=YYYY-MM --}}
++            <input type="hidden" name="month" id="filterMonth" value="{{ $month }}">
++
++            <div class="lg:w-24">
++                <label for="filterTahun" class="{{ $label }}">Tahun</label>
++                <select id="filterTahun" class="{{ $field }}">
++                    @foreach($years as $y)
++                        <option value="{{ $y }}" {{ (int) $tahunDipilih === $y ? 'selected' : '' }}>{{ $y }}</option>
+                     @endforeach
+                 </select>
+             </div>
+ 
+-            <div>
+-                <label class="block text-sm font-medium text-gray-700">Kategori</label>
+-                <select name="category_id" class="mt-1 block w-48 rounded-md border-gray-300 shadow-sm">
++            <div class="lg:w-36">
++                <label for="filterBulan" class="{{ $label }}">Bulan</label>
++                <select id="filterBulan" class="{{ $field }}">
++                    @for($m = 1; $m <= 12; $m++)
++                        @php $mm = sprintf('%02d', $m); @endphp
++                        <option value="{{ $mm }}" {{ $bulanDipilih === $mm ? 'selected' : '' }}>
++                            {{ \Carbon\Carbon::create(2000, $m, 1)->isoFormat('MMMM') }}
++                        </option>
++                    @endfor
++                </select>
++            </div>
++
++            <div class="col-span-2 md:col-span-1 lg:w-52">
++                <label for="filterKategori" class="{{ $label }}">Kategori</label>
++                <select id="filterKategori" name="category_id" class="{{ $field }}">
+                     <option value="">Semua Kategori</option>
+                     @foreach($categories as $cat)
+-                        <option value="{{ $cat->id }}" {{ $categoryId == $cat->id ? 'selected' : '' }}>
+-                            {{ $cat->name }}
+-                        </option>
++                        <option value="{{ $cat->id }}" {{ $categoryId == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                     @endforeach
+                 </select>
+             </div>
+ 
+-            <div>
+-                <label class="block text-sm font-medium text-gray-700">Lokasi</label>
+-                <input type="text" name="location" value="{{ $location ?? '' }}" class="mt-1 block w-48 rounded-md border-gray-300 shadow-sm" placeholder="Cari lokasi...">
++            <div class="col-span-2 md:col-span-1 lg:flex-1">
++                <label for="filterLokasi" class="{{ $label }}">Lokasi</label>
++                <input id="filterLokasi" type="text" name="location" value="{{ $location ?? '' }}" class="{{ $field }}" placeholder="Cari lokasi...">
+             </div>
+ 
+-            <!-- Tombol & Info Jumlah -->
+-            <div class="flex-1 flex flex-wrap items-center justify-between gap-4">
+-                <div class="flex space-x-2">
+-                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md">Tampilkan</button>
+-                    <a href="{{ route('work-reports.export', request()->query()) }}" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition">
+-                        <i class="fas fa-file-excel mr-1"></i> Export Excel
+-                    </a>
+-                </div>
+-                <div class="text-gray-600">
+-                    Menampilkan <strong>{{ $reports->count() }}</strong> laporan
+-                    @if($categoryId || $location)
+-                        <span class="text-sm text-gray-500">(filter)</span>
+-                        <a href="{{ route('work-reports.index', ['month' => $month]) }}" class="ml-2 text-blue-600 hover:underline text-sm">Reset Filter</a>
+-                    @endif
+-                </div>
++            <div class="col-span-2 md:col-span-4 flex gap-2">
++                <button type="submit" class="flex-1 lg:flex-none inline-flex items-center justify-center h-9 px-4 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition">
++                    <i class="fas fa-search mr-2"></i> Tampilkan
++                </button>
++                <a href="{{ route('work-reports.export', request()->query()) }}" class="flex-1 lg:flex-none inline-flex items-center justify-center h-9 px-4 rounded-lg border border-green-200 bg-green-50 text-sm font-medium text-green-700 hover:bg-green-100 transition whitespace-nowrap">
++                    <i class="fas fa-file-excel mr-2"></i> Export Excel
++                </a>
+             </div>
+         </form>
++
++        <div class="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t soft-border-top text-xs text-slate-500">
++            <span>Menampilkan <strong class="text-slate-800">{{ $reports->count() }}</strong> laporan</span>
++            @if($categoryId || $location)
++                <a href="{{ route('work-reports.index', ['month' => $month]) }}" class="text-blue-600 hover:underline">Reset filter</a>
++            @endif
++        </div>
+     </div>
+ 
+     @if($reports->count())
+@@ -142,7 +159,7 @@ class="w-full h-32 object-cover rounded cursor-pointer report-image"
+     @else
+     <div class="bg-white rounded-lg p-8 text-center text-gray-500 shadow">
+         <i class="fas fa-folder-open text-4xl mb-2"></i>
+-        <p>Tidak ada laporan untuk bulan ini.</p>
++        <p>Tidak ada laporan untuk periode ini.</p>
+     </div>
+     @endif
+ </div>
+@@ -159,6 +176,12 @@ class="w-full h-32 object-cover rounded cursor-pointer report-image"
+ 
+ <script>
+ document.addEventListener('DOMContentLoaded', function() {
++    // Gabungkan Tahun + Bulan menjadi month=YYYY-MM sebelum filter dikirim
++    document.getElementById('filterForm').addEventListener('submit', () => {
++        document.getElementById('filterMonth').value =
++            document.getElementById('filterTahun').value + '-' + document.getElementById('filterBulan').value;
++    });
++
+     const modal = document.getElementById('imageModal');
+     const modalImg = document.getElementById('modalImage');
+     const closeBtn = document.getElementById('closeModalBtn');

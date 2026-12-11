@@ -55,15 +55,19 @@ class WorkReportController extends Controller
                          ->orderBy('start_time', 'desc')
                          ->get();
 
-        $months = collect();
-        for ($i = 0; $i < 12; $i++) {
-            $date = now()->subMonths($i);
-            $months->put($date->format('Y-m'), $date->isoFormat('MMMM Y'));
-        }
+        // Pilihan tahun: tahun yang ada datanya + tahun berjalan + tahun yang sedang dipilih
+        $years = WorkReport::selectRaw('YEAR(report_date) as y')
+            ->distinct()
+            ->pluck('y')
+            ->push(now()->year, $startDate->year)
+            ->map(fn ($y) => (int) $y)
+            ->unique()
+            ->sortDesc()
+            ->values();
 
         $categories = WorkReportCategory::orderBy('name')->get();
 
-        return view('work-reports.index', compact('reports', 'month', 'months', 'categories', 'categoryId', 'location'));
+        return view('work-reports.index', compact('reports', 'month', 'years', 'categories', 'categoryId', 'location'));
     }
 
     public function create()
