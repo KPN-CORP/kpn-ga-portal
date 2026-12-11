@@ -44,7 +44,7 @@
                 Tiket yang selesai pada {{ $periode }} · per Bisnis Unit admin yang menyelesaikan · waktu WIB
             </p>
         </div>
-        <span class="text-xs text-slate-500 bg-slate-100 rounded-full px-3 py-1">{{ number_format($totalSemua) }} tiket selesai</span>
+        <span class="text-xs text-slate-500 bg-slate-100 rounded-full px-3 py-1"><span data-t="semua">{{ number_format($totalSemua) }}</span> tiket selesai</span>
     </div>
 
     <div class="mb-6">
@@ -55,16 +55,16 @@
     <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p class="text-xs font-medium text-slate-500">Total tiket selesai</p>
-            <p class="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">{{ number_format($totalSemua) }}</p>
-            <p class="mt-1 text-xs text-slate-400 tabular-nums">{{ number_format($totalDinilai) }} dinilai + {{ number_format($tot['alih']) }} dialihkan</p>
+            <p class="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums" data-t="semua">{{ number_format($totalSemua) }}</p>
+            <p class="mt-1 text-xs text-slate-400 tabular-nums"><span data-t="dinilai">{{ number_format($totalDinilai) }}</span> dinilai + {{ number_format($tot['alih']) }} dialihkan</p>
         </div>
         @foreach($kelompok as $k => $info)
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm cursor-pointer select-none" data-toggle="1:{{ $k }}" role="button" tabindex="0" title="Klik untuk sembunyikan/tampilkan">
                 <p class="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
                     <span class="w-2.5 h-2.5 rounded-full" style="background: {{ $info['warna'] }};"></span>{{ $info['label'] }}
                 </p>
                 <p class="mt-1.5 text-2xl font-semibold tabular-nums" style="color: {{ $info['warna'] }};">{{ number_format($tot[$k]) }}</p>
-                <p class="mt-1 text-xs text-slate-400 tabular-nums">dari {{ number_format($totalDinilai) }} dinilai</p>
+                <p class="mt-1 text-xs text-slate-400 tabular-nums">dari <span data-t="dinilai">{{ number_format($totalDinilai) }}</span> dinilai</p>
             </div>
         @endforeach
     </div>
@@ -75,14 +75,14 @@
             <h3 class="text-sm font-semibold text-slate-900">Tiket Selesai per Bisnis Unit</h3>
             <p class="text-xs text-slate-400 mt-0.5 max-w-2xl">
                 BU = BU admin yang menyelesaikan tiket (data user). Hanya tiket yang dinilai; pengalihan yang diterima ditulis di bawah nama BU.
-                Diurutkan dari "{{ $batasHari }} hari ke atas" terbanyak. Klik batang untuk melihat daftar tiket di panel kanan; klik nama BU untuk memfilter.
+                Diurutkan dari "{{ $batasHari }} hari ke atas" terbanyak. Klik batang untuk melihat daftar tiket di panel kanan; klik nama BU untuk memfilter; klik warna di legenda untuk sembunyikan/tampilkan.
             </p>
         </div>
         <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-            @foreach($kelompok as $info)
-                <span class="inline-flex items-center gap-1.5">
+            @foreach($kelompok as $k => $info)
+                <button type="button" class="inline-flex items-center gap-1.5 cursor-pointer hover:underline" data-toggle="1:{{ $k }}" title="Klik untuk sembunyikan/tampilkan">
                     <span class="w-2.5 h-2.5 rounded-sm" style="background: {{ $info['warna'] }};"></span>{{ $info['label'] }}
-                </span>
+                </button>
             @endforeach
         </div>
 
@@ -103,7 +103,7 @@
                     <div class="absolute left-9 right-0 pointer-events-none" style="top: 1.75rem; height: {{ $tinggi }}px;">
                         @for($i = 0; $i <= 4; $i++)
                             <div class="absolute inset-x-0 border-t {{ $i === 0 ? 'border-slate-300' : 'border-slate-100' }}" style="bottom: {{ $i * 25 }}%;">
-                                <span class="absolute -left-9 w-8 pr-1 -translate-y-1/2 text-right text-[11px] text-slate-400 tabular-nums">{{ $i * $langkah }}</span>
+                                <span class="absolute -left-9 w-8 pr-1 -translate-y-1/2 text-right text-[11px] text-slate-400 tabular-nums"><span data-y="1" data-i="{{ $i }}">{{ $i * $langkah }}</span></span>
                             </div>
                         @endfor
                     </div>
@@ -118,11 +118,11 @@
                                     : null;
                                 $tag   = $href ? 'a' : 'div';
                             @endphp
-                            <div class="flex-1 min-w-[6.5rem] rounded-lg px-1 {{ $aktif ? 'bg-violet-50' : '' }}">
+                            <div data-col="1" class="flex-1 min-w-[6.5rem] rounded-lg px-1 {{ $aktif ? 'bg-violet-50' : '' }}">
                                 <div class="flex items-end justify-center gap-1.5" style="height: {{ $tinggi }}px;">
                                     @foreach($kelompok as $k => $info)
                                         @php $h = $b[$k] / $puncak * $tinggi; @endphp
-                                        <div class="relative h-full w-7" title="{{ $b['label'] }} · {{ $info['label'] }}: {{ $b[$k] }} tiket">
+                                        <div class="relative h-full w-7" data-g="1" data-s="{{ $k }}" data-n="{{ $b[$k] }}" title="{{ $b['label'] }} · {{ $info['label'] }}: {{ $b[$k] }} tiket">
                                             @if($b[$k] > 0)
                                                 <button type="button" class="hd-bar absolute bottom-0 inset-x-0 rounded-t cursor-pointer hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-slate-400"
                                                         data-bu="{{ $b['id'] ?? 'lain' }}" data-k="{{ $k }}" data-label="{{ $b['label'] }}"
@@ -142,8 +142,8 @@
                                         <p class="font-semibold text-slate-800 truncate">{{ $b['label'] }}</p>
                                     @endif
                                     <p class="text-xs text-slate-400 tabular-nums">
-                                        {{ number_format($b['total']) }} tiket
-                                        @if($b['total'] < 5)<span class="ml-1 text-slate-400">· n kecil</span>@endif
+                                        <span data-bt>{{ number_format($b['total']) }}</span> tiket
+                                        <span data-kecil class="ml-1" @if($b['total'] >= 5) style="display:none" @endif>· n kecil</span>
                                     </p>
                                     @if($b['alih'] > 0)
                                         <button type="button" class="hd-bar text-[11px] tabular-nums underline decoration-dotted hover:opacity-80"
@@ -177,14 +177,14 @@
                     Klik batang untuk melihat daftar tiket di panel kanan.
                 </p>
             </div>
-            <span class="text-xs text-slate-500 bg-slate-100 rounded-full px-3 py-1 tabular-nums">{{ number_format($totDiHari) }} tiket</span>
+            <span class="text-xs text-slate-500 bg-slate-100 rounded-full px-3 py-1 tabular-nums"><span data-t="hari">{{ number_format($totDiHari) }}</span> tiket</span>
         </div>
 
         <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-            @foreach($hari as $info)
-                <span class="inline-flex items-center gap-1.5">
+            @foreach($hari as $hk => $info)
+                <button type="button" class="inline-flex items-center gap-1.5 cursor-pointer hover:underline" data-toggle="2:{{ $hk }}" title="Klik untuk sembunyikan/tampilkan">
                     <span class="w-2.5 h-2.5 rounded-sm" style="background: {{ $info['warna'] }};"></span>{{ $info['label'] }}
-                </span>
+                </button>
             @endforeach
         </div>
 
@@ -202,7 +202,7 @@
                     <div class="absolute left-9 right-0 pointer-events-none" style="top: 1.75rem; height: {{ $tinggiH }}px;">
                         @for($i = 0; $i <= 4; $i++)
                             <div class="absolute inset-x-0 border-t {{ $i === 0 ? 'border-slate-300' : 'border-slate-100' }}" style="bottom: {{ $i * 25 }}%;">
-                                <span class="absolute -left-9 w-8 pr-1 -translate-y-1/2 text-right text-[11px] text-slate-400 tabular-nums">{{ $i * $langkahH }}</span>
+                                <span class="absolute -left-9 w-8 pr-1 -translate-y-1/2 text-right text-[11px] text-slate-400 tabular-nums"><span data-y="2" data-i="{{ $i }}">{{ $i * $langkahH }}</span></span>
                             </div>
                         @endfor
                     </div>
@@ -210,11 +210,11 @@
                     <div class="relative flex">
                         @foreach($baris as $b)
                             @php $aktif = $b['id'] && (int) $bisnisUnitId === (int) $b['id']; @endphp
-                            <div class="flex-1 min-w-[14rem] rounded-lg px-1 {{ $aktif ? 'bg-violet-50' : '' }}">
+                            <div data-col="2" class="flex-1 min-w-[14rem] rounded-lg px-1 {{ $aktif ? 'bg-violet-50' : '' }}">
                                 <div class="flex items-end justify-center gap-1" style="height: {{ $tinggiH }}px;">
                                     @foreach($hari as $hk => $info)
                                         @php $n = $b['hari'][$hk]; $h = $n / $puncakH * $tinggiH; @endphp
-                                        <div class="relative h-full w-6" title="{{ $b['label'] }} · {{ $info['label'] }}: {{ $n }} tiket">
+                                        <div class="relative h-full w-6" data-g="2" data-s="{{ $hk }}" data-n="{{ $n }}" title="{{ $b['label'] }} · {{ $info['label'] }}: {{ $n }} tiket">
                                             @if($n > 0)
                                                 <button type="button" class="hd-bar absolute bottom-0 inset-x-0 rounded-t cursor-pointer hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-slate-400"
                                                         data-bu="{{ $b['id'] ?? 'lain' }}" data-k="{{ $hk }}" data-label="{{ $b['label'] }}"
@@ -228,15 +228,15 @@
                                 </div>
                                 {{-- label hari di bawah tiap batang --}}
                                 <div class="flex justify-center gap-1 border-t border-slate-300 pt-1">
-                                    @foreach($hari as $info)
-                                        <span class="w-6 text-center text-[10px] text-slate-500 tabular-nums">{{ $info['pendek'] }}</span>
+                                    @foreach($hari as $hk => $info)
+                                        <span data-g="2" data-label-s="{{ $hk }}" class="w-6 text-center text-[10px] text-slate-500 tabular-nums">{{ $info['pendek'] }}</span>
                                     @endforeach
                                 </div>
                                 <div class="pt-1.5 pb-1 text-center">
                                     <p class="font-semibold text-slate-800 truncate">{{ $b['label'] }}</p>
                                     <p class="text-xs text-slate-400 tabular-nums">
-                                        {{ number_format($b['totalHari']) }} tiket
-                                        @if($b['totalHari'] < 5)<span class="ml-1">· n kecil</span>@endif
+                                        <span data-bt>{{ number_format($b['totalHari']) }}</span> tiket
+                                        <span data-kecil class="ml-1" @if($b['totalHari'] >= 5) style="display:none" @endif>· n kecil</span>
                                     </p>
                                 </div>
                             </div>
@@ -389,7 +389,64 @@
         document.querySelectorAll('.hd-bar').forEach(b => b.style.outline = '');
     }
 
+    // ---- sembunyikan / tampilkan warna; grafik 1 dan 2 berdiri sendiri ----
+    const ALIH = @json($tot['alih']);
+    const off = new Set(); // isi: "1:cepat", "2:h3", dst
+    const fmt = n => n.toLocaleString('en-US');
+
+    function terapkan() {
+        [1, 2].forEach(g => {
+            const bars = [...document.querySelectorAll('[data-g="' + g + '"][data-s]')];
+            const tampil = bars.filter(el => !off.has(g + ':' + el.dataset.s));
+            const langkah = Math.max(1, Math.ceil(Math.max(1, ...tampil.map(el => +el.dataset.n)) / 4));
+
+            bars.forEach(el => {
+                el.style.display = off.has(g + ':' + el.dataset.s) ? 'none' : '';
+                const h = +el.dataset.n / (langkah * 4) * 240;
+                const btn = el.querySelector('button');
+                if (btn) btn.style.height = h + 'px';
+                el.querySelector('span').style.bottom = (h + 3) + 'px';
+            });
+            document.querySelectorAll('[data-g="' + g + '"][data-label-s]').forEach(el =>
+                el.style.display = off.has(g + ':' + el.dataset.labelS) ? 'none' : '');
+            document.querySelectorAll('[data-y="' + g + '"]').forEach(el => el.textContent = el.dataset.i * langkah);
+
+            document.querySelectorAll('[data-col="' + g + '"]').forEach(col => {
+                const n = [...col.querySelectorAll('[data-s]')]
+                    .filter(el => el.style.display !== 'none')
+                    .reduce((a, el) => a + +el.dataset.n, 0);
+                col.querySelector('[data-bt]').textContent = fmt(n);
+                col.querySelector('[data-kecil]').style.display = n < 5 ? '' : 'none';
+            });
+
+            const total = tampil.reduce((a, el) => a + +el.dataset.n, 0);
+            const isi = (k, v) => document.querySelectorAll('[data-t="' + k + '"]').forEach(el => el.textContent = fmt(v));
+            if (g === 1 && bars.length) { isi('dinilai', total); isi('semua', total + ALIH); }
+            if (g === 2 && bars.length) isi('hari', total);
+        });
+
+        document.querySelectorAll('[data-toggle]').forEach(el => {
+            const mati = off.has(el.dataset.toggle);
+            el.style.opacity = mati ? '0.4' : '';
+            el.style.textDecoration = mati ? 'line-through' : '';
+            el.setAttribute('aria-pressed', mati ? 'false' : 'true');
+        });
+    }
+
+    function toggle(key) {
+        off.has(key) ? off.delete(key) : off.add(key);
+        // tutup panel kalau warna yang sedang dibuka disembunyikan
+        if (st && off.has((st.k[0] === 'h' ? '2:' : '1:') + st.k)) close();
+        terapkan();
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-toggle]').forEach(el => {
+            el.addEventListener('click', () => toggle(el.dataset.toggle));
+            if (el.tagName !== 'BUTTON') el.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(el.dataset.toggle); }
+            });
+        });
         document.querySelectorAll('.hd-bar').forEach(b =>
             b.addEventListener('click', () => open(b.dataset.bu, b.dataset.k, b.dataset.label)));
         $('hdClose').addEventListener('click', close);
