@@ -287,6 +287,13 @@
         var onChange = function (e) { root.classList.toggle('sb-on', e.matches); closeFly(); hideTip(); };
         if (mq.addEventListener) mq.addEventListener('change', onChange); else mq.addListener(onChange);
 
+        // samakan title (dipakai tooltip saat minimize) dengan teks menu yang terlihat saat sidebar dibuka
+        sidebar.querySelectorAll('nav a').forEach(function (el) {
+            var s = el.querySelector('span:not([class*="badge"])');
+            var teks = s ? s.textContent.replace(/\s+/g, ' ').trim() : '';
+            if (teks) el.setAttribute('title', teks);
+        });
+
         /* ---------- tooltip label (link biasa) ---------- */
         var tip = document.createElement('div');
         tip.className = 'sb-tip';
