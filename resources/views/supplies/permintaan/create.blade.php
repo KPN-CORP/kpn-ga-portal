@@ -1,4 +1,5 @@
 @extends('layouts.app_supplies_sidebar')
+@section('title', 'Form Permintaan Supplies')
 
 @section('content')
 <div class="max-w-3xl mx-auto">

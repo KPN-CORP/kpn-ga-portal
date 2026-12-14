@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Laporan')
 
 @section('content')
 @php

@@ -1,5 +1,6 @@
 {{-- resources/views/stock-ctl/superadmin/user_profil/index.blade.php --}}
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Profil User ATK')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">

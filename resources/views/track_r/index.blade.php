@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'Track R - Dokumen')
 
 @section('content')
 @php

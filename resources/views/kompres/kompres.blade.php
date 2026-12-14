@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'Kompres & Kelola File Mailing Room')
 
 @section('content')
 <div class="space-y-6">

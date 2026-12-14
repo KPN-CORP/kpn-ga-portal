@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Rute Pengantaran Hari Ini')
 
 @section('content')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">

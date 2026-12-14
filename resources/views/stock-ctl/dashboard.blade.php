@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Dashboard E-Stationery')
 
 @push('styles')
 <style>[x-cloak] { display: none !important; }</style>

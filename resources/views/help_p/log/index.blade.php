@@ -1,5 +1,6 @@
 {{-- resources/views/help/log/index.blade.php --}}
 @extends('layouts.app-help-sidebar')
+@section('title', 'Log Sistem')
 
 @section('content')
 <div class="p-6">

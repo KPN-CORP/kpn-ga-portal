@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Stok')
 
 @section('content')
 <style>[x-cloak]{display:none !important;}</style>

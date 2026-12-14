@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Dashboard E-Stationery (Drill-down)')
 
 @push('styles')
 <style>

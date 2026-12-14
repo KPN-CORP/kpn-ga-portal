@@ -1,4 +1,5 @@
 @extends('layouts.app_apartemen_sidebar')
+@section('title', 'Status Apartemen Aktif')
 
 @section('content')
 <div class="p-4 md:p-6">

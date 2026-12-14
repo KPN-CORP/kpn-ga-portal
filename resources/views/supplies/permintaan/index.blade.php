@@ -1,4 +1,5 @@
 @extends('layouts.app_supplies_sidebar')
+@section('title', 'Permintaan Supplies Saya')
 
 @section('content')
 <div class="space-y-6">

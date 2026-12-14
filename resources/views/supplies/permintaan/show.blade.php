@@ -1,4 +1,5 @@
 @extends('layouts.app_supplies_sidebar')
+@section('title', 'Detail Permintaan #' . $permintaan->id)
 
 @section('content')
 <div class="max-w-2xl space-y-4">

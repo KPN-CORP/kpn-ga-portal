@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'Proses Messenger')
 
 @section('content')
 <style>

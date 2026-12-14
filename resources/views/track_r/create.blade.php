@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'Kirim Dokumen')
 
 @section('content')
 @php

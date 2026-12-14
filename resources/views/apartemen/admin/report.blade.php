@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Riwayat Apartemen')
 @section('content')
 @php
     // Rentang bulan berjalan (default) tidak dihitung sebagai filter aktif.

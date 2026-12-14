@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Detail Permintaan')
 @section('content')
 <div class="p-4 md:p-6">
 

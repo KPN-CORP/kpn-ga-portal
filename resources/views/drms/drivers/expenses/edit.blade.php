@@ -1,4 +1,5 @@
 @extends('layouts.app_car_drive_sidebar')
+@section('title', 'Edit Entri Pengeluaran')
 
 @section('content')
 <div class="container mx-auto max-w-lg px-4 py-6">

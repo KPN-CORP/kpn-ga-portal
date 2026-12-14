@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Request Messenger')
 @section('content')
 <div class="flex">
     <main class="flex-1">

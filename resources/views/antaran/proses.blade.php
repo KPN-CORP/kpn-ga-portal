@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Tugas Kurir')
 
 @section('content')
 <style>

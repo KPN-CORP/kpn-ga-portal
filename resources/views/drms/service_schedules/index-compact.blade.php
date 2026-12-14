@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Servis Rutin')
 
 @section('content')
 <div class="container mx-auto max-w-full px-4 py-6">

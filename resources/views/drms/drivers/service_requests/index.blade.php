@@ -1,4 +1,5 @@
 @extends('layouts.app_car_drive_sidebar')
+@section('title', 'Servis & Perbaikan')
 
 @section('content')
 @php

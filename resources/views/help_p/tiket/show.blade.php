@@ -1,4 +1,5 @@
 @extends('layouts.app-help-sidebar')
+@section('title', $tiket->judul)
 
 @section('content')
 <div class="p-4 md:p-6">

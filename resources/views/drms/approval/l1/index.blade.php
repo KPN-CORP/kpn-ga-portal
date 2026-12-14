@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Approval Atasan (L1)')
 
 @section('styles')
 <style>

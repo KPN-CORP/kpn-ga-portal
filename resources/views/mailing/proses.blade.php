@@ -1,5 +1,6 @@
 {{-- [file name]: proses.blade.php --}}
 @extends('layouts.app-mailing-sidebar')
+@section('title', 'Proses Mailing Room')
 
 @section('content')
 @php

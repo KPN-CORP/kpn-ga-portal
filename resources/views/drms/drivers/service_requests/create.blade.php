@@ -1,4 +1,5 @@
 @extends('layouts.app_car_drive_sidebar')
+@section('title', 'Ajukan Servis / Perbaikan')
 
 @section('content')
 <div class="container mx-auto max-w-2xl px-4 py-6" x-data="{ type: '{{ old('type', request('type') === 'repair' ? 'repair' : 'service') }}', sending: false }">

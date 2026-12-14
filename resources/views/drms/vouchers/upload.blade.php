@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Upload Voucher')
 
 @section('content')
 <div class="container mx-auto max-w-2xl px-4 py-6">

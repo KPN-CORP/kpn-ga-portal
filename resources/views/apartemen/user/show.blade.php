@@ -1,5 +1,6 @@
 {{-- resources/views/apartemen/user/show.blade.php --}}
 @extends('layouts.app_apartemen_sidebar')
+@section('title', 'Detail Pengajuan')
 
 @section('content')
 @php

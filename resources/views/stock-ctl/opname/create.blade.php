@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Buat Opname Baru')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">

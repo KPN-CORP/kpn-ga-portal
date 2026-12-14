@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Permintaan Antar Unit')
 @section('content')
 <div class="space-y-6">
     <div class="flex justify-between items-center">

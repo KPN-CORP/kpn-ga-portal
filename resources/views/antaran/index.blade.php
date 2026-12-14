@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Antaran')
 
 @section('content')
 <style>.jne-orange{background:#2563eb}.jne-text{color:#2563eb}</style>

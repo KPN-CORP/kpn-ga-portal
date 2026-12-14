@@ -1,4 +1,5 @@
 @extends('layouts.app-help-sidebar')
+@section('title', 'Proses Tiket')
 
 @section('content')
 @php

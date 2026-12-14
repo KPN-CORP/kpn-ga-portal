@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar-card')
+@section('title', 'Edit Request ID Card')
 @section('content')
 <div class="bg-white shadow rounded-lg p-6">
     <h2 class="text-2xl font-semibold mb-4 text-left">Edit Request ID Card</h2>

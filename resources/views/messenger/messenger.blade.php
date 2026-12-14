@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'List File')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">

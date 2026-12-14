@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Buat Kiriman Baru')
 
 @section('content')
 <style>
