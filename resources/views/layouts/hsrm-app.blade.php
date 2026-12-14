@@ -213,20 +213,20 @@
                         <a href="{{ route('dashboard') }}" data-sb-tip="GA Portal"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                             <i class="fas fa-home w-5 mr-3 text-gray-400"></i>
-                            <span>HOME</span>
+                            <span>GA Portal</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('hsrm.dashboard') }}" title="Dashboard"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.dashboard') ? 'active' : '' }}">
-                            <i class="fas fa-home w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-gauge-high w-5 mr-3 text-gray-400"></i>
                             <span>Dashboard</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ $revCert > 0 ? route('hsrm.certificates.index', ['status_verif' => 'revision']) : route('hsrm.certificates.index') }}" title="Certificates & Licence"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.certificates.*') ? 'active' : '' }}">
-                            <i class="fas fa-file-alt w-5 mr-3 text-gray-400"></i>
+                            <i class="fas fa-certificate w-5 mr-3 text-gray-400"></i>
                             <span>Certificates & Licence</span>
                             @if($revCert > 0)
                                 <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5" title="{{ $revCert }} certificate(s) need revision" aria-label="{{ $revCert }} certificates need revision">{{ $revCert }}</span>
@@ -286,7 +286,7 @@
                         <div @click="toggleGroup('quota')" title="My Quota"
                              class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
                             <div class="flex items-center">
-                                <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                                <i class="fas fa-circle-info w-5 mr-3 text-gray-400"></i>
                                 <span class="font-medium">Informasi</span>
                             </div>
                             <i class="fas fa-chevron-down text-xs"></i>
@@ -310,7 +310,7 @@
                                 <li>
                                     <a href="{{ route('hsrm.equipment-types.index') }}"
                                        class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('hsrm.equipment-types.*') ? 'active' : '' }}">
-                                        <i class="fas fa-fire-extinguisher w-4 mr-3"></i>
+                                        <i class="fas fa-toolbox w-4 mr-3"></i>
                                         <span>Equipment Types</span>
                                     </a>
                                 </li>
@@ -354,7 +354,7 @@
                                 <li>
                                     <a href="{{ route('hsrm.equipment-types.index') }}"
                                        class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('hsrm.equipment-types.*') ? 'active' : '' }}">
-                                        <i class="fas fa-fire-extinguisher w-4 mr-3"></i>
+                                        <i class="fas fa-toolbox w-4 mr-3"></i>
                                         <span>Equipment Types</span>
                                     </a>
                                 </li>
