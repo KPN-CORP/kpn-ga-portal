@@ -427,3 +427,4 @@
         window.addEventListener('resize', closeFly);
     });
 </script>
+@include('layouts.partials.win11')

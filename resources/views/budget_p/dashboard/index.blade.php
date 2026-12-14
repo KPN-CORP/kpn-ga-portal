@@ -1,5 +1,5 @@
 @extends('layouts.app-budget-sidebar')
-@section('title', 'Dashboard')
+@section('title', 'Dashboard Budget')
 @section('content')
 @php $F = \App\Support\budget_s\BudgetFormat::class; @endphp
 
