@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Ocr_AgentController; // OCR
 Route::prefix('integration')->group(function () {
 
     Route::get('/employees', [ApiEmpHcisController::class, 'index'])
+        ->middleware(['auth:sanctum', 'abilities:read', 'throttle:60,1'])
         ->name('api.employees.index');
 
     Route::post('/employees/sync', [ApiEmpHcisController::class, 'sync'])
