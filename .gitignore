@@ -8,4 +8,5 @@
 /public/hot
 /storage/*.key
 /storage/logs/*
-!/storage/logs/.gitignore
+!/storage/logs/.gitignore*.orig
+*.bak*
