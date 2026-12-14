@@ -19,7 +19,6 @@
             --accent-dark: 37 99 235;  /* blue-600 */
             --ink: 30 41 59;           /* slate-800 */
         }
-        html { zoom: 0.8; }
         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
 
         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
@@ -30,7 +29,6 @@
 
         /* Sidebar */
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
 
         .brand-badge{
             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
@@ -82,7 +80,6 @@
             background: #fff; display:flex; align-items:center; justify-content:center;
             box-shadow: 0 2px 8px rgba(15,23,42,.12);
         }
-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
 
         /* Profile & logout popup */
         .profile-menu{
@@ -96,6 +93,7 @@
 
     @yield('head')
     @stack('styles')
+    @include('layouts.partials.responsive-shell')
     @include('layouts.partials.sidebar-enhance')
 </head>
 <body>
@@ -300,8 +298,8 @@
         </aside>
 
         <!-- Main Content (header dihapus) -->
-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
-            <main class="p-6 pt-20 md:pt-6">
+        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
+            <main class="p-4 md:p-6 pt-20 lg:pt-6">
                 @hasSection('breadcrumb')
                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
                 @endif
@@ -328,7 +326,7 @@
         });
 
         window.addEventListener('resize', () => {
-            if (window.innerWidth >= 768) {
+            if (window.innerWidth >= 1024) {
                 sidebarEl.classList.remove('active');
                 overlayEl.classList.remove('active');
                 document.body.style.overflow = '';
@@ -337,7 +335,7 @@
 
         document.querySelectorAll('.sidebar-link').forEach(link => {
             link.addEventListener('click', () => {
-                if (window.innerWidth < 768) {
+                if (window.innerWidth < 1024) {
                     sidebarEl.classList.remove('active');
                     overlayEl.classList.remove('active');
                     document.body.style.overflow = '';

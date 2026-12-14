@@ -77,7 +77,8 @@
         
         <div class="p-6">
             @if($accessCodes->count() > 0)
-            <table class="min-w-full divide-y divide-gray-200">
+            <div class="overflow-x-auto -mx-2 sm:mx-0">
+            <table class="min-w-full divide-y divide-gray-200 whitespace-nowrap">
                 <thead>
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
@@ -141,6 +142,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
             
             <div class="mt-4">
                 {{ $accessCodes->links() }}

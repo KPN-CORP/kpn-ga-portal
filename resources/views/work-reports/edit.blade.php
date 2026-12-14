@@ -59,7 +59,7 @@
         </div>
 
         <!-- Lantai & Lokasi -->
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700">Lantai</label>
                 <input type="text" name="floor" value="{{ old('floor', $workReport->floor) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
@@ -79,7 +79,7 @@
         <!-- Tanggal -->
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Tanggal Pekerjaan</label>
-            <div class="grid grid-cols-2 gap-4 mt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
                 <div>
                     <span class="block text-xs text-gray-500 mb-1">Mulai</span>
                     <input type="date" name="report_date" id="report_date" value="{{ old('report_date', $workReport->report_date->format('Y-m-d')) }}" class="block w-full rounded-md border-gray-300 shadow-sm" required>
@@ -98,7 +98,7 @@
         </div>
 
         <!-- Jam Mulai & Selesai -->
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700">Jam Mulai</label>
                 <input type="time" name="start_time" value="{{ old('start_time', \Carbon\Carbon::parse($workReport->start_time)->format('H:i')) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>

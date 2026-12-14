@@ -125,7 +125,7 @@
 
 {{-- Modal Batalkan Transaksi --}}
 <div id="modal-batalkan" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <h3 class="text-lg font-semibold mb-2">Batalkan Transaksi</h3>
         <p class="text-sm text-gray-600 mb-4">Stok akan dikembalikan otomatis dan tercatat sebagai transaksi koreksi. Transaksi asal tidak dihapus, hanya ditandai dibatalkan.</p>
         <form method="POST" id="form-batalkan">

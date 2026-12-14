@@ -494,7 +494,7 @@
 
     {{-- MODAL REJECT --}}
     <div x-show="rejectModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 class="text-lg font-semibold mb-4">Tolak Permintaan</h2>
             <form :action="`{{ url('drms/approval/admin') }}/${rejectRequestId}/reject`" method="POST">
                 @csrf
@@ -510,7 +510,7 @@
 
     {{-- MODAL FORWARD --}}
     <div x-show="forwardModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 class="text-lg font-semibold mb-4">Alihkan ke Business Unit Lain</h2>
             <form :action="`{{ url('drms/approval/admin') }}/${forwardRequestId}/forward`" method="POST">
                 @csrf
@@ -538,7 +538,7 @@
 
     {{-- MODAL KEMBALIKAN KE PENDING --}}
     <div x-show="returnModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 class="text-lg font-semibold mb-1">Pending Admin</h2>
             <p class="text-xs text-gray-500 mb-4">
                 <span class="font-semibold font-mono" x-text="returnRequestNo"></span> akan kembali ke daftar Pending Admin.
@@ -558,7 +558,7 @@
 
     {{-- MODAL GANTI DRIVER (BARU) --}}
     <div x-show="swapModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 class="text-lg font-semibold mb-1">Ganti Driver &amp; Kendaraan</h2>
             <p class="text-xs text-gray-500 mb-4">
                 Saat ini: <span class="font-semibold" x-text="swapCurrentDriver"></span>

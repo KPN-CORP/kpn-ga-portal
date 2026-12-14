@@ -27,10 +27,10 @@
                     Dengan 600px, isi grup yang hanya ~150px membuat animasi terjadi di ruang kosong lalu "mengejutkan"
                     di akhir. Sekarang kotak navy tumbuh/menyusut mulus mengikuti tinggi sebenarnya.
     Di-include SEKALI di <head> tiap layout sidebar:
-        @include('layouts.partials.sidebar-enhance')                         <- layout md: sidebar tetap tampil >= 769px
-        @include('layouts.partials.sidebar-enhance', ['bp' => 1024])         <- layout lg: drawer sampai 1023px
+        @include('layouts.partials.sidebar-enhance')                         <- standar: sidebar tetap tampil >= 1024px, di bawahnya drawer
+        (parameter ['bp' => ...] tidak perlu lagi; semua layout memakai 1024px - lihat responsive-shell)
 
-    - Fitur minimize aktif selama sidebar tampil permanen (>= $bp, default 769px = tablet & desktop).
+    - Fitur minimize aktif selama sidebar tampil permanen (>= $bp, default 1024px = laptop & desktop).
       Di bawah itu tetap drawer bawaan layout (tidak berubah).
     - Tombol bulat di tepi sidebar, atau Ctrl/Cmd + B. Pilihan diingat (localStorage).
       Tablet (<1100px) yang belum pernah memilih -> default minimize.
@@ -46,7 +46,7 @@
         try {
             if (localStorage.getItem(window.gaSbKey) !== '0') r.classList.add('sb-collapsed');
         } catch (e) { r.classList.add('sb-collapsed'); }
-        if (window.matchMedia('(min-width: {{ (int) ($bp ?? 769) }}px)').matches) r.classList.add('sb-on');
+        if (window.matchMedia('(min-width: {{ (int) ($bp ?? 1024) }}px)').matches) r.classList.add('sb-on');
     })();
 </script>
 <style>
@@ -214,7 +214,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var KEY = window.gaSbKey || 'gaSidebarV2';                         // [UBAH v3] key baru
-        var BP = {{ (int) ($bp ?? 769) }};
+        var BP = {{ (int) ($bp ?? 1024) }};
         var root = document.documentElement;
         var sidebar = document.querySelector('.sidebar');
         if (!sidebar) return;

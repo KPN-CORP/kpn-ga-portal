@@ -211,7 +211,7 @@
 
     {{-- Modal: stok masuk --}}
     <div x-show="m === 'masuk'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.stok.masuk') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+        <form method="POST" action="{{ route('idcard.stok.masuk') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             @csrf
             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
             <input type="hidden" name="item_id" :value="item.id">
@@ -234,7 +234,7 @@
 
     {{-- Modal: opname --}}
     <div x-show="m === 'opname'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.stok.opname') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+        <form method="POST" action="{{ route('idcard.stok.opname') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             @csrf
             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
             <input type="hidden" name="item_id" :value="item.id">
@@ -257,7 +257,7 @@
 
     {{-- Modal: stok minimum --}}
     <div x-show="m === 'minimum'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.stok.minimum') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+        <form method="POST" action="{{ route('idcard.stok.minimum') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             @csrf
             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
             <input type="hidden" name="item_id" :value="item.id">

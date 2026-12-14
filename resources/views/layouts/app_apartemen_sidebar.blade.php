@@ -23,7 +23,6 @@
             --ink: 30 41 59;           /* slate-800 */
         }
         /* Zoom hanya untuk layar desktop lebar; di tab & hp ukuran asli agar teks tetap terbaca */
-        @media (min-width: 1280px) { html { zoom: 0.8; } }
         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
 
         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
@@ -34,7 +33,6 @@
 
         /* Sidebar */
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
-        @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
 
         .brand-badge{
             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
@@ -82,7 +80,6 @@
             background: #fff; display:flex; align-items:center; justify-content:center;
             box-shadow: 0 2px 8px rgba(15,23,42,.12);
         }
-        @media (min-width: 1024px){ .mobile-toggle{ display:none; } }
 
         /* Profile & logout popup */
         .profile-menu{
@@ -96,7 +93,8 @@
     {{-- Gaya standar komponen apartemen (kartu, tabel, tombol, modal) --}}
     @include('apartemen.partials.ui')
     @stack('styles')
-    @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
+    @include('layouts.partials.responsive-shell')
+    @include('layouts.partials.sidebar-enhance')
 </head>
 <body>
     <div id="overlay" class="overlay"></div>

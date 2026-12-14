@@ -210,11 +210,13 @@
     {{-- GRAFIK BIAYA PER BULAN --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
         <h3 class="font-semibold text-gray-700 mb-3">📈 Biaya Operasional {{ ($period ?? 'year') === 'all' ? 'per Tahun (Semua Periode)' : (($period ?? 'year') === 'year' ? 'per Bulan (Tahun ' . $year . ')' : 'per Hari (' . $periodLabel . ')') }}</h3>
+        {{-- zoom:1.25 hanya dipakai di layar >= 1024px, sama dengan aturan html{zoom:.8} di layouts/partials/responsive-shell --}}
+        <style>@media (min-width: 1024px) { [data-unzoom] { zoom: 1.25; } }</style>
         {{-- zoom:1.25 membatalkan efek "html { zoom:0.8 }" di layout khusus untuk kotak chart ini
              (0.8 * 1.25 = 1.0), supaya Chart.js membaca posisi mouse dengan benar.
              height dikecilkan jadi 200px (250*0.8) supaya ukuran tampilannya di layar tetap
              sama persis seperti sebelumnya, cuma perhitungan mouse-nya yang dibetulkan. --}}
-        <div class="relative" style="height: 200px; zoom: 1.25;">
+        <div class="relative" data-unzoom style="height: 200px;">
             <canvas id="monthlyChart"></canvas>
         </div>
     </div>
@@ -230,7 +232,7 @@
             <button class="tab-btn px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="distance">📏 Jarak</button>
         </div>
 
-        <div class="relative" id="perVehicleWrap" style="height: 200px; zoom: 1.25;">
+        <div class="relative" id="perVehicleWrap" data-unzoom style="height: 200px;">
             <canvas id="perVehicleChart"></canvas>
         </div>
         <p class="hidden text-center text-gray-400 text-sm py-8" id="perVehicleEmpty"></p>
@@ -245,7 +247,7 @@
         {{-- SERVICE RUTIN --}}
         <div class="bg-white p-4 rounded-lg shadow-sm border">
             <h4 class="font-semibold text-gray-700 mb-2">🔧 Grafik Biaya Service Rutin Per Kendaraan ({{ $periodLabel }})</h4>
-            <div class="relative" style="height: 200px; zoom: 1.25;">
+            <div class="relative" data-unzoom style="height: 200px;">
                 <canvas id="serviceVehicleChart"></canvas>
             </div>
             <p class="text-sm text-gray-500 mt-2 text-center" id="serviceTotalLabel"></p>
@@ -254,7 +256,7 @@
         {{-- PERBAIKAN --}}
         <div class="bg-white p-4 rounded-lg shadow-sm border">
             <h4 class="font-semibold text-gray-700 mb-2">🛠️ Grafik Biaya Perbaikan Per Kendaraan ({{ $periodLabel }})</h4>
-            <div class="relative" style="height: 200px; zoom: 1.25;">
+            <div class="relative" data-unzoom style="height: 200px;">
                 <canvas id="repairVehicleChart"></canvas>
             </div>
             <p class="text-sm text-gray-500 mt-2 text-center" id="repairTotalLabel"></p>

@@ -1,0 +1,1768 @@
+diff --git a/resources/views/Memos/Memos/show.blade.php b/resources/views/Memos/Memos/show.blade.php
+index e83804b..709d409 100644
+--- a/resources/views/Memos/Memos/show.blade.php
++++ b/resources/views/Memos/Memos/show.blade.php
+@@ -263,7 +263,7 @@ class="w-full flex justify-between items-center p-3 text-left">
+ 
+     <!-- Modal Hapus -->
+     <div x-show="showDeleteModal" class="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm" x-cloak>
+-        <div class="bg-white rounded-xl max-w-md w-full p-6">
++        <div class="bg-white rounded-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+             <h3 class="text-lg font-bold text-red-600">Hapus Draft</h3>
+             <p class="mt-2">Yakin ingin menghapus memo draft ini? Tindakan tidak dapat dibatalkan.</p>
+             <div class="flex justify-end gap-3 mt-4">
+diff --git a/resources/views/Memos/Settings/signatures.blade.php b/resources/views/Memos/Settings/signatures.blade.php
+index 91bfa95..56fa252 100644
+--- a/resources/views/Memos/Settings/signatures.blade.php
++++ b/resources/views/Memos/Settings/signatures.blade.php
+@@ -31,10 +31,10 @@
+                 <div class="space-y-2">
+                     <template x-for="(sg, i) in signers" :key="i">
+                         <div class="grid grid-cols-12 gap-2 items-center">
+-                            <input :name="'signers[' + i + '][label]'" x-model="sg.label" placeholder="Label" maxlength="60" class="col-span-3 border rounded p-1 text-sm">
+-                            <input :name="'signers[' + i + '][nama]'" x-model="sg.nama" :required="i === 0" placeholder="Nama" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
+-                            <input :name="'signers[' + i + '][jabatan]'" x-model="sg.jabatan" placeholder="Jabatan" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
+-                            <button type="button" @click="remove(i)" x-show="signers.length > 1" class="col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
++                            <input :name="'signers[' + i + '][label]'" x-model="sg.label" placeholder="Label" maxlength="60" class="col-span-12 sm:col-span-3 border rounded p-1 text-sm">
++                            <input :name="'signers[' + i + '][nama]'" x-model="sg.nama" :required="i === 0" placeholder="Nama" maxlength="150" class="col-span-12 sm:col-span-4 border rounded p-1 text-sm">
++                            <input :name="'signers[' + i + '][jabatan]'" x-model="sg.jabatan" placeholder="Jabatan" maxlength="150" class="col-span-10 sm:col-span-4 border rounded p-1 text-sm">
++                            <button type="button" @click="remove(i)" x-show="signers.length > 1" class="col-span-2 sm:col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
+                         </div>
+                     </template>
+                 </div>
+diff --git a/resources/views/Memos/Settings/templates.blade.php b/resources/views/Memos/Settings/templates.blade.php
+index 358361e..3f287b6 100644
+--- a/resources/views/Memos/Settings/templates.blade.php
++++ b/resources/views/Memos/Settings/templates.blade.php
+@@ -54,10 +54,10 @@
+                 <div class="space-y-2">
+                     <template x-for="(sg, i) in draft.signers" :key="i">
+                         <div class="grid grid-cols-12 gap-2 items-center">
+-                            <input x-model="sg.label" placeholder="Label" class="col-span-3 border rounded p-1 text-sm">
+-                            <input x-model="sg.nama" placeholder="Nama" class="col-span-4 border rounded p-1 text-sm">
+-                            <input x-model="sg.jabatan" placeholder="Jabatan" class="col-span-4 border rounded p-1 text-sm">
+-                            <button type="button" @click="draft.signers.splice(i,1)" class="col-span-1 text-red-500">✕</button>
++                            <input x-model="sg.label" placeholder="Label" class="col-span-12 sm:col-span-3 border rounded p-1 text-sm">
++                            <input x-model="sg.nama" placeholder="Nama" class="col-span-12 sm:col-span-4 border rounded p-1 text-sm">
++                            <input x-model="sg.jabatan" placeholder="Jabatan" class="col-span-10 sm:col-span-4 border rounded p-1 text-sm">
++                            <button type="button" @click="draft.signers.splice(i,1)" class="col-span-2 sm:col-span-1 text-red-500">✕</button>
+                         </div>
+                     </template>
+                     <button type="button" @click="draft.signers.push({label:'',nama:'',jabatan:''})" class="text-xs text-blue-700 hover:underline">+ Tambah penandatangan</button>
+diff --git a/resources/views/apartemen/admin/access-codes.blade.php b/resources/views/apartemen/admin/access-codes.blade.php
+index 62eb881..d8b633f 100644
+--- a/resources/views/apartemen/admin/access-codes.blade.php
++++ b/resources/views/apartemen/admin/access-codes.blade.php
+@@ -77,7 +77,8 @@
+         
+         <div class="p-6">
+             @if($accessCodes->count() > 0)
+-            <table class="min-w-full divide-y divide-gray-200">
++            <div class="overflow-x-auto -mx-2 sm:mx-0">
++            <table class="min-w-full divide-y divide-gray-200 whitespace-nowrap">
+                 <thead>
+                     <tr>
+                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
+@@ -141,6 +142,7 @@
+                     @endforeach
+                 </tbody>
+             </table>
++            </div>
+             
+             <div class="mt-4">
+                 {{ $accessCodes->links() }}
+diff --git a/resources/views/apartemen/admin/assign.blade.php b/resources/views/apartemen/admin/assign.blade.php
+index d0fd749..67f4d86 100644
+--- a/resources/views/apartemen/admin/assign.blade.php
++++ b/resources/views/apartemen/admin/assign.blade.php
+@@ -155,7 +155,7 @@ class="text-yellow-600 hover:text-yellow-800 text-sm font-medium">
+ {{-- MODAL DETAIL --}}
+ <div id="detailModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+     <div class="fixed inset-0 flex items-center justify-center p-4">
+-        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl">
++        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+             <div class="p-6">
+                 <div class="flex justify-between items-center mb-4">
+                     <h3 class="text-lg font-semibold text-gray-800">Detail Penugasan</h3>
+@@ -174,7 +174,7 @@ class="text-yellow-600 hover:text-yellow-800 text-sm font-medium">
+ {{-- CONFIRMATION MODAL --}}
+ <div id="confirmModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+     <div class="fixed inset-0 flex items-center justify-center p-4">
+-        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
++        <div class="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <div class="p-6">
+                 <h3 class="text-lg font-semibold text-gray-800 mb-4" id="confirmTitle"></h3>
+                 <p class="text-gray-600 mb-6" id="confirmMessage"></p>
+diff --git a/resources/views/apartemen/admin/dashboard.blade.php b/resources/views/apartemen/admin/dashboard.blade.php
+index bb95ee4..42d3588 100644
+--- a/resources/views/apartemen/admin/dashboard.blade.php
++++ b/resources/views/apartemen/admin/dashboard.blade.php
+@@ -192,10 +192,10 @@ class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm mb-3 focus:o
+     #calendar { width: 100%; min-width: 0; }
+     #calendar .fc { width: 100%; }
+ 
+-    /* PENYEBAB BAR PENDEK: layout memakai html { zoom: .8 } di layar >= 1280px. FullCalendar mengukur lebar sel
++    /* PENYEBAB BAR PENDEK: layout memakai html { zoom: .8 } di layar >= 1024px. FullCalendar mengukur lebar sel
+        dalam piksel layar lalu memakainya sebagai piksel CSS, sehingga bar jadi sekitar 80% terlalu pendek.
+        Zoom dikembalikan ke 1 hanya di dalam kalender (0.8 x 1.25 = 1), jadi ukuran dan bar cocok kembali. */
+-    @media (min-width: 1280px) { #calendar { zoom: 1.25; } }
++    @media (min-width: 1024px) { #calendar { zoom: 1.25; } }
+ 
+     /* .ap-block, .ap-list, .ap-item dipakai di halaman ini tetapi belum punya gaya di mana pun,
+        sehingga teks menempel ke tepi kiri kartu dan tombol jatuh ke bawah teks. */
+diff --git a/resources/views/drms/admin/operational_dashboard.blade.php b/resources/views/drms/admin/operational_dashboard.blade.php
+index 3d625cf..aa9948e 100644
+--- a/resources/views/drms/admin/operational_dashboard.blade.php
++++ b/resources/views/drms/admin/operational_dashboard.blade.php
+@@ -210,11 +210,13 @@ function syncBuFrom(select) {
+     {{-- GRAFIK BIAYA PER BULAN --}}
+     <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
+         <h3 class="font-semibold text-gray-700 mb-3">📈 Biaya Operasional {{ ($period ?? 'year') === 'all' ? 'per Tahun (Semua Periode)' : (($period ?? 'year') === 'year' ? 'per Bulan (Tahun ' . $year . ')' : 'per Hari (' . $periodLabel . ')') }}</h3>
++        {{-- zoom:1.25 hanya dipakai di layar >= 1024px, sama dengan aturan html{zoom:.8} di layouts/partials/responsive-shell --}}
++        <style>@media (min-width: 1024px) { [data-unzoom] { zoom: 1.25; } }</style>
+         {{-- zoom:1.25 membatalkan efek "html { zoom:0.8 }" di layout khusus untuk kotak chart ini
+              (0.8 * 1.25 = 1.0), supaya Chart.js membaca posisi mouse dengan benar.
+              height dikecilkan jadi 200px (250*0.8) supaya ukuran tampilannya di layar tetap
+              sama persis seperti sebelumnya, cuma perhitungan mouse-nya yang dibetulkan. --}}
+-        <div class="relative" style="height: 200px; zoom: 1.25;">
++        <div class="relative" data-unzoom style="height: 200px;">
+             <canvas id="monthlyChart"></canvas>
+         </div>
+     </div>
+@@ -230,7 +232,7 @@ function syncBuFrom(select) {
+             <button class="tab-btn px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="distance">📏 Jarak</button>
+         </div>
+ 
+-        <div class="relative" id="perVehicleWrap" style="height: 200px; zoom: 1.25;">
++        <div class="relative" id="perVehicleWrap" data-unzoom style="height: 200px;">
+             <canvas id="perVehicleChart"></canvas>
+         </div>
+         <p class="hidden text-center text-gray-400 text-sm py-8" id="perVehicleEmpty"></p>
+@@ -245,7 +247,7 @@ function syncBuFrom(select) {
+         {{-- SERVICE RUTIN --}}
+         <div class="bg-white p-4 rounded-lg shadow-sm border">
+             <h4 class="font-semibold text-gray-700 mb-2">🔧 Grafik Biaya Service Rutin Per Kendaraan ({{ $periodLabel }})</h4>
+-            <div class="relative" style="height: 200px; zoom: 1.25;">
++            <div class="relative" data-unzoom style="height: 200px;">
+                 <canvas id="serviceVehicleChart"></canvas>
+             </div>
+             <p class="text-sm text-gray-500 mt-2 text-center" id="serviceTotalLabel"></p>
+@@ -254,7 +256,7 @@ function syncBuFrom(select) {
+         {{-- PERBAIKAN --}}
+         <div class="bg-white p-4 rounded-lg shadow-sm border">
+             <h4 class="font-semibold text-gray-700 mb-2">🛠️ Grafik Biaya Perbaikan Per Kendaraan ({{ $periodLabel }})</h4>
+-            <div class="relative" style="height: 200px; zoom: 1.25;">
++            <div class="relative" data-unzoom style="height: 200px;">
+                 <canvas id="repairVehicleChart"></canvas>
+             </div>
+             <p class="text-sm text-gray-500 mt-2 text-center" id="repairTotalLabel"></p>
+diff --git a/resources/views/drms/approval/admin/edit.blade.php b/resources/views/drms/approval/admin/edit.blade.php
+index b0a4b95..30709b1 100644
+--- a/resources/views/drms/approval/admin/edit.blade.php
++++ b/resources/views/drms/approval/admin/edit.blade.php
+@@ -198,7 +198,7 @@ class="text-blue-600 text-xs ml-1 hover:underline" title="Buka di Google Maps">
+ 
+         {{-- COMPANY DRIVER FIELDS --}}
+         <div id="company_fields" class="{{ old('transport_type', $driverRequest->transport_type) == 'company_driver' ? '' : 'hidden' }} mb-4">
+-            <div class="grid grid-cols-2 gap-4">
++            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <div>
+                     <label class="block text-sm font-medium mb-1">Pilih Driver</label>
+                     <select name="driver_id" class="w-full border rounded p-2" id="driver_select">
+@@ -369,7 +369,7 @@ class="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700">
+ 
+ {{-- MODAL FORWARD --}}
+ <div id="forwardModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50" style="display: none;">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Alihkan ke Business Unit Lain</h3>
+         <form method="POST" action="{{ route('drms.approval.admin.forward', $driverRequest->id) }}">
+             @csrf
+diff --git a/resources/views/drms/approval/admin/index.blade.php b/resources/views/drms/approval/admin/index.blade.php
+index d60b2c4..dff77b1 100644
+--- a/resources/views/drms/approval/admin/index.blade.php
++++ b/resources/views/drms/approval/admin/index.blade.php
+@@ -494,7 +494,7 @@ class="w-full flex items-center justify-between px-6 py-3 text-sm font-medium te
+ 
+     {{-- MODAL REJECT --}}
+     <div x-show="rejectModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h2 class="text-lg font-semibold mb-4">Tolak Permintaan</h2>
+             <form :action="`{{ url('drms/approval/admin') }}/${rejectRequestId}/reject`" method="POST">
+                 @csrf
+@@ -510,7 +510,7 @@ class="w-full flex items-center justify-between px-6 py-3 text-sm font-medium te
+ 
+     {{-- MODAL FORWARD --}}
+     <div x-show="forwardModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h2 class="text-lg font-semibold mb-4">Alihkan ke Business Unit Lain</h2>
+             <form :action="`{{ url('drms/approval/admin') }}/${forwardRequestId}/forward`" method="POST">
+                 @csrf
+@@ -538,7 +538,7 @@ class="w-full flex items-center justify-between px-6 py-3 text-sm font-medium te
+ 
+     {{-- MODAL KEMBALIKAN KE PENDING --}}
+     <div x-show="returnModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h2 class="text-lg font-semibold mb-1">Pending Admin</h2>
+             <p class="text-xs text-gray-500 mb-4">
+                 <span class="font-semibold font-mono" x-text="returnRequestNo"></span> akan kembali ke daftar Pending Admin.
+@@ -558,7 +558,7 @@ class="w-full flex items-center justify-between px-6 py-3 text-sm font-medium te
+ 
+     {{-- MODAL GANTI DRIVER (BARU) --}}
+     <div x-show="swapModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h2 class="text-lg font-semibold mb-1">Ganti Driver &amp; Kendaraan</h2>
+             <p class="text-xs text-gray-500 mb-4">
+                 Saat ini: <span class="font-semibold" x-text="swapCurrentDriver"></span>
+diff --git a/resources/views/drms/approval/l1/index.blade.php b/resources/views/drms/approval/l1/index.blade.php
+index ed6f602..eb45ae1 100644
+--- a/resources/views/drms/approval/l1/index.blade.php
++++ b/resources/views/drms/approval/l1/index.blade.php
+@@ -389,7 +389,7 @@ class="px-4 py-2.5 text-sm font-semibold border-b-2 transition -mb-px"
+ 
+     {{-- MODAL REJECT (ditambah style="display: none;" untuk mencegah kedipan) --}}
+     <div x-show="rejectModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h2 class="text-lg font-semibold mb-4">Tolak Permintaan</h2>
+             <form :action="`{{ url('drms/approval/l1') }}/${rejectRequestId}/reject`" method="POST">
+                 @csrf
+diff --git a/resources/views/fingrab/partials/style.blade.php b/resources/views/fingrab/partials/style.blade.php
+index 055d381..4e60d66 100644
+--- a/resources/views/fingrab/partials/style.blade.php
++++ b/resources/views/fingrab/partials/style.blade.php
+@@ -214,9 +214,9 @@
+     }
+     #efg .cv {
+       position:relative;
+-      zoom:1.25;
+       height:200px;
+     }
++    @media (min-width:1024px) { #efg .cv { zoom:1.25; } }
+     #efg .mtn {
+       display:grid;
+       gap:4px;
+diff --git a/resources/views/founddesk/founddesk_styles.blade.php b/resources/views/founddesk/founddesk_styles.blade.php
+index c56c5f6..afcd775 100644
+--- a/resources/views/founddesk/founddesk_styles.blade.php
++++ b/resources/views/founddesk/founddesk_styles.blade.php
+@@ -39,7 +39,7 @@
+ .fd-tl li:after{content:"";position:absolute;left:7px;top:16px;bottom:-3px;width:1.5px;background:var(--ln)}.fd-tl li:last-child:after{display:none}.fd-tl li.bad:before{background:var(--red)}.fd-tl li.pend:before{background:transparent;border:2px solid var(--ln)}.fd-tl li.pend{color:var(--mut)}.fd-tl small{display:block;color:var(--mut);font-size:12px}
+ .fd-pg{padding:12px 14px;border-top:1px solid var(--ln)}
+ .fd-dsk{display:none}.fd-mob{display:block}@media(min-width:768px){.fd-dsk{display:block;overflow-x:auto}.fd-mob{display:none}}
+-/* HP: ukuran dirapatkan supaya setara modul lain (layout memakai zoom .8 seperti modul lain) */
++/* HP: ukuran dirapatkan (px absolut, tidak bergantung zoom layout) */
+ @media(max-width:767px){.fd{gap:12px}.fd-hd h1{font-size:20px;min-width:0}.fd-btn{min-height:38px;font-size:13.5px;padding:0 14px}.fd-btn.block{min-height:42px}.fd-srch{min-height:40px}.fd-srch input{min-height:38px}.fd-flt{padding:12px;gap:10px}.fd-flt select,.fd-flt input{min-height:38px}.fd-in{min-height:40px;font-size:14px}textarea.fd-in{min-height:80px}.fd-foot .fd-btn{min-height:42px}.fd-strip b{font-size:22px}.fd-strip>div{padding:10px 12px}.fd-panel,.fd-sec{padding:14px}.fd-up{min-height:84px}}
+ @media(prefers-reduced-motion:reduce){.fd *{transition:none!important}}
+ 
+diff --git a/resources/views/help_p/proses/index.blade.php b/resources/views/help_p/proses/index.blade.php
+index 05427a8..75d287a 100644
+--- a/resources/views/help_p/proses/index.blade.php
++++ b/resources/views/help_p/proses/index.blade.php
+@@ -167,7 +167,7 @@ class="flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py
+ 
+     {{-- MODAL DOWNLOAD REPORT --}}
+     <div id="downloadModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full z-50">
+-        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
++        <div class="relative top-20 mx-auto p-5 border w-96 max-w-[95vw] shadow-lg rounded-md bg-white">
+             <div class="mt-3">
+                 <div class="flex items-center justify-between mb-4">
+                     <h3 class="text-lg font-medium text-gray-900">Download Report Tiket</h3>
+diff --git a/resources/views/idcard/detail.blade.php b/resources/views/idcard/detail.blade.php
+index 4c9faee..7305129 100644
+--- a/resources/views/idcard/detail.blade.php
++++ b/resources/views/idcard/detail.blade.php
+@@ -252,7 +252,7 @@ class="inline-flex items-center justify-center px-5 py-2.5 bg-green-600 text-whi
+ 
+ {{-- Modal konfirmasi Approve / Reject --}}
+ <div id="confirmModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+-    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full">
++    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full max-h-[90vh] overflow-y-auto">
+         <h3 id="confirmTitle" class="text-lg font-semibold text-gray-800 mb-2"></h3>
+         <p id="confirmText" class="text-sm text-gray-600 mb-6"></p>
+         <div class="flex justify-end gap-3">
+diff --git a/resources/views/idcard/kartu-pinjam.blade.php b/resources/views/idcard/kartu-pinjam.blade.php
+index 09cc905..3c1786c 100644
+--- a/resources/views/idcard/kartu-pinjam.blade.php
++++ b/resources/views/idcard/kartu-pinjam.blade.php
+@@ -152,7 +152,7 @@
+ 
+     {{-- Modal tambah --}}
+     <div x-show="add" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
+-        <form method="POST" action="{{ route('idcard.kartu-pinjam.store') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
++        <form method="POST" action="{{ route('idcard.kartu-pinjam.store') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+             @csrf
+             <h3 class="text-lg font-semibold">Tambah Kartu Pinjam</h3>
+             <div>
+@@ -180,7 +180,7 @@
+ 
+     {{-- Modal ubah --}}
+     <div x-show="edit" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
+-        <form method="POST" :action="'{{ url('/idcard/kartu-pinjam') }}/' + form.id" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
++        <form method="POST" :action="'{{ url('/idcard/kartu-pinjam') }}/' + form.id" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+             @csrf
+             @method('PUT')
+             <h3 class="text-lg font-semibold">Ubah Kartu <span class="font-mono" x-text="form.nomor"></span></h3>
+diff --git a/resources/views/idcard/partials/return-modal.blade.php b/resources/views/idcard/partials/return-modal.blade.php
+index 3b8d48b..4e3f127 100644
+--- a/resources/views/idcard/partials/return-modal.blade.php
++++ b/resources/views/idcard/partials/return-modal.blade.php
+@@ -4,7 +4,7 @@
+     Nilai dikirim lewat atribut data-* (di-escape Blade) dan ditulis dengan textContent, jadi aman dari XSS.
+ --}}
+ <div id="returnCardModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="returnCardTitle">
+-    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full">
++    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full max-h-[90vh] overflow-y-auto">
+         <h3 id="returnCardTitle" class="text-lg font-semibold text-gray-800 mb-1">Kembalikan Kartu</h3>
+         <p class="text-sm text-gray-600 mb-4">
+             Kartu <span id="returnCardNama" class="font-semibold"></span>
+diff --git a/resources/views/idcard/partials/toggle-modal.blade.php b/resources/views/idcard/partials/toggle-modal.blade.php
+index 1825a51..036c639 100644
+--- a/resources/views/idcard/partials/toggle-modal.blade.php
++++ b/resources/views/idcard/partials/toggle-modal.blade.php
+@@ -6,7 +6,7 @@
+ --}}
+ 
+ <div id="toggleCardModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="toggleCardTitle">
+-    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full">
++    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full max-h-[90vh] overflow-y-auto">
+         <h3 id="toggleCardTitle" class="text-lg font-semibold text-gray-800 mb-4"></h3>
+         <form id="toggleCardForm" method="POST">
+             @csrf
+diff --git a/resources/views/idcard/report.blade.php b/resources/views/idcard/report.blade.php
+index 3634ab5..7509c4a 100644
+--- a/resources/views/idcard/report.blade.php
++++ b/resources/views/idcard/report.blade.php
+@@ -18,7 +18,7 @@
+                         <h3 class="font-semibold text-gray-800">Stok Anda</h3>
+                         <a href="{{ route('idcard.stok') }}" class="text-xs text-blue-600 hover:underline">Kelola stok</a>
+                     </div>
+-                    <div class="grid grid-cols-3 gap-3">
++                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                         @foreach($stokRingkasan as $r)
+                             @php
+                                 $cls = ['aman' => 'text-green-700', 'menipis' => 'text-orange-600', 'habis' => 'text-red-600'][$r->status];
+@@ -40,7 +40,7 @@
+                         <h3 class="font-semibold text-gray-800">Kartu Pinjam (Magang, Visitor &amp; VIP)</h3>
+                         <a href="{{ route('idcard.kartu-pinjam') }}" class="text-xs text-blue-600 hover:underline">Lihat daftar</a>
+                     </div>
+-                    <div class="grid grid-cols-4 gap-3">
++                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                         <div><p class="text-xs text-gray-500">Total</p><p class="text-2xl font-semibold">{{ $kartuRingkas['total'] }}</p></div>
+                         <div><p class="text-xs text-gray-500">Digunakan</p><p class="text-2xl font-semibold text-blue-700">{{ $kartuRingkas['digunakan'] }}</p></div>
+                         <div><p class="text-xs text-gray-500">Ada</p><p class="text-2xl font-semibold text-green-700">{{ $kartuRingkas['ada'] }}</p></div>
+diff --git a/resources/views/idcard/stok.blade.php b/resources/views/idcard/stok.blade.php
+index ca0cc0d..3cea159 100644
+--- a/resources/views/idcard/stok.blade.php
++++ b/resources/views/idcard/stok.blade.php
+@@ -211,7 +211,7 @@
+ 
+     {{-- Modal: stok masuk --}}
+     <div x-show="m === 'masuk'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
+-        <form method="POST" action="{{ route('idcard.stok.masuk') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
++        <form method="POST" action="{{ route('idcard.stok.masuk') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+             @csrf
+             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
+             <input type="hidden" name="item_id" :value="item.id">
+@@ -234,7 +234,7 @@
+ 
+     {{-- Modal: opname --}}
+     <div x-show="m === 'opname'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
+-        <form method="POST" action="{{ route('idcard.stok.opname') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
++        <form method="POST" action="{{ route('idcard.stok.opname') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+             @csrf
+             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
+             <input type="hidden" name="item_id" :value="item.id">
+@@ -257,7 +257,7 @@
+ 
+     {{-- Modal: stok minimum --}}
+     <div x-show="m === 'minimum'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
+-        <form method="POST" action="{{ route('idcard.stok.minimum') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
++        <form method="POST" action="{{ route('idcard.stok.minimum') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+             @csrf
+             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
+             <input type="hidden" name="item_id" :value="item.id">
+diff --git a/resources/views/layouts/app-budget-sidebar.blade.php b/resources/views/layouts/app-budget-sidebar.blade.php
+index c80c4f9..45c0079 100644
+--- a/resources/views/layouts/app-budget-sidebar.blade.php
++++ b/resources/views/layouts/app-budget-sidebar.blade.php
+@@ -28,8 +28,6 @@
+             --navy:#1f3a5f; --teal:#2a9d8f; --amber:#e9a23b;
+             --ok:#15803d; --wn:#b45309; --er:#dc2626; --bar:#e8edf3;
+         }
+-        /* Perkecil tampilan hanya di layar lebar; di layar kecil zoom ini membuat teks terlalu kecil */
+-        @media (min-width: 1024px) { html { zoom: 0.8; } }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+         [x-cloak]{ display:none !important; }
+ 
+@@ -41,7 +39,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -114,7 +111,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -277,6 +273,7 @@
+ 
+     @yield('head')
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -489,8 +486,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 min-w-0 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -526,7 +523,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -535,7 +532,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app-help-sidebar.blade.php b/resources/views/layouts/app-help-sidebar.blade.php
+index 39f266b..c3e7960 100644
+--- a/resources/views/layouts/app-help-sidebar.blade.php
++++ b/resources/views/layouts/app-help-sidebar.blade.php
+@@ -14,7 +14,6 @@
+ 
+     <style>
+         :root { --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; --navy: 30 41 59; --navy-deep: 15 23 42; }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -24,7 +23,6 @@
+         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
+ 
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge { background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
+         .nav-label { letter-spacing:.08em; white-space:nowrap; }
+@@ -68,7 +66,6 @@
+         .avatar-ring { background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
+ 
+         .mobile-toggle { position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         .profile-menu { position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
+ 
+@@ -76,6 +73,7 @@
+         ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -194,8 +192,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     <!-- ========== END SIDEBAR ========== -->
+ 
+     <!-- ========== MAIN CONTENT ========== -->
+-    <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-        <main class="p-6 pt-20 md:pt-6">
++    <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++        <main class="p-4 md:p-6 pt-20 lg:pt-6">
+             @hasSection('breadcrumb')
+                 <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+             @endif
+@@ -237,7 +235,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     });
+ 
+     window.addEventListener('resize', () => {
+-        if (window.innerWidth >= 768) {
++        if (window.innerWidth >= 1024) {
+             sidebarEl.classList.remove('active');
+             overlayEl.classList.remove('active');
+             document.body.style.overflow = '';
+@@ -246,7 +244,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+     document.querySelectorAll('.sidebar-link').forEach(link => {
+         link.addEventListener('click', () => {
+-            if (window.innerWidth < 768) {
++            if (window.innerWidth < 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app-mailing-sidebar.blade.php b/resources/views/layouts/app-mailing-sidebar.blade.php
+index 7de7389..fd6f5e9 100644
+--- a/resources/views/layouts/app-mailing-sidebar.blade.php
++++ b/resources/views/layouts/app-mailing-sidebar.blade.php
+@@ -22,7 +22,6 @@
+ 
+     <style>
+         :root { --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; --navy: 30 41 59; --navy-deep: 15 23 42; }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -32,7 +31,6 @@
+         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
+ 
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge { background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
+         .nav-label { letter-spacing:.08em; white-space:nowrap; }
+@@ -76,7 +74,6 @@
+         .avatar-ring { background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
+ 
+         .mobile-toggle { position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         .profile-menu { position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
+ 
+@@ -84,6 +81,7 @@
+         ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -198,8 +196,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     <!-- ========== END SIDEBAR ========== -->
+ 
+     <!-- ========== MAIN CONTENT ========== -->
+-    <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-        <main class="p-6 pt-20 md:pt-6">
++    <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++        <main class="p-4 md:p-6 pt-20 lg:pt-6">
+             @hasSection('breadcrumb')
+                 <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+             @endif
+@@ -241,7 +239,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     });
+ 
+     window.addEventListener('resize', () => {
+-        if (window.innerWidth >= 768) {
++        if (window.innerWidth >= 1024) {
+             sidebarEl.classList.remove('active');
+             overlayEl.classList.remove('active');
+             document.body.style.overflow = '';
+@@ -250,7 +248,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+     document.querySelectorAll('.sidebar-link').forEach(link => {
+         link.addEventListener('click', () => {
+-            if (window.innerWidth < 768) {
++            if (window.innerWidth < 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app-sidebar-card.blade.php b/resources/views/layouts/app-sidebar-card.blade.php
+index 80aac09..39faba5 100644
+--- a/resources/views/layouts/app-sidebar-card.blade.php
++++ b/resources/views/layouts/app-sidebar-card.blade.php
+@@ -19,7 +19,6 @@
+             --accent-dark: 37 99 235;  /* blue-600 */
+             --ink: 30 41 59;           /* slate-800 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -30,7 +29,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -82,7 +80,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -96,6 +93,7 @@
+ 
+     @yield('head')
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -300,8 +298,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -328,7 +326,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -337,7 +335,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app-sidebar.blade.php b/resources/views/layouts/app-sidebar.blade.php
+index cd0db80..52764e8 100644
+--- a/resources/views/layouts/app-sidebar.blade.php
++++ b/resources/views/layouts/app-sidebar.blade.php
+@@ -14,7 +14,6 @@
+ 
+     <style>
+         :root { --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; --navy: 30 41 59; --navy-deep: 15 23 42; }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -24,7 +23,6 @@
+         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
+ 
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge { background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
+         .nav-label { letter-spacing:.08em; white-space:nowrap; }
+@@ -68,7 +66,6 @@
+         .avatar-ring { background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
+ 
+         .mobile-toggle { position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         .profile-menu { position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
+ 
+@@ -76,6 +73,7 @@
+         ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -164,8 +162,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     <!-- ========== END SIDEBAR ========== -->
+ 
+     <!-- ========== MAIN CONTENT ========== -->
+-    <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-        <main class="p-6 pt-20 md:pt-6">
++    <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++        <main class="p-4 md:p-6 pt-20 lg:pt-6">
+             @hasSection('breadcrumb')
+                 <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+             @endif
+@@ -207,7 +205,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     });
+ 
+     window.addEventListener('resize', () => {
+-        if (window.innerWidth >= 768) {
++        if (window.innerWidth >= 1024) {
+             sidebarEl.classList.remove('active');
+             overlayEl.classList.remove('active');
+             document.body.style.overflow = '';
+@@ -216,7 +214,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+     document.querySelectorAll('.sidebar-link').forEach(link => {
+         link.addEventListener('click', () => {
+-            if (window.innerWidth < 768) {
++            if (window.innerWidth < 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_apartadmin_sidebar.blade.php b/resources/views/layouts/app_apartadmin_sidebar.blade.php
+index ccfa0a8..bcf901d 100644
+--- a/resources/views/layouts/app_apartadmin_sidebar.blade.php
++++ b/resources/views/layouts/app_apartadmin_sidebar.blade.php
+@@ -23,7 +23,6 @@
+             --ink: 30 41 59;           /* slate-800 */
+         }
+         /* Zoom hanya untuk layar desktop lebar; di tab & hp ukuran asli agar teks tetap terbaca */
+-        @media (min-width: 1280px) { html { zoom: 0.8; } }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -34,7 +33,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -82,7 +80,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 1024px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -96,7 +93,8 @@
+     {{-- Gaya standar komponen apartemen (kartu, tabel, tombol, modal) --}}
+     @include('apartemen.partials.ui')
+     @stack('styles')
+-    @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
++    @include('layouts.partials.responsive-shell')
++    @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_apartemen_sidebar.blade.php b/resources/views/layouts/app_apartemen_sidebar.blade.php
+index b01824d..9280527 100644
+--- a/resources/views/layouts/app_apartemen_sidebar.blade.php
++++ b/resources/views/layouts/app_apartemen_sidebar.blade.php
+@@ -23,7 +23,6 @@
+             --ink: 30 41 59;           /* slate-800 */
+         }
+         /* Zoom hanya untuk layar desktop lebar; di tab & hp ukuran asli agar teks tetap terbaca */
+-        @media (min-width: 1280px) { html { zoom: 0.8; } }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -34,7 +33,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -82,7 +80,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 1024px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -96,7 +93,8 @@
+     {{-- Gaya standar komponen apartemen (kartu, tabel, tombol, modal) --}}
+     @include('apartemen.partials.ui')
+     @stack('styles')
+-    @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
++    @include('layouts.partials.responsive-shell')
++    @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_car_drive_sidebar.blade.php b/resources/views/layouts/app_car_drive_sidebar.blade.php
+index 1a28a7c..2a7067b 100644
+--- a/resources/views/layouts/app_car_drive_sidebar.blade.php
++++ b/resources/views/layouts/app_car_drive_sidebar.blade.php
+@@ -18,7 +18,6 @@
+             --accent-dark: 37 99 235;  /* blue-600 */
+             --ink: 30 41 59;           /* slate-800 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -29,7 +28,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -77,7 +75,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -128,6 +125,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -256,8 +254,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -283,7 +281,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -292,7 +290,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_car_sidebar.blade.php b/resources/views/layouts/app_car_sidebar.blade.php
+index 984ce20..7a58151 100644
+--- a/resources/views/layouts/app_car_sidebar.blade.php
++++ b/resources/views/layouts/app_car_sidebar.blade.php
+@@ -20,7 +20,6 @@
+             --navy: 30 41 59;          /* slate-800 - panel dropdown */
+             --navy-deep: 15 23 42;     /* slate-900 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -31,7 +30,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -114,7 +112,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -126,6 +123,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -451,8 +449,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -521,7 +519,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -530,7 +528,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_memos.blade.php b/resources/views/layouts/app_memos.blade.php
+index 9ab7384..bd4f890 100644
+--- a/resources/views/layouts/app_memos.blade.php
++++ b/resources/views/layouts/app_memos.blade.php
+@@ -18,7 +18,6 @@
+             --accent-dark: 37 99 235;  /* blue-600 */
+             --ink: 30 41 59;           /* slate-800 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -29,7 +28,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -77,7 +75,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -89,6 +86,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -227,8 +225,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -255,7 +253,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -264,7 +262,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_messenger_sidebar.blade.php b/resources/views/layouts/app_messenger_sidebar.blade.php
+index 84bbdfd..6967824 100644
+--- a/resources/views/layouts/app_messenger_sidebar.blade.php
++++ b/resources/views/layouts/app_messenger_sidebar.blade.php
+@@ -18,7 +18,6 @@
+             --accent-dark: 37 99 235;  /* blue-600 */
+             --ink: 30 41 59;           /* slate-800 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -29,7 +28,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -71,7 +69,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         .profile-menu{
+             position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem);
+@@ -82,6 +79,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -220,8 +218,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content -->
+-        <div class="flex-1 min-w-0 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -247,7 +245,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -256,7 +254,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_stock_sidebar.blade.php b/resources/views/layouts/app_stock_sidebar.blade.php
+index 4b5e429..e7f9b02 100644
+--- a/resources/views/layouts/app_stock_sidebar.blade.php
++++ b/resources/views/layouts/app_stock_sidebar.blade.php
+@@ -20,7 +20,6 @@
+             --navy: 30 41 59;          /* slate-800 - panel dropdown */
+             --navy-deep: 15 23 42;     /* slate-900 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -31,7 +30,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -114,7 +112,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -126,6 +123,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -419,8 +417,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus, sama seperti DRMS) -->
+-        <div class="flex-1 min-w-0 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -478,7 +476,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -487,7 +485,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_supplies_sidebar.blade.php b/resources/views/layouts/app_supplies_sidebar.blade.php
+index d59c640..65485f6 100644
+--- a/resources/views/layouts/app_supplies_sidebar.blade.php
++++ b/resources/views/layouts/app_supplies_sidebar.blade.php
+@@ -20,7 +20,6 @@
+             --navy: 30 41 59;          /* slate-800 - panel dropdown */
+             --navy-deep: 15 23 42;     /* slate-900 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -31,7 +30,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -114,7 +112,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile popup */
+         .profile-menu{
+@@ -126,6 +123,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -317,8 +315,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (tanpa header) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -375,7 +373,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -384,7 +382,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/app_work_sidebar.blade.php b/resources/views/layouts/app_work_sidebar.blade.php
+index 2b8243f..86da53c 100644
+--- a/resources/views/layouts/app_work_sidebar.blade.php
++++ b/resources/views/layouts/app_work_sidebar.blade.php
+@@ -21,7 +21,6 @@
+             --accent-dark: 37 99 235;  /* blue-600 */
+             --ink: 30 41 59;           /* slate-800 */
+         }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -32,7 +31,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -80,7 +78,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -92,6 +89,7 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -213,8 +211,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -240,7 +238,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -249,7 +247,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/fingrab.blade.php b/resources/views/layouts/fingrab.blade.php
+index f3862ea..c3533fa 100644
+--- a/resources/views/layouts/fingrab.blade.php
++++ b/resources/views/layouts/fingrab.blade.php
+@@ -15,7 +15,6 @@
+ 
+     <style>
+         :root{ --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+         [x-cloak]{ display:none !important; }
+ 
+@@ -26,7 +25,6 @@
+         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
+ 
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{ background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
+         .nav-label{ letter-spacing:.08em; white-space:nowrap; }
+@@ -40,7 +38,6 @@
+         .overlay.active{ display:block; }
+         .avatar-ring{ background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
+         .mobile-toggle{ position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+         .profile-menu{ position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
+         ::-webkit-scrollbar{ width:6px; }
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+@@ -48,6 +45,7 @@
+ 
+     @yield('head')
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -138,8 +136,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+             </div>
+         </aside>
+ 
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300 min-w-0">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @yield('content')
+             </main>
+         </div>
+@@ -159,7 +157,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+             document.body.style.overflow = '';
+         });
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+diff --git a/resources/views/layouts/founddesk_sidebar.blade.php b/resources/views/layouts/founddesk_sidebar.blade.php
+index 59a4949..48a8883 100644
+--- a/resources/views/layouts/founddesk_sidebar.blade.php
++++ b/resources/views/layouts/founddesk_sidebar.blade.php
+@@ -14,7 +14,6 @@
+ 
+     <style>
+         :root { --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; --navy: 30 41 59; --navy-deep: 15 23 42; }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -24,7 +23,6 @@
+         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
+ 
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge { background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
+         .nav-label { letter-spacing:.08em; white-space:nowrap; }
+@@ -68,7 +66,6 @@
+         .avatar-ring { background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
+ 
+         .mobile-toggle { position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         .profile-menu { position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
+ 
+@@ -76,6 +73,7 @@
+         ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -208,8 +206,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     <!-- ========== END SIDEBAR ========== -->
+ 
+     <!-- ========== MAIN CONTENT ========== -->
+-    <div class="flex-1 min-w-0 ml-0 md:ml-64 transition-all duration-300">
+-        <main class="p-6 pt-20 md:pt-6">
++    <div class="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
++        <main class="p-4 md:p-6 pt-20 lg:pt-6">
+             @hasSection('breadcrumb')
+                 <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+             @endif
+@@ -251,7 +249,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+     });
+ 
+     window.addEventListener('resize', () => {
+-        if (window.innerWidth >= 768) {
++        if (window.innerWidth >= 1024) {
+             sidebarEl.classList.remove('active');
+             overlayEl.classList.remove('active');
+             document.body.style.overflow = '';
+@@ -260,7 +258,7 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+ 
+     document.querySelectorAll('.sidebar-link').forEach(link => {
+         link.addEventListener('click', () => {
+-            if (window.innerWidth < 768) {
++            if (window.innerWidth < 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+diff --git a/resources/views/layouts/hsrm-app.blade.php b/resources/views/layouts/hsrm-app.blade.php
+index f456be8..f82061f 100644
+--- a/resources/views/layouts/hsrm-app.blade.php
++++ b/resources/views/layouts/hsrm-app.blade.php
+@@ -25,7 +25,6 @@
+             --navy-deep: 15 23 42;     /* slate-900 */
+         }
+         [x-cloak] { display: none !important; }
+-        html { zoom: 0.8; }
+         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
+ 
+         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
+@@ -36,7 +35,6 @@
+ 
+         /* Sidebar */
+         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+ 
+         .brand-badge{
+             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
+@@ -119,7 +117,6 @@
+             background: #fff; display:flex; align-items:center; justify-content:center;
+             box-shadow: 0 2px 8px rgba(15,23,42,.12);
+         }
+-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+ 
+         /* Profile & logout popup */
+         .profile-menu{
+@@ -142,6 +139,7 @@
+         .status-rejected { background: #fee2e2; color: #dc2626; }
+     </style>
+     @stack('styles')
++    @include('layouts.partials.responsive-shell')
+     @include('layouts.partials.sidebar-enhance')
+ </head>
+ <body>
+@@ -429,8 +427,8 @@ class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition">
+         </aside>
+ 
+         <!-- Main Content (header dihapus) -->
+-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+-            <main class="p-6 pt-20 md:pt-6">
++        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
++            <main class="p-4 md:p-6 pt-20 lg:pt-6">
+                 @hasSection('breadcrumb')
+                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
+                 @endif
+@@ -505,7 +503,7 @@ class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+         });
+ 
+         window.addEventListener('resize', () => {
+-            if (window.innerWidth >= 768) {
++            if (window.innerWidth >= 1024) {
+                 sidebarEl.classList.remove('active');
+                 overlayEl.classList.remove('active');
+                 document.body.style.overflow = '';
+@@ -514,7 +512,7 @@ class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+ 
+         document.querySelectorAll('.sidebar-link').forEach(link => {
+             link.addEventListener('click', () => {
+-                if (window.innerWidth < 768) {
++                if (window.innerWidth < 1024) {
+                     sidebarEl.classList.remove('active');
+                     overlayEl.classList.remove('active');
+                     document.body.style.overflow = '';
+diff --git a/resources/views/layouts/partials/responsive-shell.blade.php b/resources/views/layouts/partials/responsive-shell.blade.php
+new file mode 100644
+index 0000000..9b3c059
+--- /dev/null
++++ b/resources/views/layouts/partials/responsive-shell.blade.php
+@@ -0,0 +1,22 @@
++{{--
++    Responsive shell - SATU aturan untuk semua layout sidebar.
++    --------------------------------------------------------
++    Sebelumnya tiap layout menyalin aturan ini sendiri-sendiri dengan angka berbeda
++    (zoom .8 di semua ukuran layar / hanya >=1024 / hanya >=1280; drawer di 768 atau 1023).
++
++    Aturan standar sekarang:
++      - HP & tablet portrait (< 1024px) : tanpa zoom (teks normal), sidebar jadi drawer + tombol hamburger.
++      - Laptop / desktop    (>= 1024px) : html zoom .8 (tampilan lama), sidebar tetap tampil.
++
++    Ubah angka breakpoint HANYA di sini, di sidebar-enhance (default $bp) dan di blok script
++    "innerWidth" tiap layout (>= 1024 / < 1024). Di-include SEKALI di <head> tiap layout sidebar,
++    SETELAH <style> layout (supaya menang urutan) dan SEBELUM sidebar-enhance.
++--}}
++<style>
++    @media (min-width: 1024px) { html { zoom: 0.8; } }
++    @media (max-width: 1023px) {
++        .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; }
++        .sidebar.active { transform: translateX(0); }
++    }
++    @media (min-width: 1024px) { .mobile-toggle { display: none; } }
++</style>
+diff --git a/resources/views/layouts/partials/sidebar-enhance.blade.php b/resources/views/layouts/partials/sidebar-enhance.blade.php
+index d6c928d..9f63a67 100644
+--- a/resources/views/layouts/partials/sidebar-enhance.blade.php
++++ b/resources/views/layouts/partials/sidebar-enhance.blade.php
+@@ -27,10 +27,10 @@
+                     Dengan 600px, isi grup yang hanya ~150px membuat animasi terjadi di ruang kosong lalu "mengejutkan"
+                     di akhir. Sekarang kotak navy tumbuh/menyusut mulus mengikuti tinggi sebenarnya.
+     Di-include SEKALI di <head> tiap layout sidebar:
+-        @include('layouts.partials.sidebar-enhance')                         <- layout md: sidebar tetap tampil >= 769px
+-        @include('layouts.partials.sidebar-enhance', ['bp' => 1024])         <- layout lg: drawer sampai 1023px
++        @include('layouts.partials.sidebar-enhance')                         <- standar: sidebar tetap tampil >= 1024px, di bawahnya drawer
++        (parameter ['bp' => ...] tidak perlu lagi; semua layout memakai 1024px - lihat responsive-shell)
+ 
+-    - Fitur minimize aktif selama sidebar tampil permanen (>= $bp, default 769px = tablet & desktop).
++    - Fitur minimize aktif selama sidebar tampil permanen (>= $bp, default 1024px = laptop & desktop).
+       Di bawah itu tetap drawer bawaan layout (tidak berubah).
+     - Tombol bulat di tepi sidebar, atau Ctrl/Cmd + B. Pilihan diingat (localStorage).
+       Tablet (<1100px) yang belum pernah memilih -> default minimize.
+@@ -46,7 +46,7 @@
+         try {
+             if (localStorage.getItem(window.gaSbKey) !== '0') r.classList.add('sb-collapsed');
+         } catch (e) { r.classList.add('sb-collapsed'); }
+-        if (window.matchMedia('(min-width: {{ (int) ($bp ?? 769) }}px)').matches) r.classList.add('sb-on');
++        if (window.matchMedia('(min-width: {{ (int) ($bp ?? 1024) }}px)').matches) r.classList.add('sb-on');
+     })();
+ </script>
+ <style>
+@@ -214,7 +214,7 @@
+ <script>
+     document.addEventListener('DOMContentLoaded', function () {
+         var KEY = window.gaSbKey || 'gaSidebarV2';                         // [UBAH v3] key baru
+-        var BP = {{ (int) ($bp ?? 769) }};
++        var BP = {{ (int) ($bp ?? 1024) }};
+         var root = document.documentElement;
+         var sidebar = document.querySelector('.sidebar');
+         if (!sidebar) return;
+diff --git a/resources/views/mailing/proses.blade.php b/resources/views/mailing/proses.blade.php
+index bf44d21..498f570 100644
+--- a/resources/views/mailing/proses.blade.php
++++ b/resources/views/mailing/proses.blade.php
+@@ -424,7 +424,7 @@ class="w-full h-full object-cover">
+ 
+ {{-- BULK MOVE MODAL - SUPER SIMPLE --}}
+ <div id="bulkMoveModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+-    <div class="bg-white rounded-xl w-full max-w-md">
++    <div class="bg-white rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <div class="p-6">
+             <div class="flex items-center gap-3 mb-6">
+                 <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+diff --git a/resources/views/messenger/proses.blade.php b/resources/views/messenger/proses.blade.php
+index 32fdf0c..8367106 100644
+--- a/resources/views/messenger/proses.blade.php
++++ b/resources/views/messenger/proses.blade.php
+@@ -175,7 +175,7 @@ class="px-3 py-1 bg-slate-100 rounded text-slate-700 hover:bg-slate-200 transiti
+ <tr x-show="open" x-cloak>
+ <td colspan="5" class="bg-slate-50 px-6 py-4">
+ 
+-<div class="grid grid-cols-3 gap-6 text-xs">
++<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-xs">
+ 
+     <div>
+         <p class="font-semibold mb-1">Pengirim</p>
+@@ -309,7 +309,7 @@ class="max-h-[90vh] max-w-[90vw] rounded-xl object-contain"
+ <tr x-show="selesai" x-cloak>
+ <td colspan="5">
+ <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+-<div class="bg-white p-6 rounded-xl w-full max-w-md" @click.outside="selesai=false">
++<div class="bg-white p-6 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto" @click.outside="selesai=false">
+     <h3 class="font-semibold mb-4 text-lg">Upload Bukti Terkirim</h3>
+     
+     <form method="POST" 
+@@ -390,7 +390,7 @@ class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transitio
+ <tr x-show="tolak" x-cloak>
+ <td colspan="5">
+ <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+-<div class="bg-white p-6 rounded-xl w-full max-w-md" @click.outside="tolak=false">
++<div class="bg-white p-6 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto" @click.outside="tolak=false">
+     <h3 class="font-semibold mb-4 text-lg">Tolak Pengiriman</h3>
+     
+     <form method="POST" 
+@@ -649,7 +649,7 @@ class="max-h-[90vh] max-w-[90vw] rounded-xl object-contain"
+     <div x-show="selesai" x-cloak
+          class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          
+-        <div class="bg-white p-4 rounded-xl w-full max-w-sm">
++        <div class="bg-white p-4 rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto">
+             <h3 class="font-semibold mb-4 text-base">Upload Bukti Terkirim</h3>
+             
+             <form method="POST" 
+@@ -732,7 +732,7 @@ class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transitio
+     <div x-show="tolak" x-cloak
+          class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          
+-        <div class="bg-white p-4 rounded-xl w-full max-w-sm">
++        <div class="bg-white p-4 rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto">
+             <h3 class="font-semibold mb-4 text-base">Tolak Pengiriman</h3>
+             
+             <form method="POST" 
+diff --git a/resources/views/stock-ctl/antar-unit/approval.blade.php b/resources/views/stock-ctl/antar-unit/approval.blade.php
+index 800ed16..10ae4d3 100644
+--- a/resources/views/stock-ctl/antar-unit/approval.blade.php
++++ b/resources/views/stock-ctl/antar-unit/approval.blade.php
+@@ -48,7 +48,7 @@ class="bg-red-600 text-white px-3 py-1 rounded-lg text-xs hover:bg-red-700">
+ 
+ <!-- Modal Approve -->
+ <div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan Antar Unit</h3>
+         <p class="text-sm text-gray-600 mb-3">Pilih area di unit pengirim (Anda) yang akan diambil stoknya.</p>
+ 
+@@ -97,7 +97,7 @@ class="bg-red-600 text-white px-3 py-1 rounded-lg text-xs hover:bg-red-700">
+ 
+ <!-- Modal Reject -->
+ <div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Tolak Permintaan</h3>
+         <form id="rejectForm" method="POST">
+             @csrf
+diff --git a/resources/views/stock-ctl/approval/index.blade.php b/resources/views/stock-ctl/approval/index.blade.php
+index 9f0146e..f4233a2 100644
+--- a/resources/views/stock-ctl/approval/index.blade.php
++++ b/resources/views/stock-ctl/approval/index.blade.php
+@@ -57,7 +57,7 @@ class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg
+ 
+ {{-- Modal Approve --}}
+ <div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan</h3>
+         <p>Apakah Anda yakin ingin menyetujui permintaan ini?</p>
+         <form id="approveForm" method="POST">
+@@ -72,7 +72,7 @@ class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg
+ 
+ {{-- Modal Reject --}}
+ <div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Tolak Permintaan</h3>
+         <form id="rejectForm" method="POST">
+             @csrf
+diff --git a/resources/views/stock-ctl/approval/l1/index.blade.php b/resources/views/stock-ctl/approval/l1/index.blade.php
+index cd489ad..9972a6f 100644
+--- a/resources/views/stock-ctl/approval/l1/index.blade.php
++++ b/resources/views/stock-ctl/approval/l1/index.blade.php
+@@ -58,7 +58,7 @@ class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg
+ 
+ {{-- Modal Approve dengan revisi jumlah --}}
+ <div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan</h3>
+         <p class="text-sm text-gray-600 mb-3">Anda dapat merevisi jumlah yang disetujui (opsional).</p>
+         <form id="approveForm" method="POST">
+@@ -79,7 +79,7 @@ class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg
+ 
+ {{-- Modal Reject --}}
+ <div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Tolak Permintaan</h3>
+         <form id="rejectForm" method="POST">
+             @csrf
+diff --git a/resources/views/stock-ctl/barang/index.blade.php b/resources/views/stock-ctl/barang/index.blade.php
+index 6347e47..42cd551 100644
+--- a/resources/views/stock-ctl/barang/index.blade.php
++++ b/resources/views/stock-ctl/barang/index.blade.php
+@@ -83,7 +83,7 @@ class="h-12 w-12 rounded-lg object-cover bg-gray-100">
+ 
+     {{-- Modal Create --}}
+     <div x-show="createModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50" x-cloak>
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h3 class="text-lg font-semibold mb-4">Tambah Barang</h3>
+             <form method="POST" action="{{ route('stock-ctl.barang.store') }}" enctype="multipart/form-data">
+                 @csrf
+@@ -98,7 +98,7 @@ class="h-12 w-12 rounded-lg object-cover bg-gray-100">
+ 
+     {{-- Modal Edit --}}
+     <div x-show="editModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50" x-cloak>
+-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
++        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+             <h3 class="text-lg font-semibold mb-4">Edit Barang</h3>
+             <form method="POST" :action="'{{ url('stock-ctl/barang') }}/' + editedItem.id_barang" enctype="multipart/form-data">
+                 @csrf
+diff --git a/resources/views/stock-ctl/permintaan/index.blade.php b/resources/views/stock-ctl/permintaan/index.blade.php
+index 7bb99e1..029bc7e 100644
+--- a/resources/views/stock-ctl/permintaan/index.blade.php
++++ b/resources/views/stock-ctl/permintaan/index.blade.php
+@@ -429,7 +429,7 @@ class="px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg text-sm
+ 
+     {{-- MODAL KONFIRMASI BATALKAN --}}
+     <div x-show="cancelModalOpen" style="display:none" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4" x-cloak>
+-        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm">
++        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto">
+             <h3 class="text-base sm:text-lg font-semibold mb-2">Batalkan permintaan?</h3>
+             <p class="text-sm text-gray-600">
+                 Permintaan <span class="font-mono font-semibold"><span x-text="cancelNo"></span></span>
+diff --git a/resources/views/stock-ctl/superadmin/user_profil/index.blade.php b/resources/views/stock-ctl/superadmin/user_profil/index.blade.php
+index 8f68fec..73c95a5 100644
+--- a/resources/views/stock-ctl/superadmin/user_profil/index.blade.php
++++ b/resources/views/stock-ctl/superadmin/user_profil/index.blade.php
+@@ -65,7 +65,7 @@ class="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-5
+ 
+ {{-- Modal Edit Profil --}}
+ <div id="editModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50">
+-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
++    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Edit Profil User</h3>
+         <form id="editForm" method="POST">
+             @csrf
+diff --git a/resources/views/stock-ctl/transaksi/index.blade.php b/resources/views/stock-ctl/transaksi/index.blade.php
+index 93de33f..c364b84 100644
+--- a/resources/views/stock-ctl/transaksi/index.blade.php
++++ b/resources/views/stock-ctl/transaksi/index.blade.php
+@@ -125,7 +125,7 @@
+ 
+ {{-- Modal Batalkan Transaksi --}}
+ <div id="modal-batalkan" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+-    <div class="bg-white rounded-xl p-6 w-full max-w-md">
++    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-2">Batalkan Transaksi</h3>
+         <p class="text-sm text-gray-600 mb-4">Stok akan dikembalikan otomatis dan tercatat sebagai transaksi koreksi. Transaksi asal tidak dihapus, hanya ditandai dibatalkan.</p>
+         <form method="POST" id="form-batalkan">
+diff --git a/resources/views/supplies/approval/index.blade.php b/resources/views/supplies/approval/index.blade.php
+index a13aba3..87ee26c 100644
+--- a/resources/views/supplies/approval/index.blade.php
++++ b/resources/views/supplies/approval/index.blade.php
+@@ -93,7 +93,7 @@ class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs fon
+ 
+ <!-- Modal Approve & Reject (sama seperti sebelumnya, tidak diubah) -->
+ <div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
+-    <div class="bg-white rounded-xl p-6 w-full max-w-md">
++    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan</h3>
+         <p class="text-sm text-gray-600 mb-3">Anda dapat merevisi jumlah yang disetujui.</p>
+         <form id="approveForm" method="POST">
+@@ -116,7 +116,7 @@ class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs fon
+ </div>
+ 
+ <div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
+-    <div class="bg-white rounded-xl p-6 w-full max-w-md">
++    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+         <h3 class="text-lg font-semibold mb-4">Tolak Permintaan</h3>
+         <form id="rejectForm" method="POST">
+             @csrf
+diff --git a/resources/views/work-reports/create.blade.php b/resources/views/work-reports/create.blade.php
+index 4fc0795..f128662 100644
+--- a/resources/views/work-reports/create.blade.php
++++ b/resources/views/work-reports/create.blade.php
+@@ -131,7 +131,7 @@ class="block w-full rounded-md border-gray-300 shadow-sm">
+         </div>
+ 
+         <!-- Lantai & Lokasi -->
+-        <div class="grid grid-cols-2 gap-4">
++        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div class="mb-4">
+                 <label class="block text-sm font-medium text-gray-700">Lantai</label>
+                 <input type="text" name="floor" value="{{ old('floor') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
+@@ -151,7 +151,7 @@ class="block w-full rounded-md border-gray-300 shadow-sm">
+         <!-- Tanggal -->
+         <div class="mb-4">
+             <label class="block text-sm font-medium text-gray-700">Tanggal Pekerjaan</label>
+-            <div class="grid grid-cols-2 gap-4 mt-1">
++            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
+                 <div>
+                     <span class="block text-xs text-gray-500 mb-1">Mulai</span>
+                     <input type="date" name="report_date" id="report_date" value="{{ old('report_date', now()->format('Y-m-d')) }}" class="block w-full rounded-md border-gray-300 shadow-sm" required>
+@@ -170,7 +170,7 @@ class="block w-full rounded-md border-gray-300 shadow-sm">
+         </div>
+ 
+         <!-- Jam Mulai & Selesai -->
+-        <div class="grid grid-cols-2 gap-4">
++        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div class="mb-4">
+                 <label class="block text-sm font-medium text-gray-700">Jam Mulai</label>
+                 <input type="time" name="start_time" value="{{ old('start_time') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
+diff --git a/resources/views/work-reports/edit.blade.php b/resources/views/work-reports/edit.blade.php
+index 91ebdd4..3152772 100644
+--- a/resources/views/work-reports/edit.blade.php
++++ b/resources/views/work-reports/edit.blade.php
+@@ -59,7 +59,7 @@
+         </div>
+ 
+         <!-- Lantai & Lokasi -->
+-        <div class="grid grid-cols-2 gap-4">
++        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div class="mb-4">
+                 <label class="block text-sm font-medium text-gray-700">Lantai</label>
+                 <input type="text" name="floor" value="{{ old('floor', $workReport->floor) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
+@@ -79,7 +79,7 @@
+         <!-- Tanggal -->
+         <div class="mb-4">
+             <label class="block text-sm font-medium text-gray-700">Tanggal Pekerjaan</label>
+-            <div class="grid grid-cols-2 gap-4 mt-1">
++            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
+                 <div>
+                     <span class="block text-xs text-gray-500 mb-1">Mulai</span>
+                     <input type="date" name="report_date" id="report_date" value="{{ old('report_date', $workReport->report_date->format('Y-m-d')) }}" class="block w-full rounded-md border-gray-300 shadow-sm" required>
+@@ -98,7 +98,7 @@
+         </div>
+ 
+         <!-- Jam Mulai & Selesai -->
+-        <div class="grid grid-cols-2 gap-4">
++        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div class="mb-4">
+                 <label class="block text-sm font-medium text-gray-700">Jam Mulai</label>
+                 <input type="time" name="start_time" value="{{ old('start_time', \Carbon\Carbon::parse($workReport->start_time)->format('H:i')) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>

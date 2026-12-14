@@ -54,10 +54,10 @@
                 <div class="space-y-2">
                     <template x-for="(sg, i) in draft.signers" :key="i">
                         <div class="grid grid-cols-12 gap-2 items-center">
-                            <input x-model="sg.label" placeholder="Label" class="col-span-3 border rounded p-1 text-sm">
-                            <input x-model="sg.nama" placeholder="Nama" class="col-span-4 border rounded p-1 text-sm">
-                            <input x-model="sg.jabatan" placeholder="Jabatan" class="col-span-4 border rounded p-1 text-sm">
-                            <button type="button" @click="draft.signers.splice(i,1)" class="col-span-1 text-red-500">✕</button>
+                            <input x-model="sg.label" placeholder="Label" class="col-span-12 sm:col-span-3 border rounded p-1 text-sm">
+                            <input x-model="sg.nama" placeholder="Nama" class="col-span-12 sm:col-span-4 border rounded p-1 text-sm">
+                            <input x-model="sg.jabatan" placeholder="Jabatan" class="col-span-10 sm:col-span-4 border rounded p-1 text-sm">
+                            <button type="button" @click="draft.signers.splice(i,1)" class="col-span-2 sm:col-span-1 text-red-500">✕</button>
                         </div>
                     </template>
                     <button type="button" @click="draft.signers.push({label:'',nama:'',jabatan:''})" class="text-xs text-blue-700 hover:underline">+ Tambah penandatangan</button>

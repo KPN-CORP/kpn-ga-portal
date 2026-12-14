@@ -83,7 +83,7 @@
 
     {{-- Modal Create --}}
     <div x-show="createModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50" x-cloak>
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h3 class="text-lg font-semibold mb-4">Tambah Barang</h3>
             <form method="POST" action="{{ route('stock-ctl.barang.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -98,7 +98,7 @@
 
     {{-- Modal Edit --}}
     <div x-show="editModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50" x-cloak>
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h3 class="text-lg font-semibold mb-4">Edit Barang</h3>
             <form method="POST" :action="'{{ url('stock-ctl/barang') }}/' + editedItem.id_barang" enctype="multipart/form-data">
                 @csrf

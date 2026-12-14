@@ -31,10 +31,10 @@
                 <div class="space-y-2">
                     <template x-for="(sg, i) in signers" :key="i">
                         <div class="grid grid-cols-12 gap-2 items-center">
-                            <input :name="'signers[' + i + '][label]'" x-model="sg.label" placeholder="Label" maxlength="60" class="col-span-3 border rounded p-1 text-sm">
-                            <input :name="'signers[' + i + '][nama]'" x-model="sg.nama" :required="i === 0" placeholder="Nama" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
-                            <input :name="'signers[' + i + '][jabatan]'" x-model="sg.jabatan" placeholder="Jabatan" maxlength="150" class="col-span-4 border rounded p-1 text-sm">
-                            <button type="button" @click="remove(i)" x-show="signers.length > 1" class="col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
+                            <input :name="'signers[' + i + '][label]'" x-model="sg.label" placeholder="Label" maxlength="60" class="col-span-12 sm:col-span-3 border rounded p-1 text-sm">
+                            <input :name="'signers[' + i + '][nama]'" x-model="sg.nama" :required="i === 0" placeholder="Nama" maxlength="150" class="col-span-12 sm:col-span-4 border rounded p-1 text-sm">
+                            <input :name="'signers[' + i + '][jabatan]'" x-model="sg.jabatan" placeholder="Jabatan" maxlength="150" class="col-span-10 sm:col-span-4 border rounded p-1 text-sm">
+                            <button type="button" @click="remove(i)" x-show="signers.length > 1" class="col-span-2 sm:col-span-1 text-red-500 hover:text-red-700" title="Hapus">✕</button>
                         </div>
                     </template>
                 </div>

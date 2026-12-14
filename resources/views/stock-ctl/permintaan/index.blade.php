@@ -429,7 +429,7 @@
 
     {{-- MODAL KONFIRMASI BATALKAN --}}
     <div x-show="cancelModalOpen" style="display:none" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4" x-cloak>
-        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm">
+        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto">
             <h3 class="text-base sm:text-lg font-semibold mb-2">Batalkan permintaan?</h3>
             <p class="text-sm text-gray-600">
                 Permintaan <span class="font-mono font-semibold"><span x-text="cancelNo"></span></span>
