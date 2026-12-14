@@ -16,7 +16,7 @@ class EmployeeController extends Controller
         $dept   = (string) $request->query('dept');
         $area   = (string) $request->query('area');
 
-        $query = DB::table('tb_pelanggan')->orderBy('nama_pelanggan');
+        $query = DB::table('tb_pelanggan')->orderByDesc('id_pelanggan');
 
         if ($search !== '') {
             // NIK ada di tabel users, bukan di tb_pelanggan
