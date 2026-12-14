@@ -217,6 +217,29 @@ class MemosController extends Controller
     }
 
     /**
+     * Cetak dari browser: PDF yang sama dengan Download PDF, tapi dibuka inline
+     * di tab baru. Print dari penampil PDF browser tidak menambah header/footer
+     * (judul halaman, URL, tanggal) seperti kalau mencetak halaman HTML.
+     */
+    public function printView(Memos $memo)
+    {
+        $this->authorize('view', $memo);
+
+        $memo->load('items');
+
+        $pdf = Pdf::loadView('Memos.Memos.pdf', compact('memo'))->setPaper('a4');
+
+        // Nama file jadi judul tab; "/" pada nomor memo diganti "-".
+        $filename = 'Memo-' . str_replace('/', '-', $memo->memo_number ?? 'draft') . '.pdf';
+        $filename = preg_replace('/[\r\n"\\\\]+/', '', $filename);
+
+        return response($pdf->output(), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+        ]);
+    }
+
+    /**
      * Lampiran disimpan di disk privat; akses hanya lewat route ini
      * (setelah dicek boleh/tidaknya user melihat memo induknya).
      */

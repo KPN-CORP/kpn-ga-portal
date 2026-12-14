@@ -189,7 +189,8 @@
     </div>
 
     <!-- Tombol cetak -->
-    <div class="mt-4 flex justify-end no-print">
+    <div class="mt-4 flex justify-end gap-2 no-print">
+        <a href="{{ route('memos.print', $memo) }}" target="_blank" rel="noopener" class="bg-white text-gray-800 border border-gray-300 px-4 py-2 rounded-lg shadow-sm inline-block">🖨️ Cetak</a>
         <a href="{{ route('memos.pdf', $memo) }}" class="bg-gray-800 text-white px-4 py-2 rounded-lg shadow-sm inline-block">⬇️ Download PDF</a>
     </div>
 

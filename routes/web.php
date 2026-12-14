@@ -846,6 +846,7 @@ Route::middleware(['auth'])->group(function () {
 
             Route::resource('memos', MemosController::class);
             Route::get('memos/{memo}/pdf', [MemosController::class, 'downloadPdf'])->name('memos.pdf');
+            Route::get('memos/{memo}/print', [MemosController::class, 'printView'])->name('memos.print');
 
             // Lampiran: file disimpan di disk privat, dibuka lewat route ini (cek akses ke memo induknya).
             Route::get('memos/attachment/{attachment}/download', [MemosController::class, 'downloadAttachment'])->name('memos.attachments.download');
