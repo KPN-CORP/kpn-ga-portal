@@ -263,7 +263,7 @@
 
     <!-- Modal Hapus -->
     <div x-show="showDeleteModal" class="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm" x-cloak>
-        <div class="bg-white rounded-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-xl max-w-md w-full p-6">
             <h3 class="text-lg font-bold text-red-600">Hapus Draft</h3>
             <p class="mt-2">Yakin ingin menghapus memo draft ini? Tindakan tidak dapat dibatalkan.</p>
             <div class="flex justify-end gap-3 mt-4">

@@ -6,7 +6,7 @@
 --}}
 
 <div id="toggleCardModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="toggleCardTitle">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full">
         <h3 id="toggleCardTitle" class="text-lg font-semibold text-gray-800 mb-4"></h3>
         <form id="toggleCardForm" method="POST">
             @csrf

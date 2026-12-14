@@ -155,7 +155,7 @@
 {{-- MODAL DETAIL --}}
 <div id="detailModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
     <div class="fixed inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl">
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-semibold text-gray-800">Detail Penugasan</h3>
@@ -174,7 +174,7 @@
 {{-- CONFIRMATION MODAL --}}
 <div id="confirmModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
     <div class="fixed inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
             <div class="p-6">
                 <h3 class="text-lg font-semibold text-gray-800 mb-4" id="confirmTitle"></h3>
                 <p class="text-gray-600 mb-6" id="confirmMessage"></p>

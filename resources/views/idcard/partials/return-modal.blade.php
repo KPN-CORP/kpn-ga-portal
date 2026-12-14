@@ -4,7 +4,7 @@
     Nilai dikirim lewat atribut data-* (di-escape Blade) dan ditulis dengan textContent, jadi aman dari XSS.
 --}}
 <div id="returnCardModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="returnCardTitle">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full">
         <h3 id="returnCardTitle" class="text-lg font-semibold text-gray-800 mb-1">Kembalikan Kartu</h3>
         <p class="text-sm text-gray-600 mb-4">
             Kartu <span id="returnCardNama" class="font-semibold"></span>

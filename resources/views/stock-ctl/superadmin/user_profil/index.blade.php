@@ -65,7 +65,7 @@
 
 {{-- Modal Edit Profil --}}
 <div id="editModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md">
         <h3 class="text-lg font-semibold mb-4">Edit Profil User</h3>
         <form id="editForm" method="POST">
             @csrf

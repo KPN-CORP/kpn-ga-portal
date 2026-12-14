@@ -152,7 +152,7 @@
 
     {{-- Modal tambah --}}
     <div x-show="add" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.kartu-pinjam.store') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <form method="POST" action="{{ route('idcard.kartu-pinjam.store') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
             @csrf
             <h3 class="text-lg font-semibold">Tambah Kartu Pinjam</h3>
             <div>
@@ -180,7 +180,7 @@
 
     {{-- Modal ubah --}}
     <div x-show="edit" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" :action="'{{ url('/idcard/kartu-pinjam') }}/' + form.id" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <form method="POST" :action="'{{ url('/idcard/kartu-pinjam') }}/' + form.id" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
             @csrf
             @method('PUT')
             <h3 class="text-lg font-semibold">Ubah Kartu <span class="font-mono" x-text="form.nomor"></span></h3>

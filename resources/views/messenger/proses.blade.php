@@ -175,7 +175,7 @@
 <tr x-show="open" x-cloak>
 <td colspan="5" class="bg-slate-50 px-6 py-4">
 
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-xs">
+<div class="grid grid-cols-3 gap-6 text-xs">
 
     <div>
         <p class="font-semibold mb-1">Pengirim</p>
@@ -309,7 +309,7 @@
 <tr x-show="selesai" x-cloak>
 <td colspan="5">
 <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-<div class="bg-white p-6 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto" @click.outside="selesai=false">
+<div class="bg-white p-6 rounded-xl w-full max-w-md" @click.outside="selesai=false">
     <h3 class="font-semibold mb-4 text-lg">Upload Bukti Terkirim</h3>
     
     <form method="POST" 
@@ -390,7 +390,7 @@
 <tr x-show="tolak" x-cloak>
 <td colspan="5">
 <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-<div class="bg-white p-6 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto" @click.outside="tolak=false">
+<div class="bg-white p-6 rounded-xl w-full max-w-md" @click.outside="tolak=false">
     <h3 class="font-semibold mb-4 text-lg">Tolak Pengiriman</h3>
     
     <form method="POST" 
@@ -649,7 +649,7 @@
     <div x-show="selesai" x-cloak
          class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
          
-        <div class="bg-white p-4 rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto">
+        <div class="bg-white p-4 rounded-xl w-full max-w-sm">
             <h3 class="font-semibold mb-4 text-base">Upload Bukti Terkirim</h3>
             
             <form method="POST" 
@@ -732,7 +732,7 @@
     <div x-show="tolak" x-cloak
          class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
          
-        <div class="bg-white p-4 rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto">
+        <div class="bg-white p-4 rounded-xl w-full max-w-sm">
             <h3 class="font-semibold mb-4 text-base">Tolak Pengiriman</h3>
             
             <form method="POST" 

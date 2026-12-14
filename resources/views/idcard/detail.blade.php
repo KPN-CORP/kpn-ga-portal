@@ -252,7 +252,7 @@
 
 {{-- Modal konfirmasi Approve / Reject --}}
 <div id="confirmModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 z-50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-lg shadow-lg p-6 w-96 max-w-full">
         <h3 id="confirmTitle" class="text-lg font-semibold text-gray-800 mb-2"></h3>
         <p id="confirmText" class="text-sm text-gray-600 mb-6"></p>
         <div class="flex justify-end gap-3">

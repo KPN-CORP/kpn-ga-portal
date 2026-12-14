@@ -214,9 +214,9 @@
     }
     #efg .cv {
       position:relative;
+      zoom:1.25;
       height:200px;
     }
-    @media (min-width:1024px) { #efg .cv { zoom:1.25; } }
     #efg .mtn {
       display:grid;
       gap:4px;

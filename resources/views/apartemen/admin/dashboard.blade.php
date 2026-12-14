@@ -192,10 +192,10 @@
     #calendar { width: 100%; min-width: 0; }
     #calendar .fc { width: 100%; }
 
-    /* PENYEBAB BAR PENDEK: layout memakai html { zoom: .8 } di layar >= 1024px. FullCalendar mengukur lebar sel
+    /* PENYEBAB BAR PENDEK: layout memakai html { zoom: .8 } di layar >= 1280px. FullCalendar mengukur lebar sel
        dalam piksel layar lalu memakainya sebagai piksel CSS, sehingga bar jadi sekitar 80% terlalu pendek.
        Zoom dikembalikan ke 1 hanya di dalam kalender (0.8 x 1.25 = 1), jadi ukuran dan bar cocok kembali. */
-    @media (min-width: 1024px) { #calendar { zoom: 1.25; } }
+    @media (min-width: 1280px) { #calendar { zoom: 1.25; } }
 
     /* .ap-block, .ap-list, .ap-item dipakai di halaman ini tetapi belum punya gaya di mana pun,
        sehingga teks menempel ke tepi kiri kartu dan tombol jatuh ke bawah teks. */

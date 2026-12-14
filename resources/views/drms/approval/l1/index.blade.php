@@ -389,7 +389,7 @@
 
     {{-- MODAL REJECT (ditambah style="display: none;" untuk mencegah kedipan) --}}
     <div x-show="rejectModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
             <h2 class="text-lg font-semibold mb-4">Tolak Permintaan</h2>
             <form :action="`{{ url('drms/approval/l1') }}/${rejectRequestId}/reject`" method="POST">
                 @csrf

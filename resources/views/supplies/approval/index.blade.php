@@ -93,7 +93,7 @@
 
 <!-- Modal Approve & Reject (sama seperti sebelumnya, tidak diubah) -->
 <div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan</h3>
         <p class="text-sm text-gray-600 mb-3">Anda dapat merevisi jumlah yang disetujui.</p>
         <form id="approveForm" method="POST">
@@ -116,7 +116,7 @@
 </div>
 
 <div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
         <h3 class="text-lg font-semibold mb-4">Tolak Permintaan</h3>
         <form id="rejectForm" method="POST">
             @csrf

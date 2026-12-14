@@ -198,7 +198,7 @@
 
         {{-- COMPANY DRIVER FIELDS --}}
         <div id="company_fields" class="{{ old('transport_type', $driverRequest->transport_type) == 'company_driver' ? '' : 'hidden' }} mb-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium mb-1">Pilih Driver</label>
                     <select name="driver_id" class="w-full border rounded p-2" id="driver_select">
@@ -369,7 +369,7 @@
 
 {{-- MODAL FORWARD --}}
 <div id="forwardModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50" style="display: none;">
-    <div class="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md">
         <h3 class="text-lg font-semibold mb-4">Alihkan ke Business Unit Lain</h3>
         <form method="POST" action="{{ route('drms.approval.admin.forward', $driverRequest->id) }}">
             @csrf

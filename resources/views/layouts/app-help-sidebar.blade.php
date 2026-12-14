@@ -14,6 +14,7 @@
 
     <style>
         :root { --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; --navy: 30 41 59; --navy-deep: 15 23 42; }
+        html { zoom: 0.8; }
         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
 
         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
@@ -23,6 +24,7 @@
         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
 
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
 
         .brand-badge { background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
         .nav-label { letter-spacing:.08em; white-space:nowrap; }
@@ -66,6 +68,7 @@
         .avatar-ring { background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
 
         .mobile-toggle { position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
+        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
 
         .profile-menu { position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
 
@@ -73,7 +76,6 @@
         ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 999px; }
     </style>
     @stack('styles')
-    @include('layouts.partials.responsive-shell')
     @include('layouts.partials.sidebar-enhance')
 </head>
 <body>
@@ -192,8 +194,8 @@
     <!-- ========== END SIDEBAR ========== -->
 
     <!-- ========== MAIN CONTENT ========== -->
-    <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
-        <main class="p-4 md:p-6 pt-20 lg:pt-6">
+    <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+        <main class="p-6 pt-20 md:pt-6">
             @hasSection('breadcrumb')
                 <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
             @endif
@@ -235,7 +237,7 @@
     });
 
     window.addEventListener('resize', () => {
-        if (window.innerWidth >= 1024) {
+        if (window.innerWidth >= 768) {
             sidebarEl.classList.remove('active');
             overlayEl.classList.remove('active');
             document.body.style.overflow = '';
@@ -244,7 +246,7 @@
 
     document.querySelectorAll('.sidebar-link').forEach(link => {
         link.addEventListener('click', () => {
-            if (window.innerWidth < 1024) {
+            if (window.innerWidth < 768) {
                 sidebarEl.classList.remove('active');
                 overlayEl.classList.remove('active');
                 document.body.style.overflow = '';

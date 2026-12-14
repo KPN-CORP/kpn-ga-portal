@@ -18,7 +18,7 @@
                         <h3 class="font-semibold text-gray-800">Stok Anda</h3>
                         <a href="{{ route('idcard.stok') }}" class="text-xs text-blue-600 hover:underline">Kelola stok</a>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-3 gap-3">
                         @foreach($stokRingkasan as $r)
                             @php
                                 $cls = ['aman' => 'text-green-700', 'menipis' => 'text-orange-600', 'habis' => 'text-red-600'][$r->status];
@@ -40,7 +40,7 @@
                         <h3 class="font-semibold text-gray-800">Kartu Pinjam (Magang, Visitor &amp; VIP)</h3>
                         <a href="{{ route('idcard.kartu-pinjam') }}" class="text-xs text-blue-600 hover:underline">Lihat daftar</a>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-4 gap-3">
                         <div><p class="text-xs text-gray-500">Total</p><p class="text-2xl font-semibold">{{ $kartuRingkas['total'] }}</p></div>
                         <div><p class="text-xs text-gray-500">Digunakan</p><p class="text-2xl font-semibold text-blue-700">{{ $kartuRingkas['digunakan'] }}</p></div>
                         <div><p class="text-xs text-gray-500">Ada</p><p class="text-2xl font-semibold text-green-700">{{ $kartuRingkas['ada'] }}</p></div>
