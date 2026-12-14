@@ -43,21 +43,18 @@ class EmployeeController extends Controller
 
         $employees = $query->paginate(20)->withQueryString();
 
-        // Lengkapi NIK dan data HCIS untuk baris di halaman ini saja
+        // Lengkapi NIK untuk baris di halaman ini saja (lokasi & kontak hanya di halaman detail)
         $logins = DB::table('users')->whereIn('id', $employees->pluck('id_login')->filter())->pluck('employee_no', 'id');
         $employees->getCollection()->transform(function ($e) use ($logins) {
             $e->nik = $logins[$e->id_login] ?? null;
             return $e;
         });
-        $hcis = ApiEmpHcis::whereIn('employee_id', $employees->pluck('nik')->filter())->get()->keyBy('employee_id');
-
         $options = fn ($table, $col) => DB::table($table)
             ->whereNotNull($col)->where($col, '!=', '')
             ->distinct()->orderBy($col)->pluck($col);
 
         return view('employees.index', [
             'employees' => $employees,
-            'hcis'      => $hcis,
             'filters'   => compact('search', 'bu', 'dept', 'area'),
             'buList'    => $options('tb_pelanggan', 'bisnis_unit'),
             'deptList'  => $options('tb_pelanggan', 'departemen'),

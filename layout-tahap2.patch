@@ -1,0 +1,336 @@
+diff --git a/resources/views/apartemen/public/index.blade.php b/resources/views/apartemen/public/index.blade.php
+index e1f6d8e..48c9c48 100644
+--- a/resources/views/apartemen/public/index.blade.php
++++ b/resources/views/apartemen/public/index.blade.php
+@@ -7,14 +7,13 @@
+ 
+     <title>Check-out Mandiri</title>
+ 
+-    {{-- Tailwind CDN --}}
+-    <script src="https://cdn.tailwindcss.com"></script>
+ 
+     <style>
+         body {
+             background-color: #f3f4f6; /* gray-100 */
+         }
+     </style>
++    @vite('resources/css/app.css')
+ </head>
+ <body class="min-h-screen flex items-center justify-center px-4">
+ 
+diff --git a/resources/views/apartemen/public/search.blade.php b/resources/views/apartemen/public/search.blade.php
+index c65de34..56beed4 100644
+--- a/resources/views/apartemen/public/search.blade.php
++++ b/resources/views/apartemen/public/search.blade.php
+@@ -8,13 +8,13 @@
+     <title>Cari Penghuni - Check-out Mandiri</title>
+ 
+     {{-- Tailwind --}}
+-    <script src="https://cdn.tailwindcss.com"></script>
+ 
+     <style>
+         body {
+             background-color: #f3f4f6; /* gray-100 */
+         }
+     </style>
++    @vite('resources/css/app.css')
+ </head>
+ <body class="min-h-screen px-4 py-6">
+ 
+diff --git a/resources/views/apartemen/public/success.blade.php b/resources/views/apartemen/public/success.blade.php
+index 2e35553..1d4b96c 100644
+--- a/resources/views/apartemen/public/success.blade.php
++++ b/resources/views/apartemen/public/success.blade.php
+@@ -4,7 +4,6 @@
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>Check-out Berhasil</title>
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <style>
+         body {
+             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+@@ -27,6 +26,7 @@
+             }
+         }
+     </style>
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div class="max-w-md w-full mx-4">
+diff --git a/resources/views/layouts/app-help-sidebar.blade.php b/resources/views/layouts/app-help-sidebar.blade.php
+index 39f266b..751b2ff 100644
+--- a/resources/views/layouts/app-help-sidebar.blade.php
++++ b/resources/views/layouts/app-help-sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -77,6 +76,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+ 
+diff --git a/resources/views/layouts/app-sidebar-card.blade.php b/resources/views/layouts/app-sidebar-card.blade.php
+index 80aac09..9f3ecc5 100644
+--- a/resources/views/layouts/app-sidebar-card.blade.php
++++ b/resources/views/layouts/app-sidebar-card.blade.php
+@@ -10,7 +10,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -97,6 +96,8 @@
+     @yield('head')
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app-sidebar.blade.php b/resources/views/layouts/app-sidebar.blade.php
+index cd0db80..2755840 100644
+--- a/resources/views/layouts/app-sidebar.blade.php
++++ b/resources/views/layouts/app-sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -77,6 +76,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+ 
+diff --git a/resources/views/layouts/app_apartadmin_sidebar.blade.php b/resources/views/layouts/app_apartadmin_sidebar.blade.php
+index ccfa0a8..f8d0e83 100644
+--- a/resources/views/layouts/app_apartadmin_sidebar.blade.php
++++ b/resources/views/layouts/app_apartadmin_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <!-- Pannellum untuk 360° -->
+@@ -97,6 +96,8 @@
+     @include('apartemen.partials.ui')
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_car_drive_sidebar.blade.php b/resources/views/layouts/app_car_drive_sidebar.blade.php
+index 1a28a7c..2470030 100644
+--- a/resources/views/layouts/app_car_drive_sidebar.blade.php
++++ b/resources/views/layouts/app_car_drive_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -129,6 +128,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_car_sidebar.blade.php b/resources/views/layouts/app_car_sidebar.blade.php
+index 984ce20..f5cd879 100644
+--- a/resources/views/layouts/app_car_sidebar.blade.php
++++ b/resources/views/layouts/app_car_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -127,6 +126,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_memos.blade.php b/resources/views/layouts/app_memos.blade.php
+index 9ab7384..f5e51f9 100644
+--- a/resources/views/layouts/app_memos.blade.php
++++ b/resources/views/layouts/app_memos.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -90,6 +89,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_messenger_sidebar.blade.php b/resources/views/layouts/app_messenger_sidebar.blade.php
+index 84bbdfd..5dc999b 100644
+--- a/resources/views/layouts/app_messenger_sidebar.blade.php
++++ b/resources/views/layouts/app_messenger_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -83,6 +82,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_stock_sidebar.blade.php b/resources/views/layouts/app_stock_sidebar.blade.php
+index 4b5e429..55fde67 100644
+--- a/resources/views/layouts/app_stock_sidebar.blade.php
++++ b/resources/views/layouts/app_stock_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -127,6 +126,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_supplies_sidebar.blade.php b/resources/views/layouts/app_supplies_sidebar.blade.php
+index d59c640..681d854 100644
+--- a/resources/views/layouts/app_supplies_sidebar.blade.php
++++ b/resources/views/layouts/app_supplies_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <style>
+@@ -127,6 +126,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/app_work_sidebar.blade.php b/resources/views/layouts/app_work_sidebar.blade.php
+index 2b8243f..4e8f57e 100644
+--- a/resources/views/layouts/app_work_sidebar.blade.php
++++ b/resources/views/layouts/app_work_sidebar.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <!-- Image Compression Library -->
+@@ -93,6 +92,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/hsrm-app.blade.php b/resources/views/layouts/hsrm-app.blade.php
+index f456be8..65ef89b 100644
+--- a/resources/views/layouts/hsrm-app.blade.php
++++ b/resources/views/layouts/hsrm-app.blade.php
+@@ -9,7 +9,6 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+@@ -143,6 +142,8 @@
+     </style>
+     @stack('styles')
+     @include('layouts.partials.sidebar-enhance')
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite('resources/css/app.css')
+ </head>
+ <body>
+     <div id="overlay" class="overlay"></div>
+diff --git a/resources/views/layouts/sidebar.blade.php b/resources/views/layouts/sidebar.blade.php
+index e4e492a..9691b09 100644
+--- a/resources/views/layouts/sidebar.blade.php
++++ b/resources/views/layouts/sidebar.blade.php
+@@ -11,11 +11,8 @@
+ 
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+-    <script src="https://cdn.tailwindcss.com"></script>
+     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+ 
+-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+-
+     <style>
+         :root{
+             --accent: 59 130 246;      /* blue-500 */
+@@ -92,6 +89,8 @@
+         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
+     </style>
+     @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
++    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
++    @vite(['resources/css/app.css', 'resources/js/app.js'])
+ </head>
+ 
+ <body class="bg-gray-100 overflow-x-hidden">

@@ -9,7 +9,6 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
 
     <style>
@@ -20,7 +19,8 @@
             --navy: 30 41 59;          /* slate-800 - panel dropdown */
             --navy-deep: 15 23 42;     /* slate-900 */
         }
-        html { zoom: 0.8; }
+        /* STANDAR: zoom hanya untuk desktop lebar (>=1280px); di tab & hp ukuran asli agar teks terbaca */
+        @media (min-width: 1280px) { html { zoom: 0.8; } }
         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
 
         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
@@ -31,7 +31,7 @@
 
         /* Sidebar */
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+        @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
 
         .brand-badge{
             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
@@ -114,7 +114,7 @@
             background: #fff; display:flex; align-items:center; justify-content:center;
             box-shadow: 0 2px 8px rgba(15,23,42,.12);
         }
-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+        @media (min-width: 1024px){ .mobile-toggle{ display:none; } }
 
         /* Profile & logout popup */
         .profile-menu{
@@ -127,6 +127,8 @@
     </style>
     @stack('styles')
     @include('layouts.partials.sidebar-enhance')
+    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
+    @vite('resources/css/app.css')
 </head>
 <body>
     <div id="overlay" class="overlay"></div>
@@ -451,7 +453,7 @@
         </aside>
 
         <!-- Main Content (header dihapus) -->
-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300">
+        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300">
             <main class="p-6 pt-20 md:pt-6">
                 @hasSection('breadcrumb')
                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
@@ -521,7 +523,7 @@
         });
 
         window.addEventListener('resize', () => {
-            if (window.innerWidth >= 768) {
+            if (window.innerWidth >= 1024) {
                 sidebarEl.classList.remove('active');
                 overlayEl.classList.remove('active');
                 document.body.style.overflow = '';
@@ -530,7 +532,7 @@
 
         document.querySelectorAll('.sidebar-link').forEach(link => {
             link.addEventListener('click', () => {
-                if (window.innerWidth < 768) {
+                if (window.innerWidth < 1024) {
                     sidebarEl.classList.remove('active');
                     overlayEl.classList.remove('active');
                     document.body.style.overflow = '';

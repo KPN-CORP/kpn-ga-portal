@@ -46,18 +46,18 @@
 @endphp
 
 <div class="space-y-4 pb-10">
-    <div class="flex items-center justify-between">
-        <h1 class="text-lg font-semibold text-gray-800">{{ $employee->nama_pelanggan }}</h1>
-        <a href="{{ route('employees.index') }}" class="text-sm text-blue-600 hover:underline">← Kembali</a>
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h1 class="min-w-0 break-words text-lg font-semibold text-gray-800">{{ $employee->nama_pelanggan }}</h1>
+        <a href="{{ route('employees.index') }}" class="whitespace-nowrap text-sm text-blue-600 hover:underline">← Kembali</a>
     </div>
 
     <div class="bg-white rounded-xl shadow divide-y divide-gray-100">
         @foreach($sections as $title => $fields)
-            <section class="p-6">
+            <section class="p-4 sm:p-6">
                 <h2 class="text-sm font-semibold text-gray-700 mb-4">{{ $title }}</h2>
-                <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach($fields as $label => $value)
-                        <div>
+                        <div class="min-w-0">
                             <dt class="text-[11px] uppercase text-gray-500">{{ $label }}</dt>
                             <dd class="text-sm font-medium text-gray-900 break-words">{{ $value ?: '-' }}</dd>
                         </div>
