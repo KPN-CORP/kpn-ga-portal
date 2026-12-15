@@ -1,0 +1,13 @@
+diff --git a/resources/views/setting-access/index.blade.php b/resources/views/setting-access/index.blade.php
+index 895b51a..e8dda1f 100644
+--- a/resources/views/setting-access/index.blade.php
++++ b/resources/views/setting-access/index.blade.php
+@@ -215,7 +215,7 @@
+             <div class="avatar" style="width:44px;height:44px;font-size:15px;">{{ strtoupper(collect(preg_split('/\s+/', trim(preg_replace('/\(.*\)/', '', $selectedUserName))))->filter()->take(2)->map(fn($w) => mb_substr($w, 0, 1))->implode('') ?: '?') }}</div>
+             <div class="min-w-0">
+                 <div style="font-size:16px;font-weight:600;" class="truncate">{{ $selectedUserName }}</div>
+-                <div class="row-sub">Mengatur akses user ini@if($isMe) · ini akun Anda sendiri@endif</div>
++                <div class="row-sub">Mengatur akses user ini{{ $isMe ? ' · ini akun Anda sendiri' : '' }}</div>
+             </div>
+             <a href="{{ route('setting.access.export', ['username' => $username]) }}" class="btn ml-auto">Export user ini</a>
+         </div>
