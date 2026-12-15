@@ -12,6 +12,9 @@ deployment:
     # Copy all project files except .git
     - cp -r app bootstrap config database routes resources artisan composer.json composer.lock package.json package-lock.json $DEPLOYPATH
 
+    # Copy the compiled CSS/JS too (must run before the cd below, while still in the repo)
+    - \cp -rf public/build $DEPLOYPATH/public/
+
     # Change to deployment directory
     - cd $DEPLOYPATH
 
