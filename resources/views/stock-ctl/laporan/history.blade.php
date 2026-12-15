@@ -9,16 +9,16 @@
     </div>
 
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">Waktu Cetak</th>
-                    <th class="px-4 py-3 text-left">User</th>
-                    <th class="px-4 py-3 text-left">Jenis Laporan</th>
-                    <th class="px-4 py-3 text-left">Area</th>
-                    <th class="px-4 py-3 text-left">Barang</th>
-                    <th class="px-4 py-3 text-left">Periode</th>
-                    <th class="px-4 py-3 text-left">Nama File</th>
+                    <th data-sort="waktu" class="px-4 py-3 text-left">Waktu Cetak</th>
+                    <th data-sort="user" class="px-4 py-3 text-left">User</th>
+                    <th data-sort="jenis" class="px-4 py-3 text-left">Jenis Laporan</th>
+                    <th data-sort="area" class="px-4 py-3 text-left">Area</th>
+                    <th data-sort="barang" class="px-4 py-3 text-left">Barang</th>
+                    <th data-sort="periode" class="px-4 py-3 text-left">Periode</th>
+                    <th data-sort="file" class="px-4 py-3 text-left">Nama File</th>
                 </tr>
             </thead>
             <tbody class="divide-y">

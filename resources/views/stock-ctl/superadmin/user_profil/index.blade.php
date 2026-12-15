@@ -1,6 +1,6 @@
 {{-- resources/views/stock-ctl/superadmin/user_profil/index.blade.php --}}
 @extends('layouts.app_stock_sidebar')
-@section('title', 'Profil User ATK')
+@section('title', 'User')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">
@@ -20,15 +20,15 @@
 
     {{-- Tabel --}}
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">Username</th>
-                    <th class="px-4 py-3 text-left">Nama</th>
-                    <th class="px-4 py-3 text-left">Bisnis Unit</th>
-                    <th class="px-4 py-3 text-left">Area Kerja</th>
-                    <th class="px-4 py-3 text-left">Unit</th> {{-- Kolom baru --}}
-                    <th class="px-4 py-3 text-left">Approver</th> {{-- Kolom baru --}}
+                    <th data-sort="username" class="px-4 py-3 text-left">Username</th>
+                    <th data-sort="nama" class="px-4 py-3 text-left">Nama</th>
+                    <th data-sort="unit_bisnis" class="px-4 py-3 text-left">Bisnis Unit</th>
+                    <th data-sort="area" class="px-4 py-3 text-left">Area Kerja</th>
+                    <th data-sort="unit" class="px-4 py-3 text-left">Unit</th> {{-- Kolom baru --}}
+                    <th data-sort="approver" class="px-4 py-3 text-left">Approver</th> {{-- Kolom baru --}}
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

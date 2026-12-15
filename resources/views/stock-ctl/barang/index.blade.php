@@ -32,16 +32,16 @@
 
     {{-- Tabel --}}
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    @if($units->isNotEmpty())<th class="px-4 py-3 text-left">Bisnis Unit</th>@endif
+                    @if($units->isNotEmpty())<th data-sort="unit" class="px-4 py-3 text-left">Bisnis Unit</th>@endif
                     <th class="px-4 py-3 text-left">Foto</th>
-                    <th class="px-4 py-3 text-left">Kode</th>
-                    <th class="px-4 py-3 text-left">Nama Barang</th>
-                    <th class="px-4 py-3 text-left">Satuan</th>
-                    <th class="px-4 py-3 text-left">Harga</th>
-                    <th class="px-4 py-3 text-left">Deskripsi</th>
+                    <th data-sort="kode" class="px-4 py-3 text-left">Kode</th>
+                    <th data-sort="nama" class="px-4 py-3 text-left">Nama Barang</th>
+                    <th data-sort="satuan" class="px-4 py-3 text-left">Satuan</th>
+                    <th data-sort="harga" class="px-4 py-3 text-left">Harga</th>
+                    <th data-sort="deskripsi" class="px-4 py-3 text-left">Deskripsi</th>
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

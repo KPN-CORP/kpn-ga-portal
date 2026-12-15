@@ -125,6 +125,7 @@
         ::-webkit-scrollbar{ width:6px; }
         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
     </style>
+    <style>[x-cloak]{display:none !important}</style>
     @stack('styles')
     @include('layouts.partials.sidebar-enhance')
     {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
@@ -383,7 +384,7 @@
             <div class="relative shrink-0 p-3 soft-border-top border-t bg-white"
                  x-data="{ openProfile: false }" @click.outside="openProfile = false">
 
-                <div x-show="openProfile" x-transition
+                <div x-show="openProfile" x-cloak x-transition
                      class="profile-menu bg-white soft-shadow rounded-lg soft-border border py-2 z-50">
                     <div class="px-4 py-2 text-sm text-gray-500 soft-border-bottom border-b">
                         <p class="font-medium text-gray-700">{{ auth()->user()->name ?? '-' }}</p>
@@ -498,6 +499,7 @@
         });
     </script>
 
+    @include('stock-ctl.partials.table-sort')
     @stack('scripts')
 </body>
 </html>

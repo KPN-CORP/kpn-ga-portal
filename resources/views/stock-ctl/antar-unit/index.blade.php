@@ -66,16 +66,16 @@
 
     {{-- TABEL --}}
     <div class="bg-white rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50">
                 <tr>
-                    <th>ID</th>
-                    <th>Barang</th>
-                    <th>Jumlah</th>
-                    <th>Unit Asal</th>
-                    <th>Unit Tujuan</th>
-                    <th>Status</th>
-                    <th>Tgl Pengajuan</th>
+                    <th data-sort="id">ID</th>
+                    <th data-sort="barang">Barang</th>
+                    <th data-sort="jumlah">Jumlah</th>
+                    <th data-sort="asal">Unit Asal</th>
+                    <th data-sort="tujuan">Unit Tujuan</th>
+                    <th data-sort="status">Status</th>
+                    <th data-sort="tanggal">Tgl Pengajuan</th>
                     <th>Aksi</th>
                 </tr>
             </thead>

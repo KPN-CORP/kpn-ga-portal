@@ -3,6 +3,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\Stok;
 use App\Models\StockCtl\Barang;
 use App\Models\StockCtl\AreaKerja;
@@ -54,6 +55,19 @@ class StokController extends Controller
                 ->whereColumn("{$stokTable}.id_barang", '=', "{$barangTable}.id_barang")
                 ->limit(1)
         );
+
+        TableSort::terapkan($query, [
+            'area' => 'areaKerja.nama_area',
+            'kode' => 'barang.kode_barang',
+            'nama' => 'barang.nama_barang',
+            'jumlah' => 'jumlah',
+            'satuan' => 'barang.satuan',
+            'minimum' => 'stok_minimum',
+            'status' => function ($q, $arah) {
+                $q->orderByRaw('(stock_ctl_stok.jumlah > stock_ctl_stok.stok_minimum) ' . $arah);
+            },
+            'update' => 'last_update',
+        ]);
 
         $stok = $query->paginate(15)->withQueryString();
 

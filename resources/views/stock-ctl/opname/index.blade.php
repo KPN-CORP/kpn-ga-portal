@@ -42,13 +42,13 @@
 
     {{-- Tabel --}}
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">Tanggal Opname</th>
-                    <th class="px-4 py-3 text-left">Area</th>
-                    <th class="px-4 py-3 text-left">Dibuat Oleh</th>
-                    <th class="px-4 py-3 text-left">Status</th>
+                    <th data-sort="tanggal" class="px-4 py-3 text-left">Tanggal Opname</th>
+                    <th data-sort="area" class="px-4 py-3 text-left">Area</th>
+                    <th data-sort="user" class="px-4 py-3 text-left">Dibuat Oleh</th>
+                    <th data-sort="status" class="px-4 py-3 text-left">Status</th>
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

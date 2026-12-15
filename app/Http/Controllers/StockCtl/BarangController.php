@@ -6,6 +6,7 @@ use App\Models\BisnisUnit;
 use App\Models\StockCtl\Barang;
 use App\Models\StockCtl\Stok;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -44,7 +45,18 @@ class BarangController extends Controller
             ->orderBy(BisnisUnit::select('nama_bisnis_unit')
                 ->whereColumn('tb_bisnis_unit.id_bisnis_unit', 'stock_ctl_barang.id_bisnis_unit'))
             ->orderBy('kode_barang')
-            ->orderBy('nama_barang')
+            ->orderBy('nama_barang');
+
+        TableSort::terapkan($barang, [
+            'unit' => 'bisnisUnit.nama_bisnis_unit',
+            'kode' => 'kode_barang',
+            'nama' => 'nama_barang',
+            'satuan' => 'satuan',
+            'harga' => 'harga',
+            'deskripsi' => 'deskripsi',
+        ]);
+
+        $barang = $barang
             ->paginate(15)
             ->withQueryString();
         $units  = $isSuper ? BisnisUnit::orderBy('nama_bisnis_unit')->get() : collect();

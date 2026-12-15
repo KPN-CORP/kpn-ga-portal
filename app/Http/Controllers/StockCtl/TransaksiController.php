@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\Transaksi;
 use App\Models\StockCtl\Barang;
 use App\Models\StockCtl\AreaKerja;
@@ -38,7 +39,21 @@ class TransaksiController extends Controller
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
 
-        $transaksi = $query->orderBy('tanggal', 'desc')->paginate(15);
+        $query->orderBy('tanggal', 'desc');
+        TableSort::terapkan($query, [
+            'tanggal' => 'tanggal',
+            'jenis' => 'jenis',
+            'barang' => 'barang.nama_barang',
+            'jumlah' => 'jumlah',
+            'asal' => 'areaAsal.nama_area',
+            'tujuan' => 'areaTujuan.nama_area',
+            'ref' => 'no_ref',
+            'keterangan' => 'keterangan',
+            'user' => 'user.name',
+            'status' => 'status',
+        ]);
+
+        $transaksi = $query->paginate(15)->withQueryString();
         $jenisList = ['masuk', 'keluar', 'transfer', 'opname'];
 
         return view('stock-ctl.transaksi.index', compact('transaksi', 'jenisList'));

@@ -123,14 +123,14 @@
 
     {{-- TABLE --}}
     <div class="bg-white border rounded-xl overflow-x-auto shadow-sm">
-        <table class="w-full text-sm min-w-[640px]">
+        <table data-server class="w-full text-sm min-w-[640px]">
             <thead class="bg-gray-50 text-gray-600 text-xs sm:text-sm">
                 <tr>
-                    <th class="px-2 sm:px-4 py-3 text-left">No.</th>
-                    <th class="px-2 sm:px-4 py-3 text-left">Tanggal</th>
-                    <th class="px-2 sm:px-4 py-3 text-left">Barang</th>
-                    <th class="px-2 sm:px-4 py-3 text-left hidden sm:table-cell">Jumlah</th>
-                    <th class="px-2 sm:px-4 py-3 text-left">Status</th>
+                    <th data-sort="nomor" class="px-2 sm:px-4 py-3 text-left">No.</th>
+                    <th data-sort="tanggal" class="px-2 sm:px-4 py-3 text-left">Tanggal</th>
+                    <th data-sort="barang" class="px-2 sm:px-4 py-3 text-left">Barang</th>
+                    <th data-sort="jumlah" class="px-2 sm:px-4 py-3 text-left hidden sm:table-cell">Jumlah</th>
+                    <th data-sort="status" class="px-2 sm:px-4 py-3 text-left">Status</th>
                     <th class="px-2 sm:px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

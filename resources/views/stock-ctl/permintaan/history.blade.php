@@ -36,14 +36,14 @@
 
     {{-- Tabel --}}
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">Tanggal</th>
-                    <th class="px-4 py-3 text-left">Barang</th>
-                    <th class="px-4 py-3 text-left">Jumlah</th>
-                    <th class="px-4 py-3 text-left">Status</th>
-                    <th class="px-4 py-3 text-left">Approver</th>
+                    <th data-sort="tanggal" class="px-4 py-3 text-left">Tanggal</th>
+                    <th data-sort="barang" class="px-4 py-3 text-left">Barang</th>
+                    <th data-sort="jumlah" class="px-4 py-3 text-left">Jumlah</th>
+                    <th data-sort="status" class="px-4 py-3 text-left">Status</th>
+                    <th data-sort="approver" class="px-4 py-3 text-left">Approver</th>
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

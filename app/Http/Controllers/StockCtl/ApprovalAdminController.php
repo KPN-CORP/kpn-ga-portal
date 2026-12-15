@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\Permintaan;
 use App\Models\StockCtl\Stok;
 use App\Models\StockCtl\Transaksi;
@@ -127,6 +128,37 @@ class ApprovalAdminController extends Controller
         } else {
             $query->orderByDesc('stock_ctl_permintaan.tanggal_permintaan');
         }
+
+        TableSort::terapkan($query, [
+            'nomor' => function ($q, $arah) {
+                $case = '';
+                foreach (Permintaan::KODE_UNIT as $id => $kode) {
+                    $case .= ' WHEN ' . DB::getPdo()->quote((string) $id) . ' THEN ' . DB::getPdo()->quote($kode);
+                }
+                $q->orderByRaw('(SELECT CASE a.id_bisnis_unit' . $case . ' END FROM stock_ctl_area_kerja a'
+                    . ' WHERE a.id_area_kerja = stock_ctl_permintaan.id_area_kerja) ' . $arah)
+                    ->orderByRaw('SUBSTR(stock_ctl_permintaan.tanggal_permintaan, 1, 4) ' . $arah);
+            },
+            'pemohon' => 'pemohon.name',
+            'area' => 'areaKerja.nama_area',
+            'barang' => 'barang.nama_barang',
+            'jumlah' => 'jumlah',
+            'keterangan' => 'keterangan',
+            'proses' => function ($q, $arah) use ($status) {
+                if ($status === Permintaan::STATUS_PENDING_L1) {
+                    $q->orderBy(DB::table('stock_ctl_user_profil as up')
+                        ->join('users as u', 'u.id', '=', 'up.id_approver')
+                        ->whereColumn('up.id_user', 'stock_ctl_permintaan.id_user_pemohon')
+                        ->select('u.name')->limit(1), $arah);
+                } else {
+                    $kolom = [
+                        Permintaan::STATUS_PENDING_ADMIN => 'approved_l1_at',
+                        Permintaan::STATUS_APPROVED      => 'approved_admin_at',
+                    ][$status] ?? 'rejected_at';
+                    $q->orderBy('stock_ctl_permintaan.' . $kolom, $arah);
+                }
+            },
+        ]);
 
         $permintaan = $query->paginate(15)->withQueryString();
 
