@@ -615,6 +615,9 @@ Route::middleware(['auth'])->group(function () {
         ->post('/setting-access', [SettingAccessController::class, 'store'])
         ->name('setting.access.store');
     Route::middleware(['auth', 'setting.access'])
+        ->post('/setting-access/bulk', [SettingAccessController::class, 'bulkStore'])
+        ->name('setting.access.bulk');
+    Route::middleware(['auth', 'setting.access'])
         ->get('/setting-access/export', [SettingAccessController::class, 'export'])
         ->name('setting.access.export');
     Route::middleware(['auth', 'setting.access'])
