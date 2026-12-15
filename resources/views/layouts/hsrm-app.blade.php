@@ -431,7 +431,7 @@
         </aside>
 
         <!-- Main Content (header dihapus) -->
-        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300">
+        <div class="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
             <main class="p-6 pt-20 md:pt-6">
                 @hasSection('breadcrumb')
                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>

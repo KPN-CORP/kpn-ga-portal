@@ -210,6 +210,14 @@
     @media (prefers-reduced-motion: reduce) {
         html .sidebar, html [class*="ml-64"], .sb-toggle, .sb-toggle svg, .sb-tip, .sb-fly { transition: none !important; }
     }
+
+    /* [BARU v3.4] MOBILE: isi lebar (tabel, gambar) tidak boleh melebarkan halaman.
+       Tabel jadi bisa digeser ke samping di dalam areanya sendiri. */
+    @media (max-width: 768px) {
+        main { max-width: 100%; }
+        main img { max-width: 100%; height: auto; }
+        main table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
 </style>
 <script>
     document.addEventListener('DOMContentLoaded', function () {

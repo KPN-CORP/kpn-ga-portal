@@ -176,7 +176,7 @@
 <tr x-show="open" x-cloak>
 <td colspan="5" class="bg-slate-50 px-6 py-4">
 
-<div class="grid grid-cols-3 gap-6 text-xs">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-xs">
 
     <div>
         <p class="font-semibold mb-1">Pengirim</p>
