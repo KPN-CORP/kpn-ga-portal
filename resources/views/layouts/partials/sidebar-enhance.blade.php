@@ -216,7 +216,12 @@
     @media (max-width: 768px) {
         main { max-width: 100%; }
         main img { max-width: 100%; height: auto; }
-        main table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        /* [UBAH v3.5] hanya tabel yang TIDAK punya pembungkus scroll sendiri (.overflow-x-auto / .overflow-auto).
+           Tabel yang sudah dibungkus tetap display:table -> baris judul & isi selebar tabel,
+           tidak ada lagi area kosong panjang di kanan kolom terakhir (mis. setelah "Aksi"). */
+        main :not([class*="overflow-x-auto"]):not([class*="overflow-auto"]) > table {
+            display: block; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        }
     }
 </style>
 <script>
