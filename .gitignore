@@ -4,7 +4,6 @@
 /vendor
 /.vscode
 /.idea
-/public/build
 /public/hot
 /storage/*.key
 /storage/logs/*
