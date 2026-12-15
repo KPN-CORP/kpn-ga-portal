@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Insight Pengisian')
 
 @php
     use Carbon\Carbon;

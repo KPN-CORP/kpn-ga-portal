@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Approval Permintaan Antar Unit')
 @section('content')
 <div class="space-y-6">
     <h2 class="text-xl font-semibold">Approval Permintaan Antar Unit</h2>

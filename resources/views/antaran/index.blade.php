@@ -1,9 +1,10 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Antaran')
 
 @section('content')
 <style>.jne-orange{background:#2563eb}.jne-text{color:#2563eb}</style>
 
-<div class="max-w-lg md:max-w-full mx-auto px-4 md:px-8 py-6">
+<div class="w11-panel max-w-lg md:max-w-full mx-auto px-4 md:px-8 py-6">
   <div class="flex items-center justify-between mb-4">
     <h1 class="text-lg font-semibold">{{ ($lingkup ?? 'saya') === 'bu' ? 'Kiriman ' . (($buName ?? null) ?: 'BU') : 'Kiriman saya' }}</h1>
     <a href="{{ route('antaran.request') }}" class="jne-orange text-white text-sm rounded-lg px-3 py-1.5">+ New Request</a>

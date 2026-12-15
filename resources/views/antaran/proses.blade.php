@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Tugas Kurir')
 
 @section('content')
 <style>
@@ -61,7 +62,7 @@
   $jmlAntar = $transaksiTampil->where('status', 'Proses Pengiriman')->count();
 @endphp
 
-<div class="max-w-lg md:max-w-full mx-auto px-4 md:px-8 py-5">
+<div class="w11-panel max-w-lg md:max-w-full mx-auto px-4 md:px-8 py-5">
   <div class="flex items-center justify-between mb-1">
     <h1 class="text-lg font-semibold">Tugas kurir</h1>
     <a href="{{ route('antaran.rute.harian') }}" class="text-xs jne-text underline">Lihat rute hari ini</a>

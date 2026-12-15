@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar-card')
+@section('title', 'Kartu Aktif')
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">
 

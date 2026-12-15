@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Dashboard Apartemen')
 @section('content')
 <div class="w-full">
 

@@ -646,10 +646,12 @@ class WorkReportController extends Controller
             ->sortDesc()
             ->values();
 
+        $statusLabels = \App\Models\Work\WorkReportSetting::statusLabels();
+
         return view('work-reports.chart', compact(
             'view', 'month', 'year', 'years', 'months', 'categories', 'categoryId', 'location',
             'chartLabels', 'chartData', 'dailyLabels', 'dailyData',
-            'chartType', 'targetData', 'targetYear', 'categoryIds', 'reportRows'
+            'chartType', 'targetData', 'targetYear', 'categoryIds', 'reportRows', 'statusLabels'
         ));
     }
 }

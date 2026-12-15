@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Stok')
 
 @section('content')
 <style>[x-cloak]{display:none !important;}</style>
@@ -49,17 +50,17 @@
 
     {{-- Tabel --}}
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm min-w-[768px]">
+        <table data-server class="w-full text-sm min-w-[768px]">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">Area</th>
-                    <th class="px-4 py-3 text-left">Kode Barang</th>
-                    <th class="px-4 py-3 text-left">Nama Barang</th>
-                    <th class="px-4 py-3 text-left">Jumlah</th>
-                    <th class="px-4 py-3 text-left">Satuan</th>
-                    <th class="px-4 py-3 text-left">Stok Minimum</th>
-                    <th class="px-4 py-3 text-left">Status</th>
-                    <th class="px-4 py-3 text-left">Update Terakhir</th>
+                    <th data-sort="area" class="px-4 py-3 text-left">Area</th>
+                    <th data-sort="kode" class="px-4 py-3 text-left">Kode Barang</th>
+                    <th data-sort="nama" class="px-4 py-3 text-left">Nama Barang</th>
+                    <th data-sort="jumlah" class="px-4 py-3 text-left">Jumlah</th>
+                    <th data-sort="satuan" class="px-4 py-3 text-left">Satuan</th>
+                    <th data-sort="minimum" class="px-4 py-3 text-left">Stok Minimum</th>
+                    <th data-sort="status" class="px-4 py-3 text-left">Status</th>
+                    <th data-sort="update" class="px-4 py-3 text-left">Update Terakhir</th>
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

@@ -8,13 +8,13 @@
     <title>Cari Penghuni - Check-out Mandiri</title>
 
     {{-- Tailwind --}}
-    <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
         body {
             background-color: #f3f4f6; /* gray-100 */
         }
     </style>
+    @vite('resources/css/app.css')
 </head>
 <body class="min-h-screen px-4 py-6">
 

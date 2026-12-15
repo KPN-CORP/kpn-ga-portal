@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>GA Portal</title>
+    <title>GA Portal - E-Stationery<?php echo $__env->hasSection('title') ? ' - ' . $__env->yieldContent('title') : ''; ?></title>
     <link rel="shortcut icon" href="{{ asset('KPN123.png') }}" type="image/x-icon">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
 
     <style>
@@ -20,7 +19,8 @@
             --navy: 30 41 59;          /* slate-800 - panel dropdown */
             --navy-deep: 15 23 42;     /* slate-900 */
         }
-        html { zoom: 0.8; }
+        /* STANDAR: zoom hanya untuk desktop lebar (>=1280px); di tab & hp ukuran asli agar teks terbaca */
+        @media (min-width: 1280px) { html { zoom: 0.8; } }
         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
 
         .soft-border { border-color: rgba(226,232,240,0.7) !important; }
@@ -31,7 +31,7 @@
 
         /* Sidebar */
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+        @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
 
         .brand-badge{
             background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04));
@@ -114,7 +114,7 @@
             background: #fff; display:flex; align-items:center; justify-content:center;
             box-shadow: 0 2px 8px rgba(15,23,42,.12);
         }
-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+        @media (min-width: 1024px){ .mobile-toggle{ display:none; } }
 
         /* Profile & logout popup */
         .profile-menu{
@@ -125,8 +125,11 @@
         ::-webkit-scrollbar{ width:6px; }
         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
     </style>
+    <style>[x-cloak]{display:none !important}</style>
     @stack('styles')
     @include('layouts.partials.sidebar-enhance')
+    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
+    @vite('resources/css/app.css')
 </head>
 <body>
     <div id="overlay" class="overlay"></div>
@@ -381,7 +384,7 @@
             <div class="relative shrink-0 p-3 soft-border-top border-t bg-white"
                  x-data="{ openProfile: false }" @click.outside="openProfile = false">
 
-                <div x-show="openProfile" x-transition
+                <div x-show="openProfile" x-cloak x-transition
                      class="profile-menu bg-white soft-shadow rounded-lg soft-border border py-2 z-50">
                     <div class="px-4 py-2 text-sm text-gray-500 soft-border-bottom border-b">
                         <p class="font-medium text-gray-700">{{ auth()->user()->name ?? '-' }}</p>
@@ -419,7 +422,7 @@
         </aside>
 
         <!-- Main Content (header dihapus, sama seperti DRMS) -->
-        <div class="flex-1 min-w-0 ml-0 md:ml-64 transition-all duration-300">
+        <div class="flex-1 min-w-0 ml-0 lg:ml-64 transition-all duration-300">
             <main class="p-6 pt-20 md:pt-6">
                 @hasSection('breadcrumb')
                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
@@ -478,7 +481,7 @@
         });
 
         window.addEventListener('resize', () => {
-            if (window.innerWidth >= 768) {
+            if (window.innerWidth >= 1024) {
                 sidebarEl.classList.remove('active');
                 overlayEl.classList.remove('active');
                 document.body.style.overflow = '';
@@ -487,7 +490,7 @@
 
         document.querySelectorAll('.sidebar-link').forEach(link => {
             link.addEventListener('click', () => {
-                if (window.innerWidth < 768) {
+                if (window.innerWidth < 1024) {
                     sidebarEl.classList.remove('active');
                     overlayEl.classList.remove('active');
                     document.body.style.overflow = '';
@@ -496,6 +499,7 @@
         });
     </script>
 
+    @include('stock-ctl.partials.table-sort')
     @stack('scripts')
 </body>
 </html>

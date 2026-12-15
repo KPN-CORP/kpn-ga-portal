@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Monitoring Penghuni')
 @section('content')
 @php
     $initials = function ($name) {

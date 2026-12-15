@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Verifikasi Log Perjalanan')
 
 @section('content')
 <div class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow">

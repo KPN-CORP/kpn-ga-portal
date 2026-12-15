@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Detail Permintaan #' . $driverRequest->request_no)
 
 @section('content')
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow">

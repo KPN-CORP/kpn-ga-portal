@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Daftar Apartemen')
 @section('content')
 @php
     $apartemen->appends(request()->query());

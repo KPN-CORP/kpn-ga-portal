@@ -8,7 +8,7 @@
 @endpush
 
 @section('content')
-<div class="fd">
+<div class="fd w11-panel">
     @include('founddesk.founddesk_flash')
 
     <div class="fd-hd">

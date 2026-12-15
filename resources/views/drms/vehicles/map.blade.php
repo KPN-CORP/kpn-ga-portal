@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Peta Kendaraan')
 
 @section('content')
 <div style="position: relative; height: 100vh; width: 100%;">

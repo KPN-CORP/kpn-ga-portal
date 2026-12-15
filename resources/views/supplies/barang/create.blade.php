@@ -1,4 +1,5 @@
 @extends('layouts.app_supplies_sidebar')
+@section('title', 'Tambah Barang')
 @section('content')
 <div class="max-w-2xl">
     <h2 class="text-xl font-semibold mb-4">Tambah Barang</h2>

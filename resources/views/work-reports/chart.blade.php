@@ -75,9 +75,11 @@
                     if ($categoryId && $categories[$i]->id != $categoryId) continue;
                     // Kategori yang targetnya belum diisi (atau 0) tidak ditampilkan di perbandingan
                     if ($t === null || $t <= 0) continue;
-                    $pct = round($r / $t * 100, 1);
+                    // KPI terbalik (mis. Corrective Maintenance): makin sedikit makin baik => target / realisasi
+                    $inv = (bool) ($categories[$i]->lower_is_better ?? false);
+                    $pct = $inv ? ($r > 0 ? round($t / $r * 100, 1) : 100.0) : round($r / $t * 100, 1);
                     $tgtTotal += $t; $realTotal += $r;
-                    $rows[] = ['id' => $categories[$i]->id, 'ci' => $i, 'label' => $label, 'target' => $t, 'real' => $r, 'pct' => $pct];
+                    $rows[] = ['id' => $categories[$i]->id, 'ci' => $i, 'label' => $label, 'target' => $t, 'real' => $r, 'pct' => $pct, 'inv' => $inv];
                 }
                 $totalPct = $tgtTotal > 0 ? round($realTotal / $tgtTotal * 100, 1) : null;
                 $periodeLabel = ($view ?? 'month') === 'year' ? 'Tahun ' . $year : \Carbon\Carbon::parse($month)->isoFormat('MMMM Y');
@@ -100,14 +102,15 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto mt-2 flex-shrink-0">
+                <div class="overflow-x-auto mt-3 flex-shrink-0">
+                    <h3 class="text-lg font-black text-gray-800 mb-2 px-1">KPI Maintenance &amp; Facility Performance</h3>
                     <table class="min-w-full text-sm">
                         <thead>
                             <tr class="text-left text-xs text-gray-500 uppercase border-b">
                                 <th class="py-1.5 px-3">Kategori</th>
                                 <th class="py-1.5 px-3 text-right">Target</th>
                                 <th class="py-1.5 px-3 text-right">Realisasi</th>
-                                <th class="py-1.5 px-3 text-right">Pencapaian</th>
+                                <th class="py-1.5 px-3 text-right">Pencapaian KPI</th>
                                 <th class="py-1.5 px-3">Status</th>
                             </tr>
                         </thead>
@@ -117,20 +120,21 @@
                                     <td class="py-1.5 px-3 font-medium text-gray-800">{{ $row['label'] }}</td>
                                     <td class="py-1.5 px-3 text-right">{{ rtrim(rtrim(number_format($row['target'], 1, ',', '.'), '0'), ',') }}</td>
                                     <td class="py-1.5 px-3 text-right">{{ $row['real'] }}</td>
-                                    <td class="py-1.5 px-3 text-right font-semibold">{{ $row['pct'] }}%</td>
+                                    <td class="py-1.5 px-3 text-right font-semibold">{{ rtrim(rtrim(number_format($row['pct'], 1, ',', '.'), '0'), ',') }}%</td>
                                     <td class="py-1.5 px-3">
                                         @if($row['pct'] > 100)
-                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">Melebihi target +{{ round($row['pct'] - 100, 1) }}%</span>
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">{{ $statusLabels['status_over'] ?? '' }}</span>
                                         @elseif($row['pct'] == 100)
-                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">Tercapai</span>
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">{{ $statusLabels['status_met'] ?? '' }}</span>
                                         @else
-                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Kurang {{ round(100 - $row['pct'], 1) }}%</span>
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">{{ $statusLabels['status_under'] ?? '' }}</span>
                                         @endif
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
+                    <p class="text-xs text-gray-400 mt-2 px-1">Pencapaian KPI = Realisasi &divide; Target. Untuk kategori bertanda KPI terbalik (mis. Corrective Maintenance) = Target &divide; Realisasi, karena makin sedikit perbaikan makin baik.</p>
                 </div>
             @else
                 <div class="flex-1 flex items-center justify-center">

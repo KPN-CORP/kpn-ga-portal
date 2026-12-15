@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Permintaan Pending')
 @section('content')
 @php
     // URL chip: hapus filter tertentu, pertahankan sisanya (dan reset halaman).

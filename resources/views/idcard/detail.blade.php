@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar-card')
+@section('title', 'Detail Request ID Card')
 @section('content')
 @php
     // Gambar pengganti lokal (tidak bergantung layanan eksternal)

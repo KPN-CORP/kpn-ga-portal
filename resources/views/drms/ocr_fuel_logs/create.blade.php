@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Pengisian BBM / Listrik')
 
 @section('content')
 {{-- Tampilan khusus mobile --}}

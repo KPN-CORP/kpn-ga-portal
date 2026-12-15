@@ -3,6 +3,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\AntarUnitRequest;
 use App\Models\StockCtl\Barang;
 use App\Models\BisnisUnit;
@@ -54,7 +55,18 @@ class AntarUnitRequestController extends Controller
             $perPage = 15;
         }
 
-        $requests = $query->orderBy('created_at', 'desc')->paginate($perPage);
+        $query->orderBy('created_at', 'desc');
+        TableSort::terapkan($query, [
+            'id' => 'id',
+            'barang' => 'barang.nama_barang',
+            'jumlah' => 'jumlah',
+            'asal' => 'unitAsal.nama_bisnis_unit',
+            'tujuan' => 'unitTujuan.nama_bisnis_unit',
+            'status' => 'status',
+            'tanggal' => 'created_at',
+        ]);
+
+        $requests = $query->paginate($perPage)->withQueryString();
 
         // Ambil semua unit untuk dropdown filter
         $units = BisnisUnit::all();

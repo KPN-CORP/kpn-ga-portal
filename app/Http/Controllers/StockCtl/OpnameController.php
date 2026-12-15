@@ -3,6 +3,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\Opname;
 use App\Models\StockCtl\DetailOpname;
 use App\Models\StockCtl\Stok;
@@ -25,7 +26,15 @@ class OpnameController extends Controller
             });
         }
 
-        $opname = $query->orderBy('tanggal_opname', 'desc')->paginate(15);
+        $query->orderBy('tanggal_opname', 'desc');
+        TableSort::terapkan($query, [
+            'tanggal' => 'tanggal_opname',
+            'area' => 'areaKerja.nama_area',
+            'user' => 'user.name',
+            'status' => 'status',
+        ]);
+
+        $opname = $query->paginate(15)->withQueryString();
 
         $areas = $access['is_super'] 
             ? AreaKerja::with('bisnisUnit')->get() 

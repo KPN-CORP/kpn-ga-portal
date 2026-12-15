@@ -1,5 +1,6 @@
 {{-- resources/views/help/tiket/create.blade.php --}}
 @extends('layouts.app-help-sidebar')
+@section('title', 'Buat Tiket Baru')
 
 @section('content')
 <div class="p-6 max-w-4xl mx-auto">

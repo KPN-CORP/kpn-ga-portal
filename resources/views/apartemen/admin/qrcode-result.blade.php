@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'QR Code Generated')
 @section('content')
 <div class="p-4 md:p-6">
     <div class="max-w-2xl mx-auto">

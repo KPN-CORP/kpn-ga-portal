@@ -73,17 +73,6 @@
         font-weight: bold;
         white-space: nowrap;
     }
-    .print-footer {
-        position: fixed;
-        bottom: -10mm;
-        left: 0;
-        right: 0;
-        padding-top: 8px;
-        border-top: 1px solid #ccc;
-        text-align: center;
-        font-size: 8pt;
-        color: #555;
-    }
 </style>
 </head>
 <body>
@@ -238,7 +227,6 @@
     </p>
     @endif
 
-    <div class="print-footer">Generate Memo - {{ $memo->memo_number ?? 'Draft' }} by GA Portal</div>
 
 </body>
 </html>

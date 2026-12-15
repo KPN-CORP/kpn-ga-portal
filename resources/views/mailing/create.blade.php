@@ -1,4 +1,5 @@
 @extends('layouts.app-mailing-sidebar')
+@section('title', 'Input Mailing Room (Bulk)')
 
 @section('content')
 <div class="space-y-6">

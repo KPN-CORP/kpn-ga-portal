@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Dashboard E-Stationery')
 
 @push('styles')
 <style>[x-cloak] { display: none !important; }</style>
@@ -307,10 +308,10 @@
                     </template>
                 </div>
                 <button type="button" x-show="sp.actLabel" @click="jalankanAksi()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300" x-text="sp.actLabel"></button>
-                <table class="w-full text-[13px]">
+                <table data-no-sort class="w-full text-[13px]">
                     <thead>
                         <tr class="text-[11px] uppercase tracking-wider text-slate-400">
-                            <template x-for="col in spCols" :key="col.h"><th class="font-medium pb-2 px-1" :class="col.r ? 'text-right' : 'text-left'" x-text="col.h"></th></template>
+                            <template x-for="(col, ci) in spCols" :key="col.h"><th class="font-medium pb-2 px-1 cursor-pointer select-none" @click="sp.urut = tableSort.berikutnya(sp.urut, ci); sp.pg = 0" :aria-sort="sp?.urut?.col === ci ? (sp.urut.arah === 1 ? 'ascending' : 'descending') : false" :class="col.r ? 'text-right' : 'text-left'" x-text="col.h"></th></template>
                         </tr>
                     </thead>
                     <tbody>
@@ -522,7 +523,12 @@ function dashboardPage(D) {
             if (k === 'stok') return [{ h: 'Area' }, { h: 'Stok cukup', r: 1 }, { h: 'Menipis', r: 1 }, { h: 'Habis', r: 1 }, { h: 'Total', r: 1 }];
             return [{ h: 'Tanggal' }, { h: 'Pemohon' }, { h: 'Barang' }, { h: 'Ket', k: 'ket' }, { h: 'Qty', r: 1 }, { h: 'Nilai', r: 1 }];
         },
-        get spHal() { return this.sp ? this.spAll.slice(this.sp.pg * PG, (this.sp.pg + 1) * PG) : []; },
+        get spHal() {
+            if (!this.sp) return [];
+            const u = this.sp.urut;
+            const data = u ? tableSort.urutkan(this.spAll, r => r.c[u.col], u.arah, true) : this.spAll;
+            return data.slice(this.sp.pg * PG, (this.sp.pg + 1) * PG);
+        },
         get spJmlHal() { return Math.max(1, Math.ceil(this.spAll.length / PG)); },
         spHitung() {
             if (!this.sp || !spCtx) return;

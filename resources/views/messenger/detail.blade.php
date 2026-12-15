@@ -1,4 +1,5 @@
 @extends('layouts.app_messenger_sidebar')
+@section('title', 'Detail Messenger')
 
 @push('styles')
 <style>

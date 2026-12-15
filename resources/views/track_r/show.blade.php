@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'Tanda Terima Dokumen')
 
 @section('content')
 @php

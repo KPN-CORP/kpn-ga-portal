@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'Telusuri Folder untuk Kompresi & Hapus')
 
 @section('content')
 <div class="space-y-6">

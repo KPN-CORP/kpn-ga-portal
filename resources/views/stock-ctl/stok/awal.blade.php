@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Input Stok Awal')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans max-w-2xl">

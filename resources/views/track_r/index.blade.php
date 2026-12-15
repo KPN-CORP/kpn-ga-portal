@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar')
+@section('title', 'E-Tracking Receipt - Dokumen')
 
 @section('content')
 @php
@@ -74,7 +75,7 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Track R – Dokumen</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">E-Tracking Receipt – Dokumen</h1>
                 <button type="button" id="toggleHelp" aria-expanded="{{ $showHelp ? 'true' : 'false' }}" aria-controls="helpPanel"
                         class="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-xs font-medium text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                     <i class="far fa-question-circle text-blue-500" aria-hidden="true"></i> Bantuan

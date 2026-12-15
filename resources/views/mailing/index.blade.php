@@ -1,4 +1,5 @@
 @extends('layouts.app-mailing-sidebar')
+@section('title', 'Arsip Mailing Room Selesai')
 
 @section('content')
 @php

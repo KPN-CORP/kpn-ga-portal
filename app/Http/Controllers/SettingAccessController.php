@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use App\Exports\UserAccessExport;
 use App\Exports\MultipleUserAccessExport;
 use Maatwebsite\Excel\Facades\Excel;
@@ -70,10 +72,12 @@ class SettingAccessController extends Controller
             }
         }
 
-        $dashCols = DB::select("SHOW COLUMNS FROM tb_access_dash");
-        $menuCols = DB::select("SHOW COLUMNS FROM tb_access_menu");
+        $dashCols = $this->dashColumns();
+        $menuCols = $this->menuColumns();
+        $me = $this->currentUsername();
 
         return view('setting-access.index', compact(
+            'me',
             'users',
             'groupCompanies',
             'officeAreas',
@@ -87,34 +91,141 @@ class SettingAccessController extends Controller
         ));
     }
 
+    /** Kolom akses dashboard (di luar kolom identitas). */
+    private function dashColumns(): array
+    {
+        return array_values(array_diff(
+            Schema::getColumnListing('tb_access_dash'),
+            ['id_access', 'username_access', 'bu_access']
+        ));
+    }
+
+    /** Kolom akses menu (di luar kolom identitas). */
+    private function menuColumns(): array
+    {
+        return array_values(array_diff(
+            Schema::getColumnListing('tb_access_menu'),
+            ['id', 'username']
+        ));
+    }
+
+    private function currentUsername(): ?string
+    {
+        $u = Auth::user();
+        $v = $u->username ?? $u->username_pelanggan ?? null;
+        return $v === null ? null : (string) $v;
+    }
+
     public function store(Request $request)
     {
-        // Sama seperti sebelumnya
+        $request->validate(['username' => 'required|string|max:100']);
         $username = $request->username;
+        $me       = $this->currentUsername();
 
-        $dashCols = DB::select("SHOW COLUMNS FROM tb_access_dash");
+        $dashCols = $this->dashColumns();
+        $menuCols = $this->menuColumns();
+
         $dashUpdate = [];
-        foreach ($dashCols as $c) {
-            if (in_array($c->Field, ['id_access', 'username_access', 'bu_access'])) continue;
-            $dashUpdate[$c->Field] = isset($request->dash[$c->Field]) ? 1 : 0;
+        foreach ($dashCols as $f) {
+            $dashUpdate[$f] = isset($request->dash[$f]) ? 1 : 0;
         }
-        DB::table('tb_access_dash')->updateOrInsert(
-            ['username_access' => $username],
-            array_merge(['username_access' => $username], $dashUpdate)
-        );
-
-        $menuCols = DB::select("SHOW COLUMNS FROM tb_access_menu");
         $menuUpdate = [];
-        foreach ($menuCols as $c) {
-            if (in_array($c->Field, ['id', 'username'])) continue;
-            $menuUpdate[$c->Field] = isset($request->menu[$c->Field]) ? 1 : 0;
+        foreach ($menuCols as $f) {
+            $menuUpdate[$f] = isset($request->menu[$f]) ? 1 : 0;
         }
-        DB::table('tb_access_menu')->updateOrInsert(
-            ['username' => $username],
-            array_merge(['username' => $username], $menuUpdate)
-        );
 
-        return redirect()->back()->with('success', 'Akses berhasil disimpan');
+        // Cegah admin mengunci dirinya sendiri dari halaman ini.
+        if ($me !== null && (string) $username === $me && array_key_exists('settingan', $dashUpdate)) {
+            $dashUpdate['settingan'] = 1;
+        }
+
+        DB::transaction(function () use ($username, $dashUpdate, $menuUpdate) {
+            DB::table('tb_access_dash')->updateOrInsert(
+                ['username_access' => $username],
+                $dashUpdate
+            );
+            DB::table('tb_access_menu')->updateOrInsert(
+                ['username' => $username],
+                $menuUpdate
+            );
+        });
+
+        // bawa filter (g/a/u/q) supaya daftar user tidak kembali kosong
+        $keep = array_filter($request->only(['g', 'a', 'u', 'q']), fn ($v) => $v !== null && $v !== '');
+
+        return redirect()->route('setting.access.index', ['username' => $username] + $keep)
+            ->with('success', 'Akses berhasil disimpan');
+    }
+
+    /**
+     * Simpan akses untuk banyak user sekaligus.
+     * Tiap akses bernilai: "1" (aktifkan), "0" (matikan), atau "keep" (jangan diubah).
+     */
+    public function bulkStore(Request $request)
+    {
+        $request->validate([
+            'usernames' => 'required|string',
+        ]);
+
+        $usernames = json_decode($request->usernames, true);
+        if (!is_array($usernames)) {
+            return back()->with('error', 'Daftar user tidak valid.');
+        }
+        $usernames = array_values(array_unique(array_filter(array_map('strval', $usernames))));
+        if (empty($usernames)) {
+            return back()->with('error', 'Pilih minimal satu user.');
+        }
+
+        $me = $this->currentUsername();
+
+        $collect = function (array $cols, $input) {
+            $vals = [];
+            foreach ($cols as $f) {
+                $v = $input[$f] ?? 'keep';
+                if ($v === '1' || $v === '0') {
+                    $vals[$f] = (int) $v;
+                }
+            }
+            return $vals;
+        };
+        $dashVals = $collect($this->dashColumns(), (array) $request->input('dash', []));
+        $menuVals = $collect($this->menuColumns(), (array) $request->input('menu', []));
+
+        if (empty($dashVals) && empty($menuVals)) {
+            return back()->with('error', 'Belum ada akses yang diubah (semua masih "Biarkan").');
+        }
+
+        DB::transaction(function () use ($usernames, $dashVals, $menuVals, $me) {
+            foreach (array_chunk($usernames, 500) as $chunk) {
+                if ($dashVals) {
+                    $this->applyBulk('tb_access_dash', 'username_access', $chunk, $dashVals, $this->dashColumns());
+                }
+                if ($menuVals) {
+                    $this->applyBulk('tb_access_menu', 'username', $chunk, $menuVals, $this->menuColumns());
+                }
+            }
+            // Jangan sampai admin yang sedang login kehilangan akses halaman ini.
+            if ($me && in_array($me, $usernames, true) && array_key_exists('settingan', $dashVals)) {
+                DB::table('tb_access_dash')->where('username_access', $me)->update(['settingan' => 1]);
+            }
+        });
+
+        return back()->with('success', 'Akses ' . count($usernames) . ' user berhasil disimpan');
+    }
+
+    /** Update baris yang sudah ada, insert yang belum ada (tanpa N query per user). */
+    private function applyBulk(string $table, string $keyCol, array $usernames, array $vals, array $allCols): void
+    {
+        DB::table($table)->whereIn($keyCol, $usernames)->update($vals);
+
+        $existing = DB::table($table)->whereIn($keyCol, $usernames)->pluck($keyCol)->all();
+        $missing  = array_diff($usernames, $existing);
+        if ($missing) {
+            // user baru: semua kolom akses diisi 0, lalu timpa dengan nilai yang diset
+            $base = array_fill_keys($allCols, 0);
+            $rows = array_map(fn ($u) => array_merge([$keyCol => $u], $base, $vals), array_values($missing));
+            DB::table($table)->insert($rows);
+        }
     }
 
     // Export single user (tetap)
@@ -133,7 +244,7 @@ class SettingAccessController extends Controller
         // Ambil data dari POST, bukan query string
         $usernames = [];
         if ($request->has('usernames')) {
-            $usernames = json_decode($request->usernames, true);
+            $usernames = json_decode($request->usernames, true) ?: [];
         } else {
             // Fallback: gunakan filter yang dikirim
             $group = $request->input('group', '');
@@ -141,30 +252,33 @@ class SettingAccessController extends Controller
             $unit  = $request->input('unit', '');
             $search = $request->input('search', '');
 
-            $query = DB::table('api_emp_hcis')
-                ->select('employee_id as username');
-            
+            $query = DB::table('api_emp_hcis')->select('employee_id as username');
+
             if ($group) $query->where('group_company', $group);
             if ($area)  $query->where('office_area', $area);
             if ($unit)  $query->where('unit', $unit);
             if ($search && strlen($search) >= 3) {
-                $query->where(function($q) use ($search) {
+                $query->where(function ($q) use ($search) {
                     $q->where('fullname', 'like', "%{$search}%")
-                    ->orWhere('employee_id', 'like', "%{$search}%");
+                      ->orWhere('employee_id', 'like', "%{$search}%");
                 });
             }
-            
+
             $usernames = $query->pluck('username')->toArray();
-            
-            // Cari juga dari tb_pelanggan jika diperlukan
-            $queryPel = DB::table('tb_pelanggan')->select('username_pelanggan as username');
-            if ($search && strlen($search) >= 3) {
-                $queryPel->where('nama_pelanggan', 'like', "%{$search}%")
-                        ->orWhere('username_pelanggan', 'like', "%{$search}%");
+
+            // tb_pelanggan tidak punya group/area/unit: hanya ikut kalau tidak ada filter tersebut.
+            if (!$group && !$area && !$unit) {
+                $queryPel = DB::table('tb_pelanggan')->select('username_pelanggan as username');
+                if ($search && strlen($search) >= 3) {
+                    $queryPel->where(function ($q) use ($search) {
+                        $q->where('nama_pelanggan', 'like', "%{$search}%")
+                          ->orWhere('username_pelanggan', 'like', "%{$search}%");
+                    });
+                }
+                $usernames = array_unique(array_merge($usernames, $queryPel->pluck('username')->toArray()));
             }
-            $usernames = array_unique(array_merge($usernames, $queryPel->pluck('username')->toArray()));
         }
-        
+
         if (empty($usernames)) {
             return redirect()->back()->with('error', 'Tidak ada user yang dipilih untuk diexport.');
         }

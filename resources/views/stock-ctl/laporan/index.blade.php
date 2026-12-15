@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Laporan')
 
 @section('content')
 @php
@@ -249,7 +250,7 @@
         </div>
 
         <div class="overflow-auto max-h-[70vh] overscroll-x-contain relative" style="width:0;min-width:100%">
-            <table class="w-full text-xs">
+            <table class="w-full text-xs" data-angka="id">
                 <thead class="bg-gray-100 text-gray-700 sticky top-0 z-[1]">
                     <tr>
                         <th class="px-3 py-2 text-center w-10">No</th>

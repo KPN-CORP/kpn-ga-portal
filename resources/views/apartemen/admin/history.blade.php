@@ -1,5 +1,6 @@
 {{-- Riwayat Penghuni Mess · diperbarui 13/11/2026 --}}
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Riwayat Check-in / Check-out')
 @section('content')
 @php
     // URL chip: hapus filter tertentu (dan reset halaman). Rentang tanggal kembali ke bulan berjalan.

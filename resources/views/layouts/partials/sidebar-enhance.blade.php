@@ -27,10 +27,10 @@
                     Dengan 600px, isi grup yang hanya ~150px membuat animasi terjadi di ruang kosong lalu "mengejutkan"
                     di akhir. Sekarang kotak navy tumbuh/menyusut mulus mengikuti tinggi sebenarnya.
     Di-include SEKALI di <head> tiap layout sidebar:
-        @include('layouts.partials.sidebar-enhance')                         <- layout md: sidebar tetap tampil >= 769px
-        @include('layouts.partials.sidebar-enhance', ['bp' => 1024])         <- layout lg: drawer sampai 1023px
+        @include('layouts.partials.sidebar-enhance')                         <- default (STANDAR semua layout): sidebar tetap tampil >= 1024px
+        @include('layouts.partials.sidebar-enhance', ['bp' => 1024])         <- sama dengan default; drawer sampai 1023px
 
-    - Fitur minimize aktif selama sidebar tampil permanen (>= $bp, default 769px = tablet & desktop).
+    - Fitur minimize aktif selama sidebar tampil permanen (>= $bp, default 1024px = laptop & desktop).
       Di bawah itu tetap drawer bawaan layout (tidak berubah).
     - Tombol bulat di tepi sidebar, atau Ctrl/Cmd + B. Pilihan diingat (localStorage).
       Tablet (<1100px) yang belum pernah memilih -> default minimize.
@@ -46,7 +46,7 @@
         try {
             if (localStorage.getItem(window.gaSbKey) !== '0') r.classList.add('sb-collapsed');
         } catch (e) { r.classList.add('sb-collapsed'); }
-        if (window.matchMedia('(min-width: {{ (int) ($bp ?? 769) }}px)').matches) r.classList.add('sb-on');
+        if (window.matchMedia('(min-width: {{ (int) ($bp ?? 1024) }}px)').matches) r.classList.add('sb-on');
     })();
 </script>
 <style>
@@ -210,11 +210,19 @@
     @media (prefers-reduced-motion: reduce) {
         html .sidebar, html [class*="ml-64"], .sb-toggle, .sb-toggle svg, .sb-tip, .sb-fly { transition: none !important; }
     }
+
+    /* [BARU v3.4] MOBILE: isi lebar (tabel, gambar) tidak boleh melebarkan halaman.
+       Tabel jadi bisa digeser ke samping di dalam areanya sendiri. */
+    @media (max-width: 768px) {
+        main { max-width: 100%; }
+        main img { max-width: 100%; height: auto; }
+        main table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
 </style>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var KEY = window.gaSbKey || 'gaSidebarV2';                         // [UBAH v3] key baru
-        var BP = {{ (int) ($bp ?? 769) }};
+        var BP = {{ (int) ($bp ?? 1024) }};
         var root = document.documentElement;
         var sidebar = document.querySelector('.sidebar');
         if (!sidebar) return;
@@ -427,3 +435,4 @@
         window.addEventListener('resize', closeFly);
     });
 </script>
+@include('layouts.partials.win11')

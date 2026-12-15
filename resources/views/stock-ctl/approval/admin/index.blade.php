@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Approval Admin')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans" x-data="adminDetail()">
@@ -130,16 +131,16 @@
         ][$status] ?? 'Proses';
     @endphp
     <div class="hidden md:block bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm min-w-[900px]">
+        <table data-server class="w-full text-sm min-w-[900px]">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">No. Permintaan</th>
-                    <th class="px-4 py-3 text-left">Pemohon</th>
-                    <th class="px-4 py-3 text-left">Area</th>
-                    <th class="px-4 py-3 text-left">Barang</th>
-                    <th class="px-4 py-3 text-left">Jumlah</th>
-                    <th class="px-4 py-3 text-left">Keterangan</th>
-                    <th class="px-4 py-3 text-left">{{ $judulProses }}</th>
+                    <th data-sort="nomor" class="px-4 py-3 text-left">No. Permintaan</th>
+                    <th data-sort="pemohon" class="px-4 py-3 text-left">Pemohon</th>
+                    <th data-sort="area" class="px-4 py-3 text-left">Area</th>
+                    <th data-sort="barang" class="px-4 py-3 text-left">Barang</th>
+                    <th data-sort="jumlah" class="px-4 py-3 text-left">Jumlah</th>
+                    <th data-sort="keterangan" class="px-4 py-3 text-left">Keterangan</th>
+                    <th data-sort="proses" class="px-4 py-3 text-left">{{ $judulProses }}</th>
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

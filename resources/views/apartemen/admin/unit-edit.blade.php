@@ -1,4 +1,5 @@
 @extends('layouts.app_apartadmin_sidebar')
+@section('title', 'Edit Unit Apartemen')
 @section('content')
 <div class="p-4 md:p-6 max-w-3xl mx-auto">
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">

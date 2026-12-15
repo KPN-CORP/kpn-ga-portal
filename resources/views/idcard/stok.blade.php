@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar-card')
+@section('title', 'Stok Semua Admin')
 @section('content')
 <style>[x-cloak]{display:none !important}</style>
 @php

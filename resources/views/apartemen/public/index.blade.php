@@ -7,14 +7,13 @@
 
     <title>Check-out Mandiri</title>
 
-    {{-- Tailwind CDN --}}
-    <script src="https://cdn.tailwindcss.com"></script>
 
     <style>
         body {
             background-color: #f3f4f6; /* gray-100 */
         }
     </style>
+    @vite('resources/css/app.css')
 </head>
 <body class="min-h-screen flex items-center justify-center px-4">
 

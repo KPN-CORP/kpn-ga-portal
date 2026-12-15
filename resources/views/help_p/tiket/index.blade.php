@@ -1,5 +1,6 @@
 {{-- resources/views/help/tiket/index.blade.php --}}
 @extends('layouts.app-help-sidebar')
+@section('title', 'Help Desk Tickets')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">

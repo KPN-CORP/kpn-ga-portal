@@ -1,4 +1,5 @@
 @extends('layouts.app_car_sidebar')
+@section('title', 'Log Pengisian')
 
 @section('content')
 <div class="container mx-auto max-w-full px-4 py-6">
@@ -7,7 +8,7 @@
         <h1 class="text-xl sm:text-2xl font-bold">⛽ Log Pengisian</h1>
         <div class="flex gap-2 w-full sm:w-auto">
             <a href="{{ route('drms.fuel-logs.analytics') }}" class="flex-1 sm:flex-none text-center bg-purple-600 text-white px-4 py-2 rounded-lg">📊 Analisis</a>
-            <a href="{{ route('drms.fuel-logs.create') }}" class="flex-1 sm:flex-none text-center bg-blue-600 text-white px-4 py-2 rounded-lg">+ Tambah</a>
+            <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_fuel_logs.create' : 'drms.fuel-logs.create') }}" class="flex-1 sm:flex-none text-center bg-blue-600 text-white px-4 py-2 rounded-lg">+ Tambah</a>
         </div>
     </div>
 

@@ -1,4 +1,5 @@
 @extends('layouts.app_apartemen_sidebar')
+@section('title', 'Pengajuan Apartemen')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 py-6">

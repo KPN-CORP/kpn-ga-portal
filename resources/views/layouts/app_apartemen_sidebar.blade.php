@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Apartemen - GA Portal</title>
+    <title>GA Portal - Apartemen<?php echo $__env->hasSection('title') ? ' - ' . $__env->yieldContent('title') : ''; ?></title>
     <link rel="shortcut icon" href="{{ asset('KPN123.png') }}" type="image/x-icon">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
 
     <!-- Pannellum untuk 360° -->
@@ -97,6 +96,8 @@
     @include('apartemen.partials.ui')
     @stack('styles')
     @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
+    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
+    @vite('resources/css/app.css')
 </head>
 <body>
     <div id="overlay" class="overlay"></div>

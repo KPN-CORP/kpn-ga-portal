@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Riwayat Transaksi')
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">
@@ -40,19 +41,19 @@
 
     {{-- Tabel --}}
     <div class="bg-white border rounded-xl overflow-x-auto">
-        <table class="w-full text-sm">
+        <table data-server class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>
-                    <th class="px-4 py-3 text-left">Tanggal</th>
-                    <th class="px-4 py-3 text-left">Jenis</th>
-                    <th class="px-4 py-3 text-left">Barang</th>
-                    <th class="px-4 py-3 text-left">Jumlah</th>
-                    <th class="px-4 py-3 text-left">Area Asal</th>
-                    <th class="px-4 py-3 text-left">Area Tujuan</th>
-                    <th class="px-4 py-3 text-left">No. Ref</th>
-                    <th class="px-4 py-3 text-left">Keterangan</th>
-                    <th class="px-4 py-3 text-left">User</th>
-                    <th class="px-4 py-3 text-left">Status</th>
+                    <th data-sort="tanggal" class="px-4 py-3 text-left">Tanggal</th>
+                    <th data-sort="jenis" class="px-4 py-3 text-left">Jenis</th>
+                    <th data-sort="barang" class="px-4 py-3 text-left">Barang</th>
+                    <th data-sort="jumlah" class="px-4 py-3 text-left">Jumlah</th>
+                    <th data-sort="asal" class="px-4 py-3 text-left">Area Asal</th>
+                    <th data-sort="tujuan" class="px-4 py-3 text-left">Area Tujuan</th>
+                    <th data-sort="ref" class="px-4 py-3 text-left">No. Ref</th>
+                    <th data-sort="keterangan" class="px-4 py-3 text-left">Keterangan</th>
+                    <th data-sort="user" class="px-4 py-3 text-left">User</th>
+                    <th data-sort="status" class="px-4 py-3 text-left">Status</th>
                     <th class="px-4 py-3 text-left">Aksi</th>
                 </tr>
             </thead>

@@ -1,4 +1,5 @@
 @extends('layouts.app_car_drive_sidebar')
+@section('title', 'Dashboard Driver')
 
 @section('content')
 @php
@@ -87,7 +88,7 @@
     {{-- AKSES CEPAT --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         @foreach([
-            ['route' => route('drms.fuel-logs.create'),         'icon' => 'fa-gas-pump',          'label' => 'Isi BBM/Charger',     'sub' => 'Tanpa perlu perjalanan', 'grad' => 'bg-amber-50 text-amber-600'],
+            ['route' => route(config('ocr.driver_default', true) ? 'drms.ocr_fuel_logs.create' : 'drms.fuel-logs.create'),         'icon' => 'fa-gas-pump',          'label' => 'Isi BBM/Charger',     'sub' => 'Tanpa perlu perjalanan', 'grad' => 'bg-amber-50 text-amber-600'],
             ['route' => route('drms.fuel-logs.index'),          'icon' => 'fa-list-check',        'label' => 'Riwayat BBM',         'sub' => 'Cek pengisian',          'grad' => 'bg-blue-50 text-blue-600'],
             ['route' => route('drms.driver.expenses.index'),    'icon' => 'fa-receipt',           'label' => 'Pengeluaran',         'sub' => 'Toll, parkir, dll',      'grad' => 'bg-emerald-50 text-emerald-600'],
             ['route' => route('drms.driver.service.index'),     'icon' => 'fa-screwdriver-wrench','label' => 'Servis & Perbaikan',  'sub' => 'Ajukan ke admin',        'grad' => 'bg-rose-50 text-rose-600'],
@@ -263,7 +264,7 @@
                                     <i class="fas fa-clock mr-1"></i>Batas isi log ({{ \App\Models\Drms\DriverRequest::LOG_FILL_DAYS }} hari) sudah lewat
                                 </span>
                             @elseif(!$req->logVerified)
-                                <a href="{{ route('drms.driver.trip.log.create', $req->id) }}"
+                                <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_trip_log.create' : 'drms.driver.trip.log.create', $req->id) }}"
                                    class="drv-btn {{ $needsRevision ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700' }} text-white">
                                     <i class="fas fa-pen-to-square"></i> {{ $needsRevision ? 'Perbaiki Log' : 'Isi Log' }}
                                 </a>
@@ -379,7 +380,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             @if($needsRevision)
-                                <a href="{{ route('drms.driver.trip.log.create', $req->id) }}" class="drv-btn bg-amber-500 text-white hover:bg-amber-600 !py-1.5 !text-xs">
+                                <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_trip_log.create' : 'drms.driver.trip.log.create', $req->id) }}" class="drv-btn bg-amber-500 text-white hover:bg-amber-600 !py-1.5 !text-xs">
                                     <i class="fas fa-pen-to-square"></i> Perbaiki Log
                                 </a>
                             @endif

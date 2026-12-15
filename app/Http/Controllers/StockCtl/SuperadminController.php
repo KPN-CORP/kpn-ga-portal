@@ -3,6 +3,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\AreaKerja;
 use App\Models\StockCtl\UserProfil;
 use App\Models\BisnisUnit;
@@ -76,7 +77,16 @@ class SuperadminController extends Controller
             });
         }
 
-        $profils = $query->paginate(15);
+        TableSort::terapkan($query, [
+            'username' => 'user.username',
+            'nama' => 'user.name',
+            'unit_bisnis' => 'bisnisUnit.nama_bisnis_unit',
+            'area' => 'areaKerja.nama_area',
+            'unit' => 'unit',
+            'approver' => 'approver.name',
+        ]);
+
+        $profils = $query->paginate(15)->withQueryString();
         $bisnisUnits = BisnisUnit::all();
         $areas = AreaKerja::all();
         $users = User::all();

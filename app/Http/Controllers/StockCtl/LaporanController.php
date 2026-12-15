@@ -12,6 +12,7 @@ use App\Models\StockCtl\Stok;
 use App\Models\StockCtl\Transaksi;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -127,7 +128,18 @@ class LaporanController extends Controller
             $query->where('id_bisnis_unit', $access['id_bisnis_unit']);
         }
 
-        $histories = $query->orderBy('dicetak_pada', 'desc')->paginate(20);
+        $query->orderBy('dicetak_pada', 'desc');
+        TableSort::terapkan($query, [
+            'waktu' => 'dicetak_pada',
+            'user' => 'user.name',
+            'jenis' => 'jenis',
+            'area' => 'area.nama_area',
+            'barang' => 'barang.nama_barang',
+            'periode' => 'tanggal_awal',
+            'file' => 'nama_file',
+        ]);
+
+        $histories = $query->paginate(20)->withQueryString();
         return view('stock-ctl.laporan.history', compact('histories'));
     }
 

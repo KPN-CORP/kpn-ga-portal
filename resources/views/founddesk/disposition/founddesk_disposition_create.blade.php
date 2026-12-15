@@ -13,7 +13,7 @@
     $todayLabel = now()->locale('id')->translatedFormat('d M Y');
     $selectedId = old('item_id', $item->id ?? '');
 @endphp
-<div class="fd">
+<div class="fd w11-panel">
     @include('founddesk.founddesk_flash')
 
     <div class="fd-hd">

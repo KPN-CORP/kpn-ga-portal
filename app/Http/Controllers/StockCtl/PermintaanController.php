@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StockCtl;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Support\TableSort;
 use App\Models\StockCtl\Barang;
 use App\Models\StockCtl\Permintaan;
 use App\Models\StockCtl\UserProfil;
@@ -62,8 +63,24 @@ class PermintaanController extends Controller
             $query->whereDate('stock_ctl_permintaan.tanggal_permintaan', '<=', $request->sampai);
         }
 
-        $permintaan = $query->orderBy('stock_ctl_permintaan.tanggal_permintaan', 'desc')
-                            ->paginate(15)
+        $query->orderBy('stock_ctl_permintaan.tanggal_permintaan', 'desc');
+        TableSort::terapkan($query, [
+            'nomor' => function ($q, $arah) {
+                $case = '';
+                foreach (Permintaan::KODE_UNIT as $id => $kode) {
+                    $case .= ' WHEN ' . DB::getPdo()->quote((string) $id) . ' THEN ' . DB::getPdo()->quote($kode);
+                }
+                $q->orderByRaw('(SELECT CASE a.id_bisnis_unit' . $case . ' END FROM stock_ctl_area_kerja a'
+                    . ' WHERE a.id_area_kerja = stock_ctl_permintaan.id_area_kerja) ' . $arah)
+                    ->orderByRaw('SUBSTR(stock_ctl_permintaan.tanggal_permintaan, 1, 4) ' . $arah);
+            },
+            'tanggal' => 'tanggal_permintaan',
+            'barang' => 'barang.nama_barang',
+            'jumlah' => 'jumlah',
+            'status' => 'status',
+        ]);
+
+        $permintaan = $query->paginate(15)
                             ->withQueryString();
 
         // Tambahkan nama atasan (approver L1) untuk setiap permintaan
@@ -255,10 +272,18 @@ class PermintaanController extends Controller
     public function history()
     {
         $user = Auth::user();
-        $permintaan = Permintaan::with('barang')
+        $query = Permintaan::with('barang')
             ->where('id_user_pemohon', $user->id)
-            ->orderBy('tanggal_permintaan', 'desc')
-            ->paginate(15);
+            ->orderBy('tanggal_permintaan', 'desc');
+        TableSort::terapkan($query, [
+            'tanggal' => 'tanggal_permintaan',
+            'barang' => 'barang.nama_barang',
+            'jumlah' => 'jumlah',
+            'status' => 'status',
+            'approver' => 'approver.name',
+        ]);
+
+        $permintaan = $query->paginate(15)->withQueryString();
         return view('stock-ctl.permintaan.history', compact('permintaan'));
     }
 

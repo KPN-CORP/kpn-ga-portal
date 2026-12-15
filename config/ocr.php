@@ -11,4 +11,8 @@ return [
 
     // Odometer di luar rentang (km terakhir .. km terakhir + nilai ini) hanya diberi peringatan.
     'max_km_jump' => (int) env('OCR_MAX_KM_JUMP', 5000),
+
+    // true = driver diarahkan ke halaman OCR (Log Perjalanan & BBM). false = halaman lama.
+    // Halaman lama tetap ada dan bisa diakses lewat URL-nya.
+    'driver_default' => (bool) env('OCR_DRIVER_DEFAULT', true),
 ];

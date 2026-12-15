@@ -1,4 +1,5 @@
 @extends('layouts.app-sidebar-card')
+@section('title', 'Daftar Request ID Card')
 @section('content')
 @php
     $hasSpecialAccess = isset($hasSpecialAccess) && $hasSpecialAccess;

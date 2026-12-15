@@ -1,4 +1,5 @@
 @extends('layouts.app_stock_sidebar')
+@section('title', 'Ajukan Permintaan Antar Unit')
 @section('content')
 <div class="max-w-2xl">
     <h2 class="text-xl font-semibold mb-4">Ajukan Permintaan Antar Unit</h2>

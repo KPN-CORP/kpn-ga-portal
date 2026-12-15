@@ -11,10 +11,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
         :root{
@@ -31,6 +28,8 @@
         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
 
         /* Sidebar */
+        /* STANDAR: zoom hanya untuk desktop lebar (>=1280px); di tab & hp ukuran asli agar teks terbaca */
+        @media (min-width: 1280px) { html { zoom: 0.8; } }
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
         @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); } .sidebar.active { transform: translateX(0); } }
 
@@ -92,6 +91,8 @@
         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
     </style>
     @include('layouts.partials.sidebar-enhance', ['bp' => 1024])
+    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body class="bg-gray-100 overflow-x-hidden">

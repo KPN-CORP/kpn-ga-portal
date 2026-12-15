@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>GA Portal - E-FinGrab</title>
+    <title>GA Portal - E-FinGrab<?php echo $__env->hasSection('title') ? ' - ' . $__env->yieldContent('title') : ''; ?></title>
     <link rel="shortcut icon" href="{{ asset('KPN123.png') }}" type="image/x-icon">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
 
     <style>
         :root{ --accent: 59 130 246; --accent-dark: 37 99 235; --ink: 30 41 59; }
-        html { zoom: 0.8; }
+        /* STANDAR: zoom hanya untuk desktop lebar (>=1280px); di tab & hp ukuran asli agar teks terbaca */
+        @media (min-width: 1280px) { html { zoom: 0.8; } }
         body { font-family: 'Inter', sans-serif; background-color: #f7f8fa; color: rgb(var(--ink)); }
         [x-cloak]{ display:none !important; }
 
@@ -26,7 +26,7 @@
         .soft-shadow-sidebar { box-shadow: 1px 0 0 rgba(15,23,42,0.04), 6px 0 24px rgba(15,23,42,0.03); }
 
         .sidebar { transition: transform .3s cubic-bezier(.4,0,.2,1); border-right: 1px solid rgba(226,232,240,0.7); }
-        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
+        @media (max-width: 1023px) { .sidebar { transform: translateX(-100%); z-index: 60; width: 16rem !important; } .sidebar.active { transform: translateX(0); } }
 
         .brand-badge{ background: linear-gradient(135deg, rgba(var(--accent)/0.12), rgba(var(--accent)/0.04)); border: 1px solid rgba(var(--accent)/0.15); }
         .nav-label{ letter-spacing:.08em; white-space:nowrap; }
@@ -40,7 +40,7 @@
         .overlay.active{ display:block; }
         .avatar-ring{ background: linear-gradient(135deg, rgba(var(--accent)/0.14), rgba(var(--accent)/0.05)); border: 1px solid rgba(var(--accent)/0.18); }
         .mobile-toggle{ position: fixed; top: 1rem; left: 1rem; z-index: 55; width: 2.75rem; height: 2.75rem; border-radius: .75rem; background: #fff; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 8px rgba(15,23,42,.12); }
-        @media (min-width: 769px){ .mobile-toggle{ display:none; } }
+        @media (min-width: 1024px){ .mobile-toggle{ display:none; } }
         .profile-menu{ position:absolute; left: .75rem; right: .75rem; bottom: calc(100% + .5rem); transition: opacity .18s ease, transform .18s ease; }
         ::-webkit-scrollbar{ width:6px; }
         ::-webkit-scrollbar-thumb{ background: rgba(148,163,184,.4); border-radius: 999px; }
@@ -49,6 +49,8 @@
     @yield('head')
     @stack('styles')
     @include('layouts.partials.sidebar-enhance')
+    {{-- Dimuat paling akhir agar urutan cascade sama seperti CDN (utilitas menimpa CSS kustom) --}}
+    @vite('resources/css/app.css')
 </head>
 <body>
     <div id="overlay" class="overlay"></div>
@@ -138,7 +140,7 @@
             </div>
         </aside>
 
-        <div class="flex-1 ml-0 md:ml-64 transition-all duration-300 min-w-0">
+        <div class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0">
             <main class="p-6 pt-20 md:pt-6">
                 @yield('content')
             </main>
@@ -159,7 +161,7 @@
             document.body.style.overflow = '';
         });
         window.addEventListener('resize', () => {
-            if (window.innerWidth >= 768) {
+            if (window.innerWidth >= 1024) {
                 sidebarEl.classList.remove('active');
                 overlayEl.classList.remove('active');
                 document.body.style.overflow = '';
