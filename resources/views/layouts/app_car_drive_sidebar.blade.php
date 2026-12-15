@@ -193,8 +193,8 @@
                 <ul class="space-y-1">
                     {{-- BBM (Driver bisa isi tanpa perjalanan) --}}
                     <li>
-                        <a href="{{ route('drms.fuel-logs.create') }}" title="BBM/Charger"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.fuel-logs.create') ? 'active' : '' }}">
+                        <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_fuel_logs.create' : 'drms.fuel-logs.create') }}" title="BBM/Charger"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.fuel-logs.create', 'drms.ocr_fuel_logs.create') ? 'active' : '' }}">
                             <i class="fas fa-gas-pump w-5 mr-3 text-gray-400"></i>
                             <span>BBM/Charger</span>
                         </a>

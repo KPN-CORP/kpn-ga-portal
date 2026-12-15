@@ -120,7 +120,7 @@
     {{-- AKSI --}}
     @if($driverRequest->status === 'approved_admin')
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('drms.driver.trip.log.create', $driverRequest->id) }}" class="drv-btn bg-blue-600 text-white hover:bg-blue-700">
+            <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_trip_log.create' : 'drms.driver.trip.log.create', $driverRequest->id) }}" class="drv-btn bg-blue-600 text-white hover:bg-blue-700">
                 <i class="fas fa-pen-to-square"></i> Isi / Perbaiki Log Perjalanan
             </a>
             <a href="{{ route('drms.driver.dashboard') }}" class="drv-btn bg-slate-200 text-slate-700 hover:bg-slate-300">Kembali</a>
