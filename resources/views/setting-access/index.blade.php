@@ -3,11 +3,149 @@
 
 @push('styles')
 <style>
-    /* Lebar penuh: kurangi padding bawaan <main> khusus halaman ini */
-    main { padding-left: .75rem !important; padding-right: .75rem !important; }
-    .scroll-thin { scrollbar-width: thin; }
-    .bulk-row[data-state="1"] { background:#eff6ff; border-color:#bfdbfe; }
-    .bulk-row[data-state="0"] { background:#fef2f2; border-color:#fecaca; }
+    /* Halaman ini memakai CSS sendiri (prefix .sa-) supaya tidak bergantung pada build Tailwind. */
+    main { padding: .5rem .75rem !important; }
+
+    .sa-page { display:flex; flex-direction:column; gap:.5rem; font-size:13px; color:#1e293b; line-height:1.35; }
+    .sa-page [hidden] { display:none !important; }
+    .sa-page *, .sa-page *::before, .sa-page *::after { box-sizing:border-box; }
+    @@media (min-width:720px) { .sa-page { height:calc(100vh - 1.25rem); } }
+    @@media (max-width:1023px) { .sa-head { padding-left:3.25rem; } }
+
+    /* ---------- header ---------- */
+    .sa-page .sa-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; min-height:2.5rem; }
+    .sa-page .sa-head h1 { font-size:16px; font-weight:700; color:#0f172a; margin:0; }
+    .sa-page .sa-head p { font-size:11.5px; color:#64748b; margin:0; }
+    .sa-page .sa-flash { display:flex; align-items:center; gap:.4rem; border-radius:8px; padding:.3rem .6rem; font-size:12px; border:1px solid; transition:opacity .4s; }
+    .sa-page .sa-flash.ok  { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+    .sa-page .sa-flash.err { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+
+    /* ---------- grid 2 kolom ---------- */
+    .sa-page .sa-main { display:grid; grid-template-columns:1fr; gap:.6rem; flex:1; min-height:0; }
+    @@media (min-width:720px) { .sa-page .sa-main { grid-template-columns:minmax(240px,290px) minmax(0,1fr); } }
+
+    .sa-page .sa-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.04); display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+
+    /* ---------- kontrol dasar ---------- */
+    .sa-page .sa-input { width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:5px 9px; font-size:12.5px; background:#fff; color:#0f172a; outline:none; height:30px; }
+    .sa-page .sa-input:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    .sa-page .sa-input:disabled { background:#f1f5f9; color:#94a3b8; }
+    .sa-page .sa-search { position:relative; flex:1; min-width:140px; }
+    .sa-page .sa-search i { position:absolute; left:9px; top:50%; transform:translateY(-50%); font-size:11px; color:#94a3b8; pointer-events:none; }
+    .sa-page .sa-search .sa-input { padding-left:27px; }
+
+    .sa-page .sa-btn { display:inline-flex; align-items:center; gap:.4rem; height:30px; padding:0 .75rem; border-radius:8px; font-size:12.5px; font-weight:600;
+        border:1px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer; white-space:nowrap; text-decoration:none; transition:background-color .15s,border-color .15s; }
+    .sa-page .sa-btn:hover { background:#f1f5f9; }
+    .sa-page .sa-btn:disabled { opacity:.5; cursor:not-allowed; }
+    .sa-page .sa-btn.primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+    .sa-page .sa-btn.primary:hover { background:#1d4ed8; }
+    .sa-page .sa-btn.warn { background:#fffbeb; border-color:#fcd34d; color:#92400e; }
+    .sa-page .sa-btn.warn:hover { background:#fef3c7; }
+    .sa-page .sa-btn.sm { height:26px; padding:0 .55rem; font-size:12px; }
+    .sa-page .sa-btn:focus-visible, .sa-page .sa-user:focus-visible { outline:2px solid #3b82f6; outline-offset:1px; }
+    .sa-page .sa-link { background:none; border:0; padding:0; color:#2563eb; font-size:12px; cursor:pointer; }
+    .sa-page .sa-link:hover { text-decoration:underline; }
+
+    .sa-page .sa-seg { display:inline-flex; gap:2px; padding:3px; background:#e2e8f0; border-radius:9px; flex:none; }
+    .sa-page .sa-seg button { display:inline-flex; align-items:center; gap:.35rem; padding:4px 11px; border-radius:7px; border:0; background:transparent;
+        color:#475569; font-size:12.5px; font-weight:600; cursor:pointer; transition:background-color .15s,color .15s; }
+    .sa-page .sa-seg button:hover { color:#0f172a; }
+    .sa-page .sa-seg button[aria-selected="true"] { background:#fff; color:#0f172a; box-shadow:0 1px 2px rgba(15,23,42,.12); }
+    .sa-page .sa-seg i { font-size:11px; }
+    .sa-page .sa-badge { font-size:11px; font-weight:600; background:rgba(100,116,139,.18); border-radius:99px; padding:0 6px; }
+
+    /* ---------- panel kiri ---------- */
+    .sa-page .sa-left-top { padding:.6rem .65rem .4rem; display:flex; flex-direction:column; gap:.4rem; border-bottom:1px solid #f1f5f9; }
+    .sa-page .sa-left-title { display:flex; align-items:center; justify-content:space-between; }
+    .sa-page .sa-left-title h2 { font-size:13px; font-weight:700; margin:0; color:#0f172a; }
+    .sa-page .sa-field label { display:flex; align-items:center; gap:.35rem; font-size:10.5px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px; }
+    .sa-page .sa-field label b { display:inline-flex; width:14px; height:14px; align-items:center; justify-content:center; border-radius:50%; background:#2563eb; color:#fff; font-size:9px; }
+    .sa-page .sa-meta { display:flex; justify-content:space-between; gap:.5rem; padding:.3rem .75rem; font-size:11.5px; color:#64748b; background:#f8fafc; border-bottom:1px solid #f1f5f9; }
+    .sa-page .sa-meta span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sa-page .sa-meta b { color:#0f172a; font-weight:600; flex:none; }
+    .sa-page .sa-users { flex:1; min-height:0; overflow-y:auto; padding:.3rem; scrollbar-width:thin; }
+    @@media (max-width:719px) { .sa-page .sa-users { max-height:15rem; } }
+    .sa-page .sa-user { position:relative; display:flex; align-items:center; gap:.55rem; padding:.35rem .5rem; border-radius:8px; text-decoration:none; color:inherit; }
+    .sa-page .sa-user:hover { background:#f1f5f9; }
+    .sa-page .sa-user.active { background:#eff6ff; }
+    .sa-page .sa-user.active::before { content:""; position:absolute; left:0; top:7px; bottom:7px; width:3px; border-radius:3px; background:#2563eb; }
+    .sa-page .sa-av { flex:none; width:28px; height:28px; border-radius:50%; background:#f1f5f9; color:#475569; font-size:10.5px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+    .sa-page .sa-user.active .sa-av { background:#2563eb; color:#fff; }
+    .sa-page .sa-user-t { min-width:0; flex:1; }
+    .sa-page .sa-user-t strong { display:block; font-size:12.5px; font-weight:600; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sa-page .sa-user-t small { display:block; font-size:11px; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sa-page .sa-empty { padding:2rem .75rem; text-align:center; font-size:12px; color:#94a3b8; }
+    .sa-page .sa-left-foot { padding:.45rem .55rem; border-top:1px solid #f1f5f9; }
+    .sa-page .sa-left-foot .sa-btn { width:100%; justify-content:center; }
+
+    /* ---------- panel kanan ---------- */
+    .sa-page .sa-bar { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; padding:.5rem .65rem; border-bottom:1px solid #f1f5f9; }
+    .sa-page .sa-ctx { display:flex; align-items:center; flex:1; gap:.5rem; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
+    .sa-page .sa-who { display:flex; align-items:center; gap:.5rem; flex:1; min-width:120px; }
+    .sa-page .sa-who .sa-av { width:30px; height:30px; background:#dbeafe; color:#1d4ed8; }
+    .sa-page .sa-who div { min-width:0; }
+    .sa-page .sa-who strong { display:block; font-size:13px; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sa-page .sa-who small { display:block; font-size:11px; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sa-page .sa-pill { font-size:11.5px; font-weight:600; border-radius:99px; padding:2px 9px; background:#f1f5f9; color:#475569; white-space:nowrap; }
+    .sa-page .sa-pill.dirty { background:#fef3c7; color:#92400e; }
+    .sa-page .sa-pill.info  { background:#dbeafe; color:#1d4ed8; }
+
+    .sa-page .sa-mode { display:flex; flex-direction:column; flex:1; min-height:0; }
+    .sa-page .sa-mode > form { display:flex; flex-direction:column; flex:1; min-height:0; }
+    .sa-page .sa-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem; padding:.5rem .65rem; }
+    .sa-page .sa-hint { padding:0 .75rem .35rem; font-size:11.5px; color:#64748b; }
+    .sa-page .sa-body { flex:1; min-height:0; overflow-y:auto; padding:.2rem .5rem .6rem; scrollbar-width:thin; }
+    .sa-page .sa-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:2px 8px; }
+    .sa-page .sa-grid.wide { grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); }
+    .sa-page .sa-nomatch { padding:2rem; text-align:center; color:#94a3b8; font-size:12px; }
+
+    /* baris akses (per user): switch */
+    .sa-page .sa-row { position:relative; display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.3rem .55rem; min-height:32px;
+        border:1px solid transparent; border-radius:8px; cursor:pointer; user-select:none; }
+    .sa-page .sa-row:hover { background:#f8fafc; }
+    .sa-page .sa-row[data-on="1"] { background:#eff6ff; border-color:#dbeafe; }
+    .sa-page .sa-row-t { min-width:0; font-size:12.5px; overflow-wrap:anywhere; }
+    .sa-page .sa-cb { position:absolute; opacity:0; pointer-events:none; }
+    .sa-page .sa-sw { position:relative; flex:none; width:34px; height:18px; border-radius:99px; background:#cbd5e1; transition:background-color .15s; }
+    .sa-page .sa-sw::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .15s; }
+    .sa-page .sa-cb:checked ~ .sa-sw { background:#2563eb; }
+    .sa-page .sa-cb:checked ~ .sa-sw::after { left:18px; }
+    .sa-page .sa-cb:focus-visible ~ .sa-sw { outline:2px solid #93c5fd; outline-offset:2px; }
+
+    /* baris akses (massal): Biarkan / Aktif / Mati */
+    .sa-page .sa-brow { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.25rem .55rem; min-height:32px; border:1px solid transparent; border-radius:8px; }
+    .sa-page .sa-brow:hover { background:#f8fafc; }
+    .sa-page .sa-brow[data-state="1"] { background:#eff6ff; border-color:#bfdbfe; }
+    .sa-page .sa-brow[data-state="0"] { background:#fef2f2; border-color:#fecaca; }
+    .sa-page .sa-tri { display:inline-flex; flex:none; padding:2px; background:#e2e8f0; border-radius:7px; }
+    .sa-page .sa-tri label { position:relative; cursor:pointer; }
+    .sa-page .sa-tri input { position:absolute; opacity:0; pointer-events:none; }
+    .sa-page .sa-tri span { display:block; padding:2px 8px; border-radius:5px; font-size:11px; font-weight:600; color:#64748b; }
+    .sa-page .sa-tri input:checked + .k   { background:#fff; color:#0f172a; box-shadow:0 1px 2px rgba(15,23,42,.15); }
+    .sa-page .sa-tri input:checked + .on  { background:#2563eb; color:#fff; }
+    .sa-page .sa-tri input:checked + .off { background:#ef4444; color:#fff; }
+    .sa-page .sa-tri input:focus-visible + span { outline:2px solid #3b82f6; outline-offset:1px; }
+
+    .sa-page .sa-foot { display:flex; align-items:center; gap:.5rem; padding:.5rem .65rem; border-top:1px solid #f1f5f9; background:#f8fafc; }
+
+    /* ---------- empty state ---------- */
+    .sa-page .sa-blank { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.4rem; padding:2rem; text-align:center; color:#64748b; }
+    .sa-page .sa-blank .ic { width:44px; height:44px; border-radius:50%; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:17px; }
+    .sa-page .sa-blank h3 { font-size:14px; font-weight:700; color:#0f172a; margin:0; }
+    .sa-page .sa-blank p { font-size:12px; margin:0; max-width:300px; }
+
+    /* ---------- modal ---------- */
+    .sa-page .sa-modal { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    .sa-page .sa-modal-bg { position:absolute; inset:0; background:rgba(15,23,42,.5); }
+    .sa-page .sa-dialog { position:relative; width:100%; max-width:26rem; background:#fff; border-radius:12px; padding:1.1rem; box-shadow:0 20px 40px rgba(15,23,42,.25); }
+    .sa-page .sa-dialog h3 { margin:0 0 .6rem; font-size:15px; font-weight:700; color:#0f172a; }
+    .sa-page .sa-dialog dl { margin:0; display:grid; gap:.35rem; font-size:13px; }
+    .sa-page .sa-dialog dl div { display:flex; justify-content:space-between; gap:1rem; }
+    .sa-page .sa-dialog dt { color:#64748b; }
+    .sa-page .sa-dialog dd { margin:0; text-align:right; color:#0f172a; }
+    .sa-page .sa-warnbox { margin-top:.7rem; padding:.5rem .65rem; border-radius:8px; background:#fef2f2; color:#b91c1c; font-size:12px; }
+    .sa-page .sa-dialog-act { display:flex; justify-content:flex-end; gap:.5rem; margin-top:1rem; }
 </style>
 @endpush
 
@@ -35,719 +173,567 @@
     ];
 @endphp
 
-<div class="w-full">
+<div class="sa-page">
 
-    {{-- JUDUL + EXPORT ALL --}}
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    {{-- ================= HEADER ================= --}}
+    <div class="sa-head">
         <div>
-            <h1 class="text-xl font-semibold text-gray-900">Setting Akses User</h1>
-            <p class="text-xs text-gray-500">Pilih berjenjang: Group → Area → Unit → User, lalu atur akses di kanan.</p>
+            <h1>Setting Akses User</h1>
+            <p>Pilih Group → Area → Unit → User di kiri, atur akses di kanan. Pakai tab <b>Massal</b> untuk banyak user sekaligus.</p>
         </div>
-
-        <form id="exportAllForm" method="POST" action="{{ route('setting.access.exportAll') }}">
-            @csrf
-            <input type="hidden" name="usernames" id="exportUsernames">
-            <input type="hidden" name="group" id="exportGroup">
-            <input type="hidden" name="area" id="exportArea">
-            <input type="hidden" name="unit" id="exportUnit">
-            <input type="hidden" name="search" id="exportSearch">
-            <button type="submit" id="exportAllBtn"
-                    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
-                <i class="fas fa-file-export text-gray-500"></i>
-                Export user terfilter
-            </button>
-        </form>
+        <div>
+            @if(session('success'))
+                <div class="sa-flash ok" data-flash><i class="fas fa-circle-check"></i> {{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="sa-flash err" data-flash><i class="fas fa-circle-exclamation"></i> {{ session('error') }}</div>
+            @endif
+            @if($errors->any())
+                <div class="sa-flash err" data-flash><i class="fas fa-circle-exclamation"></i> {{ $errors->first() }}</div>
+            @endif
+        </div>
     </div>
 
-    @if(session('success'))
-        <div class="mb-3 flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
-            <i class="fas fa-circle-check"></i> {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="mb-3 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-            <i class="fas fa-circle-exclamation"></i> {{ session('error') }}
-        </div>
-    @endif
+    <div class="sa-main">
 
-    <div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-3 items-start">
-
-        {{-- ================= PANEL KIRI: FILTER BERJENJANG ================= --}}
-        <aside id="pickerPane"
-               class="{{ $username ? 'hidden lg:block' : '' }} lg:sticky lg:top-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="flex items-center justify-between px-3 pt-3">
-                <h2 class="text-sm font-semibold text-gray-800">Pilih user</h2>
-                <button id="resetFilter" type="button" class="text-xs text-blue-600 hover:underline">Reset</button>
+        {{-- ================= KIRI: FILTER + DAFTAR USER ================= --}}
+        <aside class="sa-card" id="pickerPane">
+            <div class="sa-left-top">
+                <div class="sa-left-title">
+                    <h2>Pilih user</h2>
+                    <button id="resetFilter" type="button" class="sa-link">Reset</button>
+                </div>
+                <div class="sa-field">
+                    <label><b>1</b> Group Company</label>
+                    <select id="filterGroup" class="sa-input"></select>
+                </div>
+                <div class="sa-field">
+                    <label><b>2</b> Office Area</label>
+                    <select id="filterArea" class="sa-input"></select>
+                </div>
+                <div class="sa-field">
+                    <label><b>3</b> Unit</label>
+                    <select id="filterUnit" class="sa-input"></select>
+                </div>
+                <div class="sa-field">
+                    <label><b>4</b> User</label>
+                    <div class="sa-search">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <input type="text" id="searchUser" class="sa-input" placeholder="Cari nama / username..." autocomplete="off">
+                    </div>
+                </div>
             </div>
 
-            <div class="space-y-2 p-3">
-                <label class="block">
-                    <span class="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
-                        <b class="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">1</b> Group Company
-                    </span>
-                    <select id="filterGroup" class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"></select>
-                </label>
-                <label class="block">
-                    <span class="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
-                        <b class="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">2</b> Office Area
-                    </span>
-                    <select id="filterArea" class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"></select>
-                </label>
-                <label class="block">
-                    <span class="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
-                        <b class="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">3</b> Unit
-                    </span>
-                    <select id="filterUnit" class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"></select>
-                </label>
-                <label class="block">
-                    <span class="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
-                        <b class="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">4</b> User
-                    </span>
-                    <span class="relative block">
-                        <i class="fas fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400"></i>
-                        <input type="text" id="searchUser" placeholder="Cari nama / username..." autocomplete="off"
-                               class="w-full rounded-lg border border-gray-300 bg-gray-50 py-1.5 pl-8 pr-3 text-sm focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none">
-                    </span>
-                </label>
-            </div>
+            <div class="sa-meta"><span id="pathInfo"></span><b id="userCount"></b></div>
+            <div id="userList" class="sa-users"></div>
 
-            <div class="flex items-center justify-between border-t border-gray-100 px-3 py-1.5 text-xs text-gray-500">
-                <span id="pathInfo" class="min-w-0 truncate"></span>
-                <span id="userCount" class="shrink-0 font-medium text-gray-700"></span>
+            <div class="sa-left-foot">
+                <form id="exportAllForm" method="POST" action="{{ route('setting.access.exportAll') }}">
+                    @csrf
+                    <input type="hidden" name="usernames" id="exportUsernames">
+                    <input type="hidden" name="group" id="exportGroup">
+                    <input type="hidden" name="area" id="exportArea">
+                    <input type="hidden" name="unit" id="exportUnit">
+                    <input type="hidden" name="search" id="exportSearch">
+                    <button type="submit" id="exportAllBtn" class="sa-btn sm"><i class="fas fa-file-export"></i> Export user terfilter</button>
+                </form>
             </div>
-
-            <div id="userList" class="scroll-thin relative max-h-64 min-h-[8rem] overflow-y-auto p-1.5 lg:max-h-[calc(100vh-30rem)]"></div>
         </aside>
 
-        {{-- ================= PANEL KANAN: AKSES ================= --}}
-        <section class="min-w-0">
-            {{-- SWITCH MODE: per user / massal --}}
-            <div role="tablist" id="modeSwitch" class="mb-3 inline-flex rounded-lg bg-gray-200/70 p-1">
-                <button type="button" role="tab" data-mode="single" aria-selected="true"
-                        class="inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium text-gray-600 transition hover:text-gray-900
-                               aria-selected:bg-white aria-selected:text-gray-900 aria-selected:shadow-sm">
-                    <i class="fas fa-user text-xs"></i> Per user
-                </button>
-                <button type="button" role="tab" data-mode="bulk" aria-selected="false"
-                        class="inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium text-gray-600 transition hover:text-gray-900
-                               aria-selected:bg-white aria-selected:text-gray-900 aria-selected:shadow-sm">
-                    <i class="fas fa-users text-xs"></i> Massal
-                    <span id="modeBulkBadge" class="rounded-full bg-gray-300/60 px-1.5 text-xs font-normal">0</span>
-                </button>
-            </div>
+        {{-- ================= KANAN: PENGATURAN AKSES ================= --}}
+        <section class="sa-card">
 
-        <div id="singleMode">
-        @if(!$username)
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
-                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                    <i class="fas fa-user-shield text-lg"></i>
-                </div>
-                <h2 class="text-base font-semibold text-gray-800">Belum ada user dipilih</h2>
-                <p class="mt-1 text-sm text-gray-500">Pilih group, area, unit, lalu klik nama user di daftar kiri.</p>
-            </div>
-        @else
-            <form id="accessForm" method="POST" action="{{ route('setting.access.store') }}">
-                @csrf
-                <input type="hidden" name="username" value="{{ $username }}">
-
-                {{-- KARTU USER + AKSI (menempel saat scroll) --}}
-                <div class="lg:sticky lg:top-2 z-20 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">{{ $selInit }}</div>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="truncate text-base font-semibold text-gray-900">{{ $selName }}</h2>
-                        <p class="truncate text-xs text-gray-500">
-                            {{ $username }}
-                            @if($sel && ($sel->group_company || $sel->office_area || $sel->unit))
-                                <span class="mx-1">•</span>{{ $sel->group_company ?? '-' }} › {{ $sel->office_area ?? '-' }} › {{ $sel->unit ?? '-' }}
-                            @endif
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="dirtyBadge" class="hidden rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800">Belum disimpan</span>
-                        <button type="button" id="changeUserBtn"
-                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 lg:hidden">
-                            <i class="fas fa-users text-gray-500"></i> Ganti user
-                        </button>
-                        <a href="{{ route('setting.access.export', ['username' => $username]) }}"
-                           class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
-                            <i class="fas fa-file-export text-gray-500"></i> Export
-                        </a>
-                        <button type="submit"
-                                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 transition">
-                            <i class="fas fa-floppy-disk"></i> Simpan
-                        </button>
-                    </div>
+            {{-- BAR ATAS: mode + aksi --}}
+            <div class="sa-bar">
+                <div class="sa-seg" id="modeSwitch" role="tablist">
+                    <button type="button" role="tab" data-mode="single" aria-selected="true"><i class="fas fa-user"></i> Per user</button>
+                    <button type="button" role="tab" data-mode="bulk" aria-selected="false"><i class="fas fa-users"></i> Massal <span class="sa-badge" id="modeBulkBadge">0</span></button>
                 </div>
 
-                {{-- BARIS ALAT: TAB + CARI + PILIH SEMUA (satu baris, hemat tinggi) --}}
-                <div class="mb-3 flex flex-wrap items-center gap-2">
-                    <div role="tablist" class="inline-flex rounded-lg bg-gray-200/70 p-1">
-                        @foreach($sections as $i => $s)
-                            <button type="button" role="tab" data-tab="{{ $s['key'] }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}"
-                                    class="inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium text-gray-600 transition hover:text-gray-900
-                                           aria-selected:bg-white aria-selected:text-gray-900 aria-selected:shadow-sm">
-                                <i class="fas {{ $s['icon'] }} text-xs"></i>
-                                {{ $s['title'] }}
-                                <span class="tab-count rounded-full bg-gray-300/60 px-1.5 text-xs font-normal">0/{{ $s['cols']->count() }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-
-                    <div class="relative min-w-[180px] flex-1">
-                        <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400"></i>
-                        <input type="text" id="findAccess" placeholder="Cari pengaturan akses..." autocomplete="off"
-                               class="w-full rounded-lg border border-gray-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
-                    </div>
-
-                    <button type="button" id="selectAllBtn"
-                            class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
-                        Pilih semua
-                    </button>
-                </div>
-
-                {{-- PANEL TAB: grid padat memenuhi lebar --}}
-                @foreach($sections as $i => $s)
-                <div role="tabpanel" data-panel="{{ $s['key'] }}"
-                     class="access-panel {{ $i === 0 ? '' : 'hidden' }} rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-                    <div class="grid gap-1" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">
-                        @forelse($s['cols'] as $field)
-                            @php
-                                $label   = ucwords(str_replace('_', ' ', $field));
-                                $checked = !empty(data_get($s['data'], $field));
-                            @endphp
-                            <label class="access-row flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-2 transition hover:bg-gray-50
-                                          has-[:checked]:border-blue-200 has-[:checked]:bg-blue-50/60"
-                                   data-label="{{ strtolower($label . ' ' . $field) }}" title="{{ $field }}">
-                                <span class="min-w-0 break-words text-sm text-gray-800">{{ $label }}</span>
-                                <input type="checkbox" class="peer sr-only access-checkbox"
-                                       name="{{ $s['field'] }}[{{ $field }}]" {{ $checked ? 'checked' : '' }}>
-                                <span class="relative h-5 w-10 shrink-0 rounded-full border border-gray-500 bg-transparent transition
-                                             after:absolute after:left-[3px] after:top-1/2 after:h-3 after:w-3 after:-translate-y-1/2 after:rounded-full after:bg-gray-600 after:transition-all
-                                             peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:after:left-[23px] peer-checked:after:bg-white
-                                             peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300"></span>
-                            </label>
-                        @empty
-                            <p class="col-span-full px-3 py-6 text-center text-sm text-gray-400">Tidak ada kolom akses.</p>
-                        @endforelse
-                    </div>
-                    <p class="no-match hidden px-3 py-6 text-center text-sm text-gray-400">Tidak ada pengaturan yang cocok.</p>
-                </div>
-                @endforeach
-            </form>
-        @endif
-        </div>{{-- /singleMode --}}
-
-        {{-- ================= MODE MASSAL: terapkan ke semua user terfilter ================= --}}
-        <div id="bulkMode" class="hidden">
-            <form id="bulkForm" method="POST" action="{{ route('setting.access.bulk') }}">
-                @csrf
-                <input type="hidden" name="usernames" id="bulkUsernames">
-
-                <div class="lg:sticky lg:top-2 z-20 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/95 px-4 py-3 shadow-sm backdrop-blur">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                        <i class="fas fa-users-gear"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-gray-900">Terapkan ke <span id="bulkCount">0</span> user</h2>
-                        <p id="bulkPath" class="truncate text-xs text-gray-600"></p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="bulkSummary" class="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-200">Belum ada perubahan</span>
-                        <button type="button" id="bulkOpenMenu"
-                                class="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100 transition"
-                                title="Set semua akses Menu = Aktif">
-                            <i class="fas fa-lock-open text-xs"></i> Buka semua menu
-                        </button>
-                        <button type="submit" id="bulkSubmit"
-                                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition">
-                            <i class="fas fa-paper-plane"></i> Terapkan
-                        </button>
-                    </div>
-                </div>
-
-                <div class="mb-3 flex flex-wrap items-center gap-2">
-                    <div role="tablist" class="inline-flex rounded-lg bg-gray-200/70 p-1">
-                        @foreach($sections as $i => $s)
-                            <button type="button" role="tab" data-btab="{{ $s['key'] }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}"
-                                    class="inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium text-gray-600 transition hover:text-gray-900
-                                           aria-selected:bg-white aria-selected:text-gray-900 aria-selected:shadow-sm">
-                                <i class="fas {{ $s['icon'] }} text-xs"></i>
-                                {{ $s['title'] }}
-                                <span class="btab-count rounded-full bg-gray-300/60 px-1.5 text-xs font-normal">0 diubah</span>
-                            </button>
-                        @endforeach
-                    </div>
-
-                    <div class="relative min-w-[180px] flex-1">
-                        <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400"></i>
-                        <input type="text" id="bulkFind" placeholder="Cari pengaturan akses..." autocomplete="off"
-                               class="w-full rounded-lg border border-gray-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
-                    </div>
-
-                    <div class="inline-flex overflow-hidden rounded-lg border border-gray-300 bg-white text-sm font-medium">
-                        <button type="button" data-bulk-all="1" class="px-3 py-1.5 text-blue-700 hover:bg-blue-50 transition">Aktifkan semua</button>
-                        <button type="button" data-bulk-all="0" class="border-l border-gray-300 px-3 py-1.5 text-red-600 hover:bg-red-50 transition">Matikan semua</button>
-                        <button type="button" data-bulk-all="keep" class="border-l border-gray-300 px-3 py-1.5 text-gray-600 hover:bg-gray-50 transition">Reset</button>
-                    </div>
-                </div>
-
-                <p class="mb-2 text-xs text-gray-500">
-                    Tiap akses: <b>Biarkan</b> = tidak diubah, <b>Aktif</b> = diberikan ke semua user terfilter, <b>Mati</b> = dicabut dari semua user terfilter.
-                </p>
-
-                @foreach($sections as $i => $s)
-                <div role="tabpanel" data-bpanel="{{ $s['key'] }}"
-                     class="bulk-panel {{ $i === 0 ? '' : 'hidden' }} rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-                    <div class="grid gap-1" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">
-                        @forelse($s['cols'] as $field)
-                            @php $label = ucwords(str_replace('_', ' ', $field)); @endphp
-                            <div class="bulk-row flex items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-1.5 transition hover:bg-gray-50"
-                                 data-state="keep" data-label="{{ strtolower($label . ' ' . $field) }}" title="{{ $field }}">
-                                <span class="min-w-0 break-words text-sm text-gray-800">{{ $label }}</span>
-                                <div class="inline-flex shrink-0 rounded-md bg-gray-100 p-0.5 text-[11px] font-medium" role="radiogroup" aria-label="{{ $label }}">
-                                    <label class="cursor-pointer">
-                                        <input type="radio" class="peer sr-only bulk-radio" name="{{ $s['field'] }}[{{ $field }}]" value="keep" checked>
-                                        <span class="block rounded px-2 py-1 text-gray-500 peer-checked:bg-white peer-checked:text-gray-800 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300">Biarkan</span>
-                                    </label>
-                                    <label class="cursor-pointer">
-                                        <input type="radio" class="peer sr-only bulk-radio" name="{{ $s['field'] }}[{{ $field }}]" value="1">
-                                        <span class="block rounded px-2 py-1 text-gray-500 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300">Aktif</span>
-                                    </label>
-                                    <label class="cursor-pointer">
-                                        <input type="radio" class="peer sr-only bulk-radio" name="{{ $s['field'] }}[{{ $field }}]" value="0">
-                                        <span class="block rounded px-2 py-1 text-gray-500 peer-checked:bg-red-500 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-red-300">Mati</span>
-                                    </label>
-                                </div>
+                <div class="sa-ctx" id="barSingle">
+                    @if($username)
+                        <div class="sa-who">
+                            <div class="sa-av">{{ $selInit }}</div>
+                            <div>
+                                <strong>{{ $selName }}</strong>
+                                <small>
+                                    {{ $username }}
+                                    @if($sel && ($sel->group_company || $sel->office_area || $sel->unit))
+                                        • {{ $sel->group_company ?? '-' }} › {{ $sel->office_area ?? '-' }} › {{ $sel->unit ?? '-' }}
+                                    @endif
+                                </small>
                             </div>
-                        @empty
-                            <p class="col-span-full px-3 py-6 text-center text-sm text-gray-400">Tidak ada kolom akses.</p>
-                        @endforelse
-                    </div>
-                    <p class="no-match hidden px-3 py-6 text-center text-sm text-gray-400">Tidak ada pengaturan yang cocok.</p>
+                        </div>
+                        <span id="dirtyBadge" class="sa-pill dirty" hidden>Belum disimpan</span>
+                        <a href="{{ route('setting.access.export', ['username' => $username]) }}" class="sa-btn"><i class="fas fa-file-export"></i> Export</a>
+                        <button type="submit" form="accessForm" class="sa-btn primary"><i class="fas fa-floppy-disk"></i> Simpan</button>
+                    @endif
                 </div>
-                @endforeach
-            </form>
-        </div>{{-- /bulkMode --}}
+
+                <div class="sa-ctx" id="barBulk" hidden>
+                    <div class="sa-who">
+                        <div class="sa-av" style="background:#fef3c7;color:#b45309"><i class="fas fa-users-gear"></i></div>
+                        <div>
+                            <strong>Terapkan ke <span id="bulkCount">0</span> user</strong>
+                            <small id="bulkPath"></small>
+                        </div>
+                    </div>
+                    <span id="bulkSummary" class="sa-pill">Belum ada perubahan</span>
+                    <button type="button" id="bulkOpenMenu" class="sa-btn warn" title="Set semua akses Menu = Aktif"><i class="fas fa-lock-open"></i> Buka semua menu</button>
+                    <button type="submit" form="bulkForm" id="bulkSubmit" class="sa-btn primary"><i class="fas fa-paper-plane"></i> Terapkan</button>
+                </div>
+            </div>
+
+            {{-- ===== MODE PER USER ===== --}}
+            <div class="sa-mode" id="singleMode">
+            @if(!$username)
+                <div class="sa-blank">
+                    <div class="ic"><i class="fas fa-user-shield"></i></div>
+                    <h3>Belum ada user dipilih</h3>
+                    <p>Pilih group, area, unit, lalu klik nama user di daftar kiri. Atau pakai tab <b>Massal</b> untuk membuka akses banyak user sekaligus.</p>
+                </div>
+            @else
+                <form id="accessForm" method="POST" action="{{ route('setting.access.store') }}">
+                    @csrf
+                    <input type="hidden" name="username" value="{{ $username }}">
+
+                    <div class="sa-tools">
+                        <div class="sa-seg" role="tablist">
+                            @foreach($sections as $i => $s)
+                                <button type="button" role="tab" data-tab="{{ $s['key'] }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
+                                    <i class="fas {{ $s['icon'] }}"></i> {{ $s['title'] }}
+                                    <span class="sa-badge tab-count">0/{{ $s['cols']->count() }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="sa-search">
+                            <i class="fas fa-magnifying-glass"></i>
+                            <input type="text" id="findAccess" class="sa-input" placeholder="Cari pengaturan akses..." autocomplete="off">
+                        </div>
+                        <button type="button" id="selectAllBtn" class="sa-btn">Pilih semua</button>
+                    </div>
+
+                    <div class="sa-body">
+                        @foreach($sections as $i => $s)
+                            <div data-panel="{{ $s['key'] }}" {{ $i === 0 ? '' : 'hidden' }}>
+                                <div class="sa-grid">
+                                    @forelse($s['cols'] as $field)
+                                        @php
+                                            $label   = ucwords(str_replace('_', ' ', $field));
+                                            $checked = !empty(data_get($s['data'], $field));
+                                        @endphp
+                                        <label class="sa-row" data-on="{{ $checked ? '1' : '0' }}" data-label="{{ strtolower($label . ' ' . $field) }}" title="{{ $field }}">
+                                            <span class="sa-row-t">{{ $label }}</span>
+                                            <input type="checkbox" class="sa-cb access-checkbox" name="{{ $s['field'] }}[{{ $field }}]" {{ $checked ? 'checked' : '' }}>
+                                            <span class="sa-sw"></span>
+                                        </label>
+                                    @empty
+                                        <p class="sa-nomatch" style="grid-column:1/-1">Tidak ada kolom akses.</p>
+                                    @endforelse
+                                </div>
+                                <p class="sa-nomatch no-match" hidden>Tidak ada pengaturan yang cocok.</p>
+                            </div>
+                        @endforeach
+                    </div>
+                </form>
+            @endif
+            </div>
+
+            {{-- ===== MODE MASSAL ===== --}}
+            <div class="sa-mode" id="bulkMode" hidden>
+                <form id="bulkForm" method="POST" action="{{ route('setting.access.bulk') }}">
+                    @csrf
+                    <input type="hidden" name="usernames" id="bulkUsernames">
+
+                    <div class="sa-tools">
+                        <div class="sa-seg" role="tablist">
+                            @foreach($sections as $i => $s)
+                                <button type="button" role="tab" data-btab="{{ $s['key'] }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
+                                    <i class="fas {{ $s['icon'] }}"></i> {{ $s['title'] }}
+                                    <span class="sa-badge btab-count">0 diubah</span>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="sa-search">
+                            <i class="fas fa-magnifying-glass"></i>
+                            <input type="text" id="bulkFind" class="sa-input" placeholder="Cari pengaturan akses..." autocomplete="off">
+                        </div>
+                        <button type="button" class="sa-btn sm" data-bulk-all="1" style="color:#1d4ed8">Aktifkan semua</button>
+                        <button type="button" class="sa-btn sm" data-bulk-all="0" style="color:#dc2626">Matikan semua</button>
+                        <button type="button" class="sa-btn sm" data-bulk-all="keep">Reset</button>
+                    </div>
+                    <p class="sa-hint"><b>Biarkan</b> = tidak diubah · <b>Aktif</b> = diberikan ke semua user terfilter · <b>Mati</b> = dicabut dari semua user terfilter.</p>
+
+                    <div class="sa-body">
+                        @foreach($sections as $i => $s)
+                            <div data-bpanel="{{ $s['key'] }}" {{ $i === 0 ? '' : 'hidden' }}>
+                                <div class="sa-grid wide">
+                                    @forelse($s['cols'] as $field)
+                                        @php $label = ucwords(str_replace('_', ' ', $field)); @endphp
+                                        <div class="sa-brow" data-state="keep" data-label="{{ strtolower($label . ' ' . $field) }}" title="{{ $field }}">
+                                            <span class="sa-row-t">{{ $label }}</span>
+                                            <div class="sa-tri" role="radiogroup" aria-label="{{ $label }}">
+                                                <label><input type="radio" class="bulk-radio" name="{{ $s['field'] }}[{{ $field }}]" value="keep" checked><span class="k">Biarkan</span></label>
+                                                <label><input type="radio" class="bulk-radio" name="{{ $s['field'] }}[{{ $field }}]" value="1"><span class="on">Aktif</span></label>
+                                                <label><input type="radio" class="bulk-radio" name="{{ $s['field'] }}[{{ $field }}]" value="0"><span class="off">Mati</span></label>
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <p class="sa-nomatch" style="grid-column:1/-1">Tidak ada kolom akses.</p>
+                                    @endforelse
+                                </div>
+                                <p class="sa-nomatch no-match" hidden>Tidak ada pengaturan yang cocok.</p>
+                            </div>
+                        @endforeach
+                    </div>
+                </form>
+            </div>
         </section>
     </div>
-</div>
 
-{{-- MODAL KONFIRMASI MASSAL --}}
-<div id="bModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="bModalTitle">
-    <div id="bBackdrop" class="absolute inset-0 bg-gray-900/50"></div>
-    <div class="relative w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-        <h3 id="bModalTitle" class="text-base font-semibold text-gray-900">Terapkan akses massal?</h3>
-        <dl class="mt-3 space-y-1.5 text-sm">
-            <div class="flex justify-between gap-4"><dt class="text-gray-500">Target</dt><dd id="bmTarget" class="text-right font-semibold text-gray-900"></dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-gray-500">Filter</dt><dd id="bmPath" class="text-right text-gray-700"></dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-gray-500">Dashboard</dt><dd id="bmDash" class="text-right text-gray-700"></dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-gray-500">Menu</dt><dd id="bmMenu" class="text-right text-gray-700"></dd></div>
-        </dl>
-        <p id="bmWarn" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"></p>
-        <div class="mt-5 flex justify-end gap-2">
-            <button type="button" id="bmCancel" class="rounded-lg px-4 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 transition">Batal</button>
-            <button type="button" id="bmConfirm" class="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 transition">Ya, terapkan</button>
+    {{-- MODAL KONFIRMASI MASSAL --}}
+    <div id="bModal" class="sa-modal" hidden role="dialog" aria-modal="true" aria-labelledby="bModalTitle">
+        <div id="bBackdrop" class="sa-modal-bg"></div>
+        <div class="sa-dialog">
+            <h3 id="bModalTitle">Terapkan akses massal?</h3>
+            <dl>
+                <div><dt>Target</dt><dd id="bmTarget" style="font-weight:700"></dd></div>
+                <div><dt>Filter</dt><dd id="bmPath"></dd></div>
+                <div><dt>Dashboard</dt><dd id="bmDash"></dd></div>
+                <div><dt>Menu</dt><dd id="bmMenu"></dd></div>
+            </dl>
+            <p id="bmWarn" class="sa-warnbox" hidden></p>
+            <div class="sa-dialog-act">
+                <button type="button" id="bmCancel" class="sa-btn">Batal</button>
+                <button type="button" id="bmConfirm" class="sa-btn primary">Ya, terapkan</button>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-const users      = @json($users);
-const selected   = @json($username);
-const input      = document.getElementById('searchUser');
-const list       = document.getElementById('userList');
-const countEl    = document.getElementById('userCount');
-const pathEl     = document.getElementById('pathInfo');
-const filterGroup = document.getElementById('filterGroup');
-const filterArea  = document.getElementById('filterArea');
-const filterUnit  = document.getElementById('filterUnit');
-const resetBtn    = document.getElementById('resetFilter');
-const exportAllForm = document.getElementById('exportAllForm');
-const LIMIT = 100;
-const STORE_KEY = 'setting-access-filters';
-let dirty = false;
-let onListRendered = null;
-
-// ---------- simpan/pulihkan filter ----------
-function saveState() {
-    try {
-        sessionStorage.setItem(STORE_KEY, JSON.stringify({
-            q: input.value, group: filterGroup.value, area: filterArea.value, unit: filterUnit.value
-        }));
-    } catch (e) {}
-}
-function loadState() {
-    try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || '{}'); } catch (e) { return {}; }
-}
-
-// ---------- filter berjenjang: Group -> Area -> Unit -> User ----------
-function countBy(arr, key) {
-    const m = new Map();
-    arr.forEach(u => { const v = u[key]; if (v) m.set(v, (m.get(v) || 0) + 1); });
-    return m;
-}
-function fillSelect(sel, items, placeholder, want) {
-    const wanted = want !== undefined ? want : sel.value;
-    sel.replaceChildren(new Option(placeholder, ''));
-    [...items.entries()]
-        .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
-        .forEach(([v, c]) => sel.add(new Option(v + ' (' + c + ')', v)));
-    sel.value = items.has(wanted) ? wanted : '';
-    sel.disabled = items.size === 0;
-}
-function refreshFilters(want) {
-    want = want || {};
-    fillSelect(filterGroup, countBy(users, 'group_company'),
-        'Semua group (' + users.length + ' user)', want.group);
-
-    const inGroup = users.filter(u => !filterGroup.value || u.group_company === filterGroup.value);
-    fillSelect(filterArea, countBy(inGroup, 'office_area'),
-        filterGroup.value ? 'Semua area di group ini' : 'Semua area', want.area);
-
-    const inArea = inGroup.filter(u => !filterArea.value || u.office_area === filterArea.value);
-    fillSelect(filterUnit, countBy(inArea, 'unit'),
-        filterArea.value ? 'Semua unit di area ini' : 'Semua unit', want.unit);
-}
-
-function getFilteredUsers() {
-    const q = input.value.toLowerCase().trim();
-    const group = filterGroup.value, area = filterArea.value, unit = filterUnit.value;
-    return users.filter(u => {
-        const text = ((u.nama_pelanggan || '') + ' ' + (u.username_pelanggan || '')).toLowerCase();
-        return (!q || text.includes(q))
-            && (!group || u.group_company === group)
-            && (!area  || u.office_area === area)
-            && (!unit  || u.unit === unit);
-    });
-}
-
-function initials(name) {
-    return (name || '?').trim().split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
-}
-
-function renderList() {
-    const filtered = getFilteredUsers();
-    countEl.textContent = filtered.length + ' user';
-    if (onListRendered) onListRendered(filtered.length);
-    pathEl.textContent = [filterGroup.value, filterArea.value, filterUnit.value].filter(Boolean).join(' › ') || 'Semua user';
-    list.replaceChildren();
-
-    if (!filtered.length) {
-        const empty = document.createElement('div');
-        empty.className = 'px-3 py-8 text-center text-sm text-gray-400';
-        empty.textContent = 'Tidak ada user yang cocok.';
-        list.appendChild(empty);
-        return;
-    }
-
-    filtered.slice(0, LIMIT).forEach(u => {
-        const isActive = String(u.username_pelanggan) === String(selected);
-        const a = document.createElement('a');
-        a.href = '?username=' + encodeURIComponent(u.username_pelanggan);
-        a.className = 'relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition hover:bg-gray-100 '
-            + (isActive ? 'bg-blue-50 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-blue-600' : '');
-        if (isActive) a.setAttribute('aria-current', 'true');
-
-        const av = document.createElement('span');
-        av.className = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold '
-            + (isActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600');
-        av.textContent = initials(u.nama_pelanggan);
-
-        const box = document.createElement('span');
-        box.className = 'min-w-0 flex-1';
-        const name = document.createElement('span');
-        name.className = 'block truncate text-sm font-medium text-gray-900';
-        name.textContent = u.nama_pelanggan;
-        const meta = document.createElement('span');
-        meta.className = 'block truncate text-xs text-gray-500';
-        meta.textContent = u.username_pelanggan + (u.unit ? ' • ' + u.unit : '');
-        box.append(name, meta);
-
-        a.append(av, box);
-        a.addEventListener('click', e => {
-            if (dirty && !confirm('Perubahan belum disimpan. Tetap pindah user?')) e.preventDefault();
-        });
-        list.appendChild(a);
-    });
-
-    if (filtered.length > LIMIT) {
-        const more = document.createElement('div');
-        more.className = 'px-3 py-2 text-center text-xs italic text-gray-400';
-        more.textContent = 'dan ' + (filtered.length - LIMIT) + ' lainnya — persempit dengan filter/pencarian';
-        list.appendChild(more);
-    }
-}
-
-function onFilterChange() { refreshFilters(); saveState(); renderList(); }
-
-filterGroup.addEventListener('change', onFilterChange);
-filterArea.addEventListener('change', onFilterChange);
-filterUnit.addEventListener('change', onFilterChange);
-input.addEventListener('input', () => { saveState(); renderList(); });
-resetBtn.addEventListener('click', () => {
-    input.value = '';
-    refreshFilters({ group: '', area: '', unit: '' });
-    saveState(); renderList(); input.focus();
-});
-
-(function init() {
-    const s = loadState();
-    input.value = s.q || '';
-    refreshFilters({ group: s.group || '', area: s.area || '', unit: s.unit || '' });
-    renderList();
-    const activeItem = list.querySelector('[aria-current]');
-    if (activeItem) list.scrollTop = Math.max(0, activeItem.offsetTop - 60);
-})();
-
-// ---------- export semua user terfilter (POST) ----------
-document.getElementById('exportAllBtn').addEventListener('click', function (e) {
-    e.preventDefault();
-    const filtered = getFilteredUsers();
-    if (!filtered.length) { alert('Tidak ada user yang sesuai filter.'); return; }
-    document.getElementById('exportUsernames').value = JSON.stringify(filtered.map(u => u.username_pelanggan));
-    document.getElementById('exportGroup').value  = filterGroup.value;
-    document.getElementById('exportArea').value   = filterArea.value;
-    document.getElementById('exportUnit').value   = filterUnit.value;
-    document.getElementById('exportSearch').value = input.value.trim();
-    exportAllForm.submit();
-});
-
-// ---------- panel kanan ----------
-const form = document.getElementById('accessForm');
-if (form) {
-    const tabs   = [...form.querySelectorAll('[data-tab]')];
-    const panels = [...form.querySelectorAll('[data-panel]')];
-    const selectAllBtn = document.getElementById('selectAllBtn');
-    let activeTab = tabs[0].dataset.tab;
-
-    const panelOf = k => panels.find(p => p.dataset.panel === k);
-    const rowsOf  = p => [...p.querySelectorAll('.access-row')];
-    const visibleRows = p => rowsOf(p).filter(r => !r.classList.contains('hidden'));
-
-    function updateCounts() {
-        tabs.forEach(t => {
-            const rows = rowsOf(panelOf(t.dataset.tab));
-            const on = rows.filter(r => r.querySelector('.access-checkbox').checked).length;
-            t.querySelector('.tab-count').textContent = on + '/' + rows.length;
-        });
-        const rows = visibleRows(panelOf(activeTab));
-        const allOn = rows.length > 0 && rows.every(r => r.querySelector('.access-checkbox').checked);
-        selectAllBtn.textContent = allOn ? 'Hapus semua' : 'Pilih semua';
-        selectAllBtn.disabled = rows.length === 0;
-        selectAllBtn.classList.toggle('opacity-50', rows.length === 0);
-    }
-    function showTab(k) {
-        activeTab = k;
-        tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === k ? 'true' : 'false'));
-        panels.forEach(p => p.classList.toggle('hidden', p.dataset.panel !== k));
-        updateCounts();
-    }
-    function setDirty() {
-        dirty = true;
-        document.getElementById('dirtyBadge').classList.remove('hidden');
-    }
-
-    tabs.forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
-    form.addEventListener('change', e => {
-        if (e.target.classList.contains('access-checkbox')) { setDirty(); updateCounts(); }
-    });
-    selectAllBtn.addEventListener('click', () => {
-        const rows = visibleRows(panelOf(activeTab));
-        const allOn = rows.every(r => r.querySelector('.access-checkbox').checked);
-        rows.forEach(r => { r.querySelector('.access-checkbox').checked = !allOn; });
-        setDirty(); updateCounts();
-    });
-
-    // cari pengaturan akses (di semua tab; pindah tab otomatis bila tab aktif kosong)
-    document.getElementById('findAccess').addEventListener('input', function () {
-        const q = this.value.toLowerCase().trim();
-        const shown = {};
-        panels.forEach(p => {
-            let n = 0;
-            rowsOf(p).forEach(r => {
-                const match = !q || r.dataset.label.includes(q);
-                r.classList.toggle('hidden', !match);
-                if (match) n++;
-            });
-            shown[p.dataset.panel] = n;
-            p.querySelector('.no-match').classList.toggle('hidden', n > 0 || rowsOf(p).length === 0);
-        });
-        if (q && shown[activeTab] === 0) {
-            const other = Object.keys(shown).find(k => shown[k] > 0);
-            if (other) { showTab(other); return; }
-        }
-        updateCounts();
-    });
-    form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'findAccess') e.preventDefault(); });
-
-    document.getElementById('changeUserBtn')?.addEventListener('click', () => {
-        document.getElementById('pickerPane').classList.toggle('hidden');
-    });
-
-    form.addEventListener('submit', () => { dirty = false; });
-    updateCounts();
-}
-
-// ================= MODE MASSAL =================
 (function () {
-    const MODE_KEY = 'setting-access-mode';
+    const users    = @json($users);
+    const selected = @json($username) || '';
+    const $ = id => document.getElementById(id);
+
+    const input = $('searchUser'), list = $('userList'), countEl = $('userCount'), pathEl = $('pathInfo');
+    const fGroup = $('filterGroup'), fArea = $('filterArea'), fUnit = $('filterUnit');
+    const LIMIT = 100, STORE_KEY = 'setting-access-filters', MODE_KEY = 'setting-access-mode';
+    let dirty = false;
+    let onListRendered = null;
+
+    // ---------- simpan / pulihkan filter ----------
+    function saveState() {
+        try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ q: input.value, group: fGroup.value, area: fArea.value, unit: fUnit.value })); } catch (e) {}
+    }
+    function loadState() {
+        try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+
+    // ---------- filter berjenjang ----------
+    function countBy(arr, key) {
+        const m = new Map();
+        arr.forEach(u => { const v = u[key]; if (v) m.set(v, (m.get(v) || 0) + 1); });
+        return m;
+    }
+    function fillSelect(sel, items, placeholder, want) {
+        const wanted = want !== undefined ? want : sel.value;
+        sel.replaceChildren(new Option(placeholder, ''));
+        [...items.entries()]
+            .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+            .forEach(([v, c]) => sel.add(new Option((String(v).trim() || '(kosong)') + ' (' + c + ')', v)));
+        sel.value = items.has(wanted) ? wanted : '';
+        sel.disabled = items.size === 0;
+    }
+    function refreshFilters(want) {
+        want = want || {};
+        fillSelect(fGroup, countBy(users, 'group_company'), 'Semua group (' + users.length + ' user)', want.group);
+        const inGroup = users.filter(u => !fGroup.value || u.group_company === fGroup.value);
+        fillSelect(fArea, countBy(inGroup, 'office_area'), fGroup.value ? 'Semua area di group ini' : 'Semua area', want.area);
+        const inArea = inGroup.filter(u => !fArea.value || u.office_area === fArea.value);
+        fillSelect(fUnit, countBy(inArea, 'unit'), fArea.value ? 'Semua unit di area ini' : 'Semua unit', want.unit);
+    }
+
+    function getFilteredUsers() {
+        const q = input.value.toLowerCase().trim();
+        return users.filter(u => {
+            const text = ((u.nama_pelanggan || '') + ' ' + (u.username_pelanggan || '')).toLowerCase();
+            return (!q || text.includes(q))
+                && (!fGroup.value || u.group_company === fGroup.value)
+                && (!fArea.value  || u.office_area === fArea.value)
+                && (!fUnit.value  || u.unit === fUnit.value);
+        });
+    }
+    const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
+    const pathParts = () => [fGroup.value, fArea.value, fUnit.value].map(v => String(v).trim()).filter(Boolean);
+
+    function renderList() {
+        const filtered = getFilteredUsers();
+        countEl.textContent = filtered.length + ' user';
+        pathEl.textContent = pathParts().join(' › ') || 'Semua user';
+        list.replaceChildren();
+        if (onListRendered) onListRendered(filtered.length);
+
+        if (!filtered.length) {
+            const e = document.createElement('div');
+            e.className = 'sa-empty'; e.textContent = 'Tidak ada user yang cocok.';
+            list.appendChild(e); return;
+        }
+        filtered.slice(0, LIMIT).forEach(u => {
+            const active = String(u.username_pelanggan) === String(selected);
+            const a = document.createElement('a');
+            a.href = '?username=' + encodeURIComponent(u.username_pelanggan);
+            a.className = 'sa-user' + (active ? ' active' : '');
+            if (active) a.setAttribute('aria-current', 'true');
+
+            const av = document.createElement('span'); av.className = 'sa-av'; av.textContent = initials(u.nama_pelanggan);
+            const t = document.createElement('span'); t.className = 'sa-user-t';
+            const n = document.createElement('strong'); n.textContent = u.nama_pelanggan;
+            const m = document.createElement('small'); m.textContent = u.username_pelanggan + (u.unit ? ' • ' + u.unit : '');
+            t.append(n, m); a.append(av, t);
+
+            a.addEventListener('click', e => {
+                if (dirty && !confirm('Perubahan belum disimpan. Tetap pindah user?')) { e.preventDefault(); return; }
+                try { sessionStorage.setItem(MODE_KEY, 'single'); } catch (x) {}
+            });
+            list.appendChild(a);
+        });
+        if (filtered.length > LIMIT) {
+            const more = document.createElement('div');
+            more.className = 'sa-empty'; more.style.padding = '.5rem';
+            more.textContent = 'dan ' + (filtered.length - LIMIT) + ' lainnya — persempit dengan filter / pencarian';
+            list.appendChild(more);
+        }
+    }
+
+    function onFilterChange() { refreshFilters(); saveState(); renderList(); }
+    [fGroup, fArea, fUnit].forEach(el => el.addEventListener('change', onFilterChange));
+    input.addEventListener('input', () => { saveState(); renderList(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    $('resetFilter').addEventListener('click', () => {
+        input.value = '';
+        refreshFilters({ group: '', area: '', unit: '' });
+        saveState(); renderList(); input.focus();
+    });
+
+    (function init() {
+        const s = loadState();
+        input.value = s.q || '';
+        refreshFilters({ group: s.group || '', area: s.area || '', unit: s.unit || '' });
+        renderList();
+        const act = list.querySelector('[aria-current]');
+        if (act) list.scrollTop = Math.max(0, act.offsetTop - 60);
+    })();
+
+    // ---------- export user terfilter ----------
+    $('exportAllForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const f = getFilteredUsers();
+        if (!f.length) { alert('Tidak ada user yang sesuai filter.'); return; }
+        $('exportUsernames').value = JSON.stringify(f.map(u => u.username_pelanggan));
+        $('exportGroup').value = fGroup.value; $('exportArea').value = fArea.value;
+        $('exportUnit').value = fUnit.value;   $('exportSearch').value = input.value.trim();
+        e.target.submit();
+    });
+
+    // =====================================================
+    //  MODE PER USER
+    // =====================================================
+    const form = $('accessForm');
+    if (form) {
+        const tabs = [...form.querySelectorAll('[data-tab]')];
+        const panels = [...form.querySelectorAll('[data-panel]')];
+        const selectAllBtn = $('selectAllBtn');
+        let activeTab = tabs[0].dataset.tab;
+        const panelOf = k => panels.find(p => p.dataset.panel === k);
+        const rowsOf = p => [...p.querySelectorAll('.sa-row')];
+        const visibleRows = p => rowsOf(p).filter(r => !r.hidden);
+        const cbOf = r => r.querySelector('.access-checkbox');
+
+        function updateCounts() {
+            tabs.forEach(t => {
+                const rows = rowsOf(panelOf(t.dataset.tab));
+                t.querySelector('.tab-count').textContent = rows.filter(r => cbOf(r).checked).length + '/' + rows.length;
+            });
+            const rows = visibleRows(panelOf(activeTab));
+            const allOn = rows.length > 0 && rows.every(r => cbOf(r).checked);
+            selectAllBtn.textContent = allOn ? 'Hapus semua' : 'Pilih semua';
+            selectAllBtn.disabled = rows.length === 0;
+        }
+        function showTab(k) {
+            activeTab = k;
+            tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === k ? 'true' : 'false'));
+            panels.forEach(p => p.hidden = p.dataset.panel !== k);
+            updateCounts();
+        }
+        function setDirty() { dirty = true; $('dirtyBadge').hidden = false; }
+
+        tabs.forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+        form.addEventListener('change', e => {
+            if (!e.target.classList.contains('access-checkbox')) return;
+            e.target.closest('.sa-row').dataset.on = e.target.checked ? '1' : '0';
+            setDirty(); updateCounts();
+        });
+        selectAllBtn.addEventListener('click', () => {
+            const rows = visibleRows(panelOf(activeTab));
+            const target = !rows.every(r => cbOf(r).checked);
+            rows.forEach(r => { cbOf(r).checked = target; r.dataset.on = target ? '1' : '0'; });
+            setDirty(); updateCounts();
+        });
+        $('findAccess').addEventListener('input', function () {
+            const q = this.value.toLowerCase().trim(), shown = {};
+            panels.forEach(p => {
+                let n = 0;
+                rowsOf(p).forEach(r => { const ok = !q || r.dataset.label.includes(q); r.hidden = !ok; if (ok) n++; });
+                shown[p.dataset.panel] = n;
+                p.querySelector('.no-match').hidden = n > 0 || rowsOf(p).length === 0;
+            });
+            if (q && shown[activeTab] === 0) {
+                const other = Object.keys(shown).find(k => shown[k] > 0);
+                if (other) { showTab(other); return; }
+            }
+            updateCounts();
+        });
+        form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'findAccess') e.preventDefault(); });
+        form.addEventListener('submit', () => { dirty = false; });
+        updateCounts();
+    }
+
+    // =====================================================
+    //  MODE MASSAL
+    // =====================================================
     const modeBtns = [...document.querySelectorAll('#modeSwitch [data-mode]')];
-    const singleEl = document.getElementById('singleMode');
-    const bulkEl   = document.getElementById('bulkMode');
-    const picker   = document.getElementById('pickerPane');
-    const bform    = document.getElementById('bulkForm');
-    const btabs    = [...bform.querySelectorAll('[data-btab]')];
-    const bpanels  = [...bform.querySelectorAll('[data-bpanel]')];
-    const submitBtn = document.getElementById('bulkSubmit');
-    const modal    = document.getElementById('bModal');
-    let activeTab  = btabs[0] ? btabs[0].dataset.btab : null;
+    const singleEl = $('singleMode'), bulkEl = $('bulkMode');
+    const barSingle = $('barSingle'), barBulk = $('barBulk');
+    const bform = $('bulkForm');
+    const btabs = [...bform.querySelectorAll('[data-btab]')];
+    const bpanels = [...bform.querySelectorAll('[data-bpanel]')];
+    const submitBtn = $('bulkSubmit');
+    const modal = $('bModal');
+    let bActive = btabs[0].dataset.btab;
     let mode = 'single';
     try { mode = sessionStorage.getItem(MODE_KEY) === 'bulk' ? 'bulk' : 'single'; } catch (e) {}
 
-    const storeMode = m => { try { sessionStorage.setItem(MODE_KEY, m); } catch (e) {} };
-    const panelOf = k => bpanels.find(p => p.dataset.bpanel === k);
-    const rowsOf  = p => [...p.querySelectorAll('.bulk-row')];
-    const visibleRows = p => rowsOf(p).filter(r => !r.classList.contains('hidden'));
+    const bPanelOf = k => bpanels.find(p => p.dataset.bpanel === k);
+    const bRows = p => [...p.querySelectorAll('.sa-brow')];
+    const bVisible = p => bRows(p).filter(r => !r.hidden);
     const valueOf = r => r.querySelector('.bulk-radio:checked').value;
-    const pathText = () => [filterGroup.value, filterArea.value, filterUnit.value].filter(Boolean).join(' › ')
-        + (input.value.trim() ? ((filterGroup.value || filterArea.value || filterUnit.value) ? ' ' : '') + '“' + input.value.trim() + '”' : '');
-
+    const currentCount = () => getFilteredUsers().length;
+    const pathText = () => {
+        const parts = pathParts();
+        const q = input.value.trim();
+        return parts.join(' › ') + (q ? (parts.length ? ' ' : '') + '“' + q + '”' : '');
+    };
     function counts(key) {
-        const rows = rowsOf(panelOf(key));
+        const rows = bRows(bPanelOf(key));
         return { on: rows.filter(r => valueOf(r) === '1').length, off: rows.filter(r => valueOf(r) === '0').length };
     }
 
-    function refresh() {
-        let totOn = 0, totOff = 0;
+    function refreshBulk() {
+        let on = 0, off = 0;
         btabs.forEach(t => {
-            const c = counts(t.dataset.btab);
-            totOn += c.on; totOff += c.off;
+            const c = counts(t.dataset.btab); on += c.on; off += c.off;
             t.querySelector('.btab-count').textContent = (c.on + c.off) ? (c.on + ' aktif · ' + c.off + ' mati') : '0 diubah';
         });
-        const sum = document.getElementById('bulkSummary');
-        sum.textContent = (totOn + totOff) ? (totOn + ' diaktifkan · ' + totOff + ' dimatikan') : 'Belum ada perubahan';
-        sum.className = 'rounded-full px-2.5 py-1 text-xs font-medium ring-1 ' +
-            ((totOn + totOff) ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'bg-white text-gray-600 ring-gray-200');
-        submitBtn.disabled = (totOn + totOff) === 0 || currentCount() === 0;
-    }
-
-    const currentCount = () => getFilteredUsers().length;
-
-    function refreshInfo() {
         const n = currentCount();
-        document.getElementById('bulkCount').textContent = n;
-        document.getElementById('modeBulkBadge').textContent = n;
-        const p = pathText();
-        document.getElementById('bulkPath').textContent = p ? 'Filter: ' + p : 'Tanpa filter — berlaku untuk SEMUA user';
-        submitBtn.disabled = submitBtn.disabled || n === 0;
-        refresh();
+        $('bulkCount').textContent = n;
+        $('modeBulkBadge').textContent = n;
+        $('bulkPath').textContent = pathText() ? 'Filter: ' + pathText() : 'Tanpa filter — berlaku untuk SEMUA user';
+        const sum = $('bulkSummary');
+        sum.textContent = (on + off) ? (on + ' diaktifkan · ' + off + ' dimatikan') : 'Belum ada perubahan';
+        sum.className = 'sa-pill' + ((on + off) ? ' info' : '');
+        submitBtn.disabled = (on + off) === 0 || n === 0;
     }
-    onListRendered = refreshInfo;
+    onListRendered = refreshBulk;
 
     function applyMode(m) {
-        mode = m; storeMode(m);
+        mode = m;
+        try { sessionStorage.setItem(MODE_KEY, m); } catch (e) {}
         modeBtns.forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m ? 'true' : 'false'));
-        singleEl.classList.toggle('hidden', m === 'bulk');
-        bulkEl.classList.toggle('hidden', m !== 'bulk');
-        // panel kiri harus terlihat di mode massal (di mobile disembunyikan saat user dipilih)
-        picker.classList.toggle('hidden', m === 'single' && !!selected);
-        if (m === 'bulk') refreshInfo();
+        singleEl.hidden = m === 'bulk'; barSingle.hidden = m === 'bulk';
+        bulkEl.hidden = m !== 'bulk';   barBulk.hidden = m !== 'bulk';
+        if (m === 'bulk') refreshBulk();
     }
-
     modeBtns.forEach(b => b.addEventListener('click', () => {
         if (b.dataset.mode === mode) return;
-        if (mode === 'single' && typeof dirty !== 'undefined' && dirty && !confirm('Perubahan belum disimpan. Tetap pindah ke mode massal?')) return;
+        if (mode === 'single' && dirty && !confirm('Perubahan belum disimpan. Tetap pindah ke mode massal?')) return;
         applyMode(b.dataset.mode);
     }));
 
-    // klik user di daftar = kembali ke mode per user
-    list.addEventListener('click', e => {
-        if (e.target.closest('a') && !e.defaultPrevented) storeMode('single');
-    });
-
-    // tab, cari, set semua
-    function showTab(k) {
-        activeTab = k;
+    function showBTab(k) {
+        bActive = k;
         btabs.forEach(t => t.setAttribute('aria-selected', t.dataset.btab === k ? 'true' : 'false'));
-        bpanels.forEach(p => p.classList.toggle('hidden', p.dataset.bpanel !== k));
+        bpanels.forEach(p => p.hidden = p.dataset.bpanel !== k);
     }
-    btabs.forEach(t => t.addEventListener('click', () => showTab(t.dataset.btab)));
+    btabs.forEach(t => t.addEventListener('click', () => showBTab(t.dataset.btab)));
 
-    function setRow(r, v) {
-        const radio = r.querySelector('.bulk-radio[value="' + v + '"]');
-        radio.checked = true; r.dataset.state = v;
-    }
+    function setRow(r, v) { r.querySelector('.bulk-radio[value="' + v + '"]').checked = true; r.dataset.state = v; }
     bform.addEventListener('change', e => {
-        if (e.target.classList.contains('bulk-radio')) {
-            e.target.closest('.bulk-row').dataset.state = e.target.value;
-            refresh();
-        }
+        if (!e.target.classList.contains('bulk-radio')) return;
+        e.target.closest('.sa-brow').dataset.state = e.target.value;
+        refreshBulk();
     });
     bform.querySelectorAll('[data-bulk-all]').forEach(btn => btn.addEventListener('click', () => {
-        visibleRows(panelOf(activeTab)).forEach(r => setRow(r, btn.dataset.bulkAll));
-        refresh();
+        bVisible(bPanelOf(bActive)).forEach(r => setRow(r, btn.dataset.bulkAll));
+        refreshBulk();
     }));
-    document.getElementById('bulkOpenMenu').addEventListener('click', () => {
-        rowsOf(panelOf('menu')).forEach(r => setRow(r, '1'));
-        showTab('menu'); refresh();
+    $('bulkOpenMenu').addEventListener('click', () => {
+        bRows(bPanelOf('menu')).forEach(r => setRow(r, '1'));
+        showBTab('menu'); refreshBulk();
     });
-
-    document.getElementById('bulkFind').addEventListener('input', function () {
-        const q = this.value.toLowerCase().trim();
-        const shown = {};
+    $('bulkFind').addEventListener('input', function () {
+        const q = this.value.toLowerCase().trim(), shown = {};
         bpanels.forEach(p => {
             let n = 0;
-            rowsOf(p).forEach(r => {
-                const ok = !q || r.dataset.label.includes(q);
-                r.classList.toggle('hidden', !ok);
-                if (ok) n++;
-            });
+            bRows(p).forEach(r => { const ok = !q || r.dataset.label.includes(q); r.hidden = !ok; if (ok) n++; });
             shown[p.dataset.bpanel] = n;
-            p.querySelector('.no-match').classList.toggle('hidden', n > 0 || rowsOf(p).length === 0);
+            p.querySelector('.no-match').hidden = n > 0 || bRows(p).length === 0;
         });
-        if (q && shown[activeTab] === 0) {
+        if (q && shown[bActive] === 0) {
             const other = Object.keys(shown).find(k => shown[k] > 0);
-            if (other) showTab(other);
+            if (other) showBTab(other);
         }
     });
     bform.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bulkFind') e.preventDefault(); });
 
     // konfirmasi + submit
-    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+    const closeModal = () => { modal.hidden = true; };
     bform.addEventListener('submit', e => {
         e.preventDefault();
         const n = currentCount();
         if (!n) { alert('Tidak ada user yang sesuai filter.'); return; }
         const d = counts('dash'), m = counts('menu');
         if (!(d.on + d.off + m.on + m.off)) { alert('Belum ada akses yang diubah.'); return; }
-
         const fmt = c => (c.on + c.off) ? (c.on + ' diaktifkan, ' + c.off + ' dimatikan') : 'tidak diubah';
-        document.getElementById('bmTarget').textContent = n + ' user';
-        document.getElementById('bmPath').textContent = pathText() || 'Tanpa filter (semua user)';
-        document.getElementById('bmDash').textContent = fmt(d);
-        document.getElementById('bmMenu').textContent = fmt(m);
-
+        $('bmTarget').textContent = n + ' user';
+        $('bmPath').textContent = pathText() || 'Tanpa filter (semua user)';
+        $('bmDash').textContent = fmt(d);
+        $('bmMenu').textContent = fmt(m);
         const warn = [];
         if (!pathText()) warn.push('Tidak ada filter: perubahan berlaku untuk SEMUA user.');
         if (d.off + m.off) warn.push('Akses berstatus "Mati" akan dicabut dari semua user target.');
-        const w = document.getElementById('bmWarn');
-        w.textContent = warn.join(' ');
-        w.classList.toggle('hidden', !warn.length);
-
-        modal.classList.remove('hidden'); modal.classList.add('flex');
-        document.getElementById('bmConfirm').focus();
+        $('bmWarn').textContent = warn.join(' ');
+        $('bmWarn').hidden = !warn.length;
+        modal.hidden = false;
+        $('bmConfirm').focus();
     });
-    document.getElementById('bmConfirm').addEventListener('click', function () {
-        document.getElementById('bulkUsernames').value = JSON.stringify(getFilteredUsers().map(u => u.username_pelanggan));
+    $('bmConfirm').addEventListener('click', function () {
+        $('bulkUsernames').value = JSON.stringify(getFilteredUsers().map(u => u.username_pelanggan));
         this.disabled = true; this.textContent = 'Memproses…';
         bform.submit();
     });
-    document.getElementById('bmCancel').addEventListener('click', closeModal);
-    document.getElementById('bBackdrop').addEventListener('click', closeModal);
+    $('bmCancel').addEventListener('click', closeModal);
+    $('bBackdrop').addEventListener('click', closeModal);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
+    // pesan flash hilang otomatis
+    document.querySelectorAll('[data-flash]').forEach(el => setTimeout(() => {
+        el.style.opacity = '0'; setTimeout(() => el.remove(), 400);
+    }, 6000));
+
     applyMode(mode);
-    refreshInfo();
+    refreshBulk();
 })();
 </script>
 @endsection
