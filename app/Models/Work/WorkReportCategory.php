@@ -8,7 +8,9 @@ class WorkReportCategory extends Model
 {
     protected $table = 'work_report_categories';
 
-    protected $fillable = ['name', 'description'];
+    protected $fillable = ['name', 'description', 'lower_is_better'];
+
+    protected $casts = ['lower_is_better' => 'boolean'];
 
     public function reports()
     {

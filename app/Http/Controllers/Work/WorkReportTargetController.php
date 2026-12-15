@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Work;
 
 use App\Http\Controllers\Controller;
 use App\Models\Work\WorkReportCategory;
+use App\Models\Work\WorkReportSetting;
 use App\Models\Work\WorkReportTarget;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,9 @@ class WorkReportTargetController extends Controller
         $thisYear = (int) now()->format('Y');
         $years = collect(range($thisYear - 1, $thisYear + 2))->push($year)->unique()->sort()->values();
 
-        return view('work-reports.targets', compact('year', 'years', 'categories', 'targets'));
+        $statusLabels = WorkReportSetting::statusLabels();
+
+        return view('work-reports.targets', compact('year', 'years', 'categories', 'targets', 'statusLabels'));
     }
 
     public function store(Request $request)
@@ -39,12 +42,28 @@ class WorkReportTargetController extends Controller
             'year'     => 'required|integer|min:2020|max:2100',
             'target'   => 'nullable|array',
             'target.*' => 'nullable|integer|min:0|max:1000000',
+            'inverse'  => 'nullable|array',
+            'status_over'  => 'nullable|string|max:60',
+            'status_met'   => 'nullable|string|max:60',
+            'status_under' => 'nullable|string|max:60',
         ]);
+
+        // Teks status KPI (berlaku untuk semua tahun). Dikosongkan = kembali ke teks bawaan.
+        if (Schema::hasTable('work_report_settings')) {
+            foreach (array_keys(WorkReportSetting::STATUS_DEFAULTS) as $key) {
+                WorkReportSetting::updateOrCreate(['key' => $key], ['value' => trim((string) $request->input($key, ''))]);
+            }
+        }
 
         $year = (int) $request->year;
         $input = $request->input('target', []);
 
+        $inverse = (array) $request->input('inverse', []);
+
         foreach (WorkReportCategory::pluck('id') as $categoryId) {
+            // KPI terbalik: makin sedikit realisasi makin baik (mis. Corrective Maintenance)
+            WorkReportCategory::where('id', $categoryId)->update(['lower_is_better' => isset($inverse[$categoryId])]);
+
             $value = $input[$categoryId] ?? null;
 
             if ($value === null || $value === '') {
