@@ -22,10 +22,9 @@ class FileCacheService
 
     /**
      * Daftarkan / perbarui file yang SUDAH final di disk Cloud.
-     * - File baru   : version 1, local_exists=0, Cloud berlaku new_retention_days.
+     * - File baru   : version 1, local_exists=0. Tidak ada jadwal hapus; Cloud hanya dihapus manual.
      * - Isi berubah : version++, Local harus sinkron ulang (local_exists=0).
-     * - $legacy=true: untuk file lama (backfill), cloud_delete_after dikosongkan
-     *                 sampai Local terverifikasi dan jadwal kedaluwarsa ditetapkan.
+     * - $legacy=true: untuk file lama (backfill), waktu upload diambil dari waktu file.
      */
     public function register(string $disk, string $path, bool $legacy = false): ?GaFile
     {
@@ -40,8 +39,7 @@ class FileCacheService
         $sha = hash_file('sha256', $full);
         $size = filesize($full);
         $mime = @mime_content_type($full) ?: null;
-        $expiry = $legacy ? null : now()->addDays(config('gafiles.new_retention_days'));
-        $uploadedAt = $legacy ? \Illuminate\Support\Carbon::createFromTimestamp(filemtime($full)) : now();
+        $uploadedAt = $legacy ? \Illuminate\Support\Carbon::createFromTimestamp(filemtime($full), config('app.timezone')) : now();
 
         $file = GaFile::lookup($disk, $path);
 
@@ -57,7 +55,7 @@ class FileCacheService
                 'local_exists'       => false,
                 'cloud_exists'       => true,
                 'cloud_uploaded_at'  => $uploadedAt,
-                'cloud_delete_after' => $expiry,
+                'cloud_delete_after' => null,
             ]);
         }
 
@@ -76,10 +74,21 @@ class FileCacheService
                 'local_problem_at'   => null,
                 'cloud_exists'       => true,
                 'cloud_uploaded_at'  => now(),
-                'cloud_delete_after' => $legacy ? $file->cloud_delete_after : now()->addDays(config('gafiles.new_retention_days')),
+                'cloud_delete_after' => null,
             ]);
-        } elseif (! $file->cloud_exists) {
-            $file->update(['cloud_exists' => true]);
+        } else {
+            $changes = $file->cloud_exists ? [] : ['cloud_exists' => true];
+
+            // Isi sama tetapi waktu file lebih baru dari catatan: samakan, supaya discover tidak
+            // menganggap file ini "berubah" terus-menerus dan menghabiskan jatah tiap panggilan.
+            $mtime = \Illuminate\Support\Carbon::createFromTimestamp(filemtime($full), config('app.timezone'));
+            if (! $file->cloud_uploaded_at || $file->cloud_uploaded_at->lt($mtime)) {
+                $changes['cloud_uploaded_at'] = $mtime;
+            }
+
+            if ($changes) {
+                $file->update($changes);
+            }
         }
 
         return $file->fresh();
@@ -186,7 +195,7 @@ class FileCacheService
         $file->update([
             'cloud_exists'       => true,
             'cloud_uploaded_at'  => now(),
-            'cloud_delete_after' => now()->addDays(config('gafiles.restore_retention_days')),
+            'cloud_delete_after' => null,
         ]);
 
         return [true, 'OK'];
@@ -194,7 +203,7 @@ class FileCacheService
 
     /**
      * Hapus salinan Cloud. Hanya boleh bila Local sudah terverifikasi untuk versi yang sama.
-     * Dipakai Cron #1 dan tombol "Hapus dari Cloud" di alat Compress.
+     * Hanya dipanggil dari tombol "Hapus dari Cloud" (manual) - jangan dipanggil dari cron.
      */
     public function deleteFromCloud(GaFile $file): array
     {

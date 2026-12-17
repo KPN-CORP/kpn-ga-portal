@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Daftarkan file lama ke ga_files supaya agent Local bisa menyalinnya.
  * File lama didaftarkan TANPA jadwal hapus (cloud_delete_after = null).
- * Jadwal kedaluwarsa ditetapkan terpisah (gafiles:schedule-expiry) setelah Local terverifikasi.
+ * Tidak ada hapus otomatis: salinan Cloud hanya dihapus manual lewat menu Kompres / Storage & Backup.
  */
 class GaFilesBackfill extends Command
 {

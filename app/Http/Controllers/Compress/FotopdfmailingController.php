@@ -349,7 +349,7 @@ class FotopdfmailingController extends Controller
                 continue;
             }
 
-            if (! $this->isCloudDeleteAllowed($relPath)) {
+            if (! GaFile::isCloudDeleteAllowed($relPath)) {
                 $results[] = ['name' => $labelName, 'status' => 'failed', 'message' => 'Modul ini belum mendukung restore otomatis saat diklik - file hanya dicadangkan, tidak dihapus dari Cloud'];
 
                 continue;
@@ -366,21 +366,6 @@ class FotopdfmailingController extends Controller
         }
 
         return response()->json(['results' => $results]);
-    }
-
-    /**
-     * Hapus Cloud hanya untuk path yang filenya dilayani lewat FileCacheService::respond()
-     * (config gafiles.cloud_delete_prefixes). Modul lain cukup dicadangkan.
-     */
-    protected function isCloudDeleteAllowed(string $relPath): bool
-    {
-        foreach ((array) config('gafiles.cloud_delete_prefixes', []) as $prefix) {
-            if ($prefix !== '' && str_starts_with($relPath, $prefix)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

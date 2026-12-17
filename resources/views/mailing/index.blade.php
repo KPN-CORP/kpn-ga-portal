@@ -262,7 +262,7 @@
                 </td>
                 <td class="px-4 py-3">
                     @if($m->mailing_foto)
-                    <button onclick="openPhotoModal('{{ route('mailing.view-foto', $m->id_mailing) }}')"
+                    <button type="button" onclick="event.stopPropagation(); openPhotoModal('{{ route('mailing.view-foto', $m->id_mailing) }}')"
                             class="text-blue-600 hover:text-blue-800 text-xs font-semibold">
                         <i class="fas fa-eye mr-1"></i> Lihat
                     </button>
@@ -379,6 +379,7 @@
             @if($m->mailing_foto)
             <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                  data-ga-src="{{ route('mailing.view-foto', $m->id_mailing) }}"
+                 alt="Foto bukti distribusi"
                  class="rounded-xl border w-full cursor-pointer hover:opacity-90"
                  onclick="openPhotoModal(this.src.indexOf('blob:') === 0 ? this.src : this.dataset.gaSrc)">
             <p class="text-xs text-gray-500 text-center mt-1">
@@ -445,7 +446,7 @@
 </div>
 
 {{-- ================= SCRIPT ================= --}}
-<script src="{{ asset('js/ga-file-loader.js') }}"></script>
+@include('files.loader')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // ================= FILTER TOGGLE =================
@@ -481,7 +482,7 @@ document.addEventListener('DOMContentLoaded', function() {
             content.classList.toggle('hidden');
             
             // Toggle icon
-            const icon = this.querySelector('i');
+            const icon = this.querySelector('td:last-child i');
             if (icon) {
                 if (content.classList.contains('hidden')) {
                     icon.className = 'fas fa-chevron-down';
