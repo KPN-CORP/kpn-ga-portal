@@ -117,6 +117,7 @@ body {
 /* INPUT */
 .form-input {
     flex: 1;
+    min-width: 0;
     border: none;
     outline: none;
     padding: 14px;
@@ -132,6 +133,8 @@ body {
     cursor: pointer;
     display: flex;
     align-items: center;
+    align-self: stretch;
+    flex-shrink: 0;
     color: #374151;
 }
 
@@ -230,13 +233,14 @@ body {
 
                     {{-- USERNAME --}}
                     <div class="form-group">
-                        <label class="form-label">Username</label>
+                        <label class="form-label" for="username">Username</label>
                         <div class="input-group">
                             <span class="input-icon">
                                 <i class="fas fa-user"></i>
                             </span>
                             <input type="text"
                                    name="username"
+                                   id="username"
                                    class="form-input"
                                    required
                                    autofocus>
@@ -245,7 +249,7 @@ body {
 
                     {{-- PASSWORD --}}
                     <div class="form-group">
-                        <label class="form-label">Password</label>
+                        <label class="form-label" for="password">Password</label>
                         <div class="input-group">
                             <span class="input-icon">
                                 <i class="fas fa-lock"></i>
@@ -257,6 +261,7 @@ body {
                                    required>
                             <button type="button"
                                     class="toggle-password"
+                                    aria-label="Tampilkan atau sembunyikan password"
                                     onclick="togglePassword(this)">
                                 <i class="fas fa-eye"></i>
                             </button>

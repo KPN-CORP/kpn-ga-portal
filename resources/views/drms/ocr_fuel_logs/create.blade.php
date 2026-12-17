@@ -728,15 +728,12 @@
      OCR: baca foto -> isi kolom sebagai SARAN. Driver tetap memeriksa dan boleh mengubah.
      Dipanggil dari onFileChange (window.ocr_on_photo). Tidak mengubah alur simpan.
      =================================================================================== --}}
+@include('drms.partials.ocr_client')
 <script>
 (function () {
-    var OCR_URL_STORE = @json(route('drms.ocr_jobs.store'));
-    var OCR_URL_SHOW  = @json(route('drms.ocr_jobs.show', ['id' => '__ID__']));
-    var OCR_POLL_MS   = 3000;
-    var OCR_MAX_POLL  = 40;      // 40 x 3 detik = 120 detik, lewat itu isi manual
+    var hint = OcrFoto.hint, run = OcrFoto.run, alasan = OcrFoto.alasan;
 
     function el(sel) { return document.querySelector(sel); }
-    function csrf() { var t = el('input[name="_token"]'); return t ? t.value : ''; }
     function vehicleId() { var h = document.getElementById('vehicle_id'); return h ? h.value : ''; }
     function fillingDate() { var d = el('input[name="filling_date"]'); return d ? d.value : ''; }
     function isElectric() {
@@ -747,71 +744,7 @@
     }
     function fmt(n) { return Number(n).toLocaleString('id-ID'); }
 
-    // Teks bantu di bawah elemen anchor
-    function hint(anchor, text, tone) {
-        if (!anchor) return;
-        var key = 'ocr-hint-' + (anchor.id || anchor.name || 'x');
-        var p = document.querySelector('[data-ocr-hint="' + key + '"]');
-        if (!p) {
-            p = document.createElement('p');
-            p.setAttribute('data-ocr-hint', key);
-            p.className = 'text-xs mt-1 font-medium';
-            anchor.insertAdjacentElement('afterend', p);
-        }
-        p.className = 'text-xs mt-1 font-medium ' + (tone === 'warn' ? 'text-amber-700' : (tone === 'bad' ? 'text-red-600' : 'text-blue-700'));
-        p.textContent = text;
-    }
-
-    // Kecilkan foto sebelum dikirim (maks 1280 px) supaya cepat di jaringan seluler
-    function shrink(file) {
-        return new Promise(function (resolve) {
-            var url = URL.createObjectURL(file);
-            var img = new Image();
-            img.onload = function () {
-                try {
-                    var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
-                    var s = Math.min(1, max / Math.max(w, h));
-                    var c = document.createElement('canvas');
-                    c.width = Math.round(w * s); c.height = Math.round(h * s);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    c.toBlob(function (b) { URL.revokeObjectURL(url); resolve(b || file); }, 'image/jpeg', 0.8);
-                } catch (e) { URL.revokeObjectURL(url); resolve(file); }
-            };
-            img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
-            img.src = url;
-        });
-    }
-
-    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-
-    // Kirim foto -> tunggu hasil (maks 60 detik). Mengembalikan {status, result, id}
-    async function run(file, kind) {
-        try {
-            var blob = await shrink(file);
-            var fd = new FormData();
-            fd.append('image', blob, 'ocr.jpg');
-            fd.append('kind', kind);
-            if (vehicleId()) fd.append('vehicle_id', vehicleId());
-            if (fillingDate()) fd.append('filling_date', fillingDate());
-
-            var r = await fetch(OCR_URL_STORE, {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
-                body: fd
-            });
-            if (!r.ok) return { status: 'failed' };
-            var id = (await r.json()).id;
-
-            for (var i = 0; i < OCR_MAX_POLL; i++) {
-                await sleep(OCR_POLL_MS);
-                var s = await (await fetch(OCR_URL_SHOW.replace('__ID__', id), { headers: { 'Accept': 'application/json' } })).json();
-                if (s.status === 'done' || s.status === 'failed') { s.id = id; return s; }
-            }
-            return { status: 'timeout', id: id };
-        } catch (e) {
-            return { status: 'failed' };
-        }
-    }
+    function konteks() { return { vehicle_id: vehicleId(), filling_date: fillingDate() }; }
 
     // Simpan id job di form (untuk pembelajaran per kendaraan nanti). Field tambahan diabaikan server.
     function rememberJob(name, id) {
@@ -826,21 +759,15 @@
         inp.value = id;
     }
 
-    function failedText(s) {
-        return s.status === 'timeout'
-            ? 'Foto belum terbaca otomatis (terlalu lama). Isi manual.'
-            : 'Foto tidak terbaca otomatis. Isi manual.';
-    }
-
     function mark(input) { input.classList.add('border-amber-400'); input.addEventListener('input', function () { input.classList.remove('border-amber-400'); }, { once: true }); }
 
     async function onOdometerBefore(file) {
         var input = el('input[name="odometer_start"]');
-        hint(input, 'Membaca foto…');
-        var s = await run(file, 'odometer');
+        var s = await run(input, file, 'odometer', konteks());
+        if (s.status === 'batal') return;
         rememberJob('ocr_job_odometer_before', s.id);
         var res = s.result || {};
-        if (s.status !== 'done' || !res.value) { hint(input, failedText(s), 'warn'); return; }
+        if (s.status !== 'done' || !res.value) { hint(input, alasan(s, 'odometer'), 'warn', { ulang: function () { onOdometerBefore(file); } }); return; }
 
         var typed = input.value ? parseInt(input.value, 10) : null;
         if (typed === null) {
@@ -858,11 +785,11 @@
 
     async function onOdometerAfter(file) {
         var anchor = document.getElementById('photo_dashboard_after_error');
-        hint(anchor, 'Membaca foto…');
-        var s = await run(file, 'odometer');
+        var s = await run(anchor, file, 'odometer', konteks());
+        if (s.status === 'batal') return;
         rememberJob('ocr_job_odometer_after', s.id);
         var res = s.result || {};
-        if (s.status !== 'done' || !res.value) { hint(anchor, ''); return; }
+        if (s.status !== 'done' || !res.value) { hint(anchor, alasan(s, 'odometer'), 'warn', { ulang: function () { onOdometerAfter(file); } }); return; }
         var start = parseInt((el('input[name="odometer_start"]') || {}).value || '', 10);
         if (!isNaN(start) && res.value < start) {
             hint(anchor, 'Km sesudah terbaca ' + fmt(res.value) + ', lebih kecil dari km sebelum (' + fmt(start) + '). Periksa foto.', 'bad');
@@ -874,28 +801,33 @@
     async function onReceipt(file) {
         var qtyInput = document.getElementById('fuel_liters');
         var priceInput = el('input[name="fuel_total_price"]');
-        hint(priceInput, 'Membaca struk…');
-        var s = await run(file, 'receipt');
+        hint(qtyInput, '');
+        var s = await run(priceInput, file, 'receipt', konteks());
+        if (s.status === 'batal') return;
         rememberJob('ocr_job_receipt', s.id);
         var res = s.result || {};
-        if (s.status !== 'done') { hint(priceInput, failedText(s), 'warn'); return; }
-
         var qty = isElectric() ? res.kwh : res.liters;
+        if (s.status !== 'done' || (!qty && !res.total)) {
+            hint(priceInput, alasan(s, 'receipt'), 'warn', { ulang: function () { onReceipt(file); } });
+            return;
+        }
         if (qty) qty = Math.round(Number(qty) * 100) / 100;
         var unit = isElectric() ? 'kWh' : 'liter';
-        var notes = [];
 
         if (qty) {
             if (!qtyInput.value) { qtyInput.value = qty; mark(qtyInput); hint(qtyInput, 'Terbaca otomatis dari struk: ' + qty + ' ' + unit + '. Periksa.'); }
             else if (Number(qtyInput.value) !== Number(qty)) { hint(qtyInput, 'Struk terbaca ' + qty + ' ' + unit + ', isian Anda ' + qtyInput.value + '. Periksa lagi.', 'warn'); }
-        } else { notes.push(unit); }
+            else { hint(qtyInput, 'Sesuai dengan struk (' + qty + ' ' + unit + ').'); }
+        }
 
         if (res.total) {
             if (!priceInput.value) { priceInput.value = res.total; mark(priceInput); hint(priceInput, 'Terbaca otomatis dari struk: Rp ' + fmt(res.total) + '. Periksa.'); }
             else if (Number(priceInput.value) !== Number(res.total)) { hint(priceInput, 'Struk terbaca Rp ' + fmt(res.total) + ', isian Anda Rp ' + fmt(priceInput.value) + '. Periksa lagi.', 'warn'); }
-        } else { notes.push('total harga'); }
+            else { hint(priceInput, 'Sesuai dengan struk (Rp ' + fmt(res.total) + ').'); }
+        }
 
-        if (notes.length) { hint(priceInput, 'Tidak terbaca otomatis: ' + notes.join(', ') + '. Isi manual.', 'warn'); }
+        if (!qty) { hint(qtyInput, 'Jumlah ' + unit + ' tidak terbaca dari struk. Isi manual.', 'warn'); }
+        if (!res.total) { hint(priceInput, 'Total harga tidak terbaca dari struk. Isi manual.', 'warn'); }
     }
 
     // Titik masuk dari onFileChange (satu kali per foto yang dipilih)

@@ -213,14 +213,15 @@
 
     /* [BARU v3.4] MOBILE: isi lebar (tabel, gambar) tidak boleh melebarkan halaman.
        Tabel jadi bisa digeser ke samping di dalam areanya sendiri. */
-    @media (max-width: 768px) {
+    @media (max-width: 1023px) {
         main { max-width: 100%; }
         main img { max-width: 100%; height: auto; }
-        /* [UBAH v3.5] hanya tabel yang TIDAK punya pembungkus scroll sendiri (.overflow-x-auto / .overflow-auto).
-           Tabel yang sudah dibungkus tetap display:table -> baris judul & isi selebar tabel,
-           tidak ada lagi area kosong panjang di kanan kolom terakhir (mis. setelah "Aksi"). */
-        main :not([class*="overflow-x-auto"]):not([class*="overflow-auto"]) > table {
-            display: block; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        /* [UBAH v3.6] tabel TIDAK lagi diubah jadi display:block (itu yang bikin baris tabel
+           tidak selebar kotaknya -> area kosong panjang di kanan, di semua halaman).
+           Sekarang tabel tetap tabel biasa; yang bisa digeser ke samping adalah pembungkusnya,
+           dan scroll hanya muncul kalau tabelnya memang lebih lebar dari layar. */
+        main :is(div, section, form, details, article):has(> table) {
+            overflow-x: auto; -webkit-overflow-scrolling: touch;
         }
     }
 </style>

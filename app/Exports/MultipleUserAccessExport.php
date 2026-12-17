@@ -60,14 +60,14 @@ class MultipleUserAccessExport implements FromCollection, WithHeadings
             // Kolom dashboard
             $dashCols = DB::select("SHOW COLUMNS FROM tb_access_dash");
             foreach ($dashCols as $c) {
-                if (in_array($c->Field, ['id_access', 'username_access', 'bu_access'])) continue;
+                if (in_array($c->Field, \App\Support\SettingAkses::IDENTITAS_DASH)) continue;
                 $row["DASH_" . $c->Field] = $dash->{$c->Field} ?? 0;
             }
 
             // Kolom menu
             $menuCols = DB::select("SHOW COLUMNS FROM tb_access_menu");
             foreach ($menuCols as $c) {
-                if (in_array($c->Field, ['id', 'username'])) continue;
+                if (in_array($c->Field, \App\Support\SettingAkses::IDENTITAS_MENU)) continue;
                 $row["MENU_" . $c->Field] = $menu->{$c->Field} ?? 0;
             }
 
@@ -90,13 +90,13 @@ class MultipleUserAccessExport implements FromCollection, WithHeadings
 
                 $dashCols = DB::select("SHOW COLUMNS FROM tb_access_dash");
                 foreach ($dashCols as $c) {
-                    if (in_array($c->Field, ['id_access', 'username_access', 'bu_access'])) continue;
+                    if (in_array($c->Field, \App\Support\SettingAkses::IDENTITAS_DASH)) continue;
                     $headings[] = "DASH_" . $c->Field;
                 }
 
                 $menuCols = DB::select("SHOW COLUMNS FROM tb_access_menu");
                 foreach ($menuCols as $c) {
-                    if (in_array($c->Field, ['id', 'username'])) continue;
+                    if (in_array($c->Field, \App\Support\SettingAkses::IDENTITAS_MENU)) continue;
                     $headings[] = "MENU_" . $c->Field;
                 }
 

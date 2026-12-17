@@ -166,80 +166,18 @@
      OCR Log Perjalanan: baca foto speedometer -> isi odometer sebagai SARAN.
      Driver tetap memeriksa dan boleh mengubah. Tidak mengubah alur simpan.
      =================================================================================== --}}
+@include('drms.partials.ocr_client')
 <script>
 (function () {
-    var OCR_URL_STORE = @json(route('drms.ocr_jobs.store'));
-    var OCR_URL_SHOW  = @json(route('drms.ocr_jobs.show', ['id' => '__ID__']));
-    var OCR_POLL_MS   = 3000;
-    var OCR_MAX_POLL  = 40;      // 40 x 3 detik = 120 detik, lewat itu isi manual
+    var hint = OcrFoto.hint, run = OcrFoto.run, alasan = OcrFoto.alasan;
     var BIG_JUMP      = 3000;    // selisih km finish - start di atas ini diberi peringatan
 
     function field(name) { return document.querySelector('input[name="' + name + '"]'); }
-    function csrf() { var t = document.querySelector('input[name="_token"]'); return t ? t.value : ''; }
     function fmt(n) { return Number(n).toLocaleString('id-ID'); }
-    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-
-    function hint(anchor, text, tone) {
-        if (!anchor) return;
-        var key = 'ocr-hint-' + (anchor.name || anchor.id || 'x');
-        var p = document.querySelector('[data-ocr-hint="' + key + '"]');
-        if (!p) {
-            p = document.createElement('p');
-            p.setAttribute('data-ocr-hint', key);
-            anchor.insertAdjacentElement('afterend', p);
-        }
-        p.className = 'text-xs mt-1 font-medium ' + (tone === 'warn' ? 'text-amber-700' : (tone === 'bad' ? 'text-red-600' : 'text-blue-700'));
-        p.textContent = text;
-    }
 
     function mark(input) {
         input.classList.add('bg-amber-50');
         input.addEventListener('input', function () { input.classList.remove('bg-amber-50'); }, { once: true });
-    }
-
-    // Kecilkan foto sebelum dikirim (maks 1280 px) supaya cepat di jaringan seluler
-    function shrink(file) {
-        return new Promise(function (resolve) {
-            var url = URL.createObjectURL(file);
-            var img = new Image();
-            img.onload = function () {
-                try {
-                    var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
-                    var s = Math.min(1, max / Math.max(w, h));
-                    var c = document.createElement('canvas');
-                    c.width = Math.round(w * s); c.height = Math.round(h * s);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    c.toBlob(function (b) { URL.revokeObjectURL(url); resolve(b || file); }, 'image/jpeg', 0.8);
-                } catch (e) { URL.revokeObjectURL(url); resolve(file); }
-            };
-            img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
-            img.src = url;
-        });
-    }
-
-    // Kirim foto -> tunggu hasil (maks 60 detik). Mengembalikan {status, result, id}
-    async function run(file) {
-        try {
-            var blob = await shrink(file);
-            var fd = new FormData();
-            fd.append('image', blob, 'ocr.jpg');
-            fd.append('kind', 'odometer');
-            var r = await fetch(OCR_URL_STORE, {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
-                body: fd
-            });
-            if (!r.ok) return { status: 'failed' };
-            var id = (await r.json()).id;
-            for (var i = 0; i < OCR_MAX_POLL; i++) {
-                await sleep(OCR_POLL_MS);
-                var s = await (await fetch(OCR_URL_SHOW.replace('__ID__', id), { headers: { 'Accept': 'application/json' } })).json();
-                if (s.status === 'done' || s.status === 'failed') { s.id = id; return s; }
-            }
-            return { status: 'timeout', id: id };
-        } catch (e) {
-            return { status: 'failed' };
-        }
     }
 
     // Simpan id job di form (untuk pembelajaran nanti). Field tambahan diabaikan server (only()).
@@ -249,12 +187,6 @@
         var inp = form.querySelector('input[name="' + name + '"]');
         if (!inp) { inp = document.createElement('input'); inp.type = 'hidden'; inp.name = name; form.appendChild(inp); }
         inp.value = id;
-    }
-
-    function failedText(s) {
-        return s.status === 'timeout'
-            ? 'Foto belum terbaca otomatis (terlalu lama). Isi manual.'
-            : 'Foto tidak terbaca otomatis. Isi manual.';
     }
 
     // Pilih angka dari kandidat OCR; kalau ada batas bawah, utamakan yang >= batas itu
@@ -270,11 +202,11 @@
     async function onBefore(file) {
         var start = field('odometer_start');
         if (!start || start.disabled) return;
-        hint(start, 'Membaca foto…');
-        var s = await run(file);
+        var s = await run(start, file, 'odometer');
+        if (s.status === 'batal') return;
         rememberJob('ocr_job_photo_before', s.id);
         var res = s.result || {};
-        if (s.status !== 'done' || !res.value) { hint(start, failedText(s), 'warn'); return; }
+        if (s.status !== 'done' || !res.value) { hint(start, alasan(s, 'odometer'), 'warn', { ulang: function () { onBefore(file); } }); return; }
 
         var val = res.value;
         if (!start.value) {
@@ -290,11 +222,11 @@
     async function onAfter(file) {
         var finish = field('odometer_finish');
         if (!finish || finish.disabled) return;
-        hint(finish, 'Membaca foto…');
-        var s = await run(file);
+        var s = await run(finish, file, 'odometer');
+        if (s.status === 'batal') return;
         rememberJob('ocr_job_photo_after', s.id);
         var res = s.result || {};
-        if (s.status !== 'done' || !res.value) { hint(finish, failedText(s), 'warn'); return; }
+        if (s.status !== 'done' || !res.value) { hint(finish, alasan(s, 'odometer'), 'warn', { ulang: function () { onAfter(file); } }); return; }
 
         var startVal = parseInt((field('odometer_start') || {}).value || '', 10);
         var val = pick(res, startVal);

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use App\Exports\UserAccessExport;
 use App\Exports\MultipleUserAccessExport;
+use App\Support\SettingAkses;
 use Maatwebsite\Excel\Facades\Excel;
 
 class SettingAccessController extends Controller
@@ -74,6 +75,7 @@ class SettingAccessController extends Controller
 
         $dashCols = $this->dashColumns();
         $menuCols = $this->menuColumns();
+        $kelompok = SettingAkses::kelompok($dashCols, $menuCols);
         $me = $this->currentUsername();
 
         return view('setting-access.index', compact(
@@ -85,9 +87,8 @@ class SettingAccessController extends Controller
             'username',
             'selectedUserName',
             'dashData',
-            'dashCols',
             'menuData',
-            'menuCols'
+            'kelompok'
         ));
     }
 
@@ -96,7 +97,7 @@ class SettingAccessController extends Controller
     {
         return array_values(array_diff(
             Schema::getColumnListing('tb_access_dash'),
-            ['id_access', 'username_access', 'bu_access']
+            SettingAkses::IDENTITAS_DASH
         ));
     }
 
@@ -105,7 +106,7 @@ class SettingAccessController extends Controller
     {
         return array_values(array_diff(
             Schema::getColumnListing('tb_access_menu'),
-            ['id', 'username']
+            SettingAkses::IDENTITAS_MENU
         ));
     }
 
