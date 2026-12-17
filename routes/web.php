@@ -270,7 +270,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/log-sistem', [HelpTiketController::class, 'logSistem'])
             ->name('log-sistem')
-            ->middleware('ga_admin');
+            ->middleware('ga.help.admin');
     });
 
     Route::middleware(['auth', 'stock.ctl:user'])->prefix('stock-ctl')->name('stock-ctl.')->group(function () {
@@ -623,6 +623,14 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['auth', 'setting.access'])
         ->post('/setting-access/export-all', [SettingAccessController::class, 'exportAll'])
         ->name('setting.access.exportAll');
+
+    // Tab "Akses khusus modul" (tabel akses di luar tb_access_dash / tb_access_menu)
+    Route::middleware(['auth', 'setting.access'])->prefix('setting-access/modul')->name('setting.access.modul')->group(function () {
+        Route::get('/', [\App\Http\Controllers\SettingAccessModulController::class, 'index']);
+        Route::post('/{bagian}', [\App\Http\Controllers\SettingAccessModulController::class, 'store'])->name('.store');
+        Route::put('/{bagian}/{id}', [\App\Http\Controllers\SettingAccessModulController::class, 'update'])->whereNumber('id')->name('.update');
+        Route::delete('/{bagian}/{id}', [\App\Http\Controllers\SettingAccessModulController::class, 'destroy'])->whereNumber('id')->name('.destroy');
+    });
 
     Route::middleware(['auth'])
         ->get('/informasi', [MenuInformationController::class, 'index'])

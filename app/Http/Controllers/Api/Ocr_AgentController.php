@@ -77,6 +77,7 @@ class Ocr_AgentController extends Controller
     {
         $job = $this->mine((int) $id);
         abort_unless($job->status === 'processing' && $job->image_path, 404);
+        abort_unless(Storage::disk($job->disk)->exists($job->image_path), 404, 'Foto tidak ada di server ini');
 
         return Storage::disk($job->disk)->response($job->image_path);
     }

@@ -62,14 +62,14 @@ class UserAccessExport implements FromArray, WithHeadings
         // Ambil kolom dashboard (kecuali id_access, username_access, bu_access)
         $dashCols = DB::select("SHOW COLUMNS FROM tb_access_dash");
         foreach ($dashCols as $c) {
-            if (in_array($c->Field, ['id_access', 'username_access', 'bu_access'])) continue;
+            if (in_array($c->Field, \App\Support\SettingAkses::IDENTITAS_DASH)) continue;
             $row["DASH_".$c->Field] = $dash->{$c->Field} ?? 0;
         }
 
         // Ambil kolom menu (kecuali id, username)
         $menuCols = DB::select("SHOW COLUMNS FROM tb_access_menu");
         foreach ($menuCols as $c) {
-            if (in_array($c->Field, ['id', 'username'])) continue;
+            if (in_array($c->Field, \App\Support\SettingAkses::IDENTITAS_MENU)) continue;
             $row["MENU_".$c->Field] = $menu->{$c->Field} ?? 0;
         }
 

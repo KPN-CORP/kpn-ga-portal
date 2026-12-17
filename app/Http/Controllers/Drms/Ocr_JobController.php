@@ -7,6 +7,7 @@ use App\Models\Drms\FuelLog;
 use App\Models\Ocr_Job;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -42,7 +43,12 @@ class Ocr_JobController extends Controller
         $img  = $manager->read($request->file('image')->getRealPath())
                         ->scaleDown(width: 1600, height: 1600);
         $path = 'ocr/' . Str::uuid() . '.jpg';
-        Storage::disk('local')->put($path, (string) $img->toJpeg(80));
+        // Disk 'local' tidak melempar error saat gagal menulis; tanpa cek ini job tetap dibuat
+        // dan worker pasti gagal karena fotonya tidak ada.
+        if (! Storage::disk('local')->put($path, (string) $img->toJpeg(80))) {
+            Log::error('OCR: foto gagal disimpan', ['path' => $path, 'user_id' => Auth::id()]);
+            return response()->json(['message' => 'Foto gagal disimpan di server.'], 503);
+        }
 
         $job = Ocr_Job::create([
             'kind'       => $kind,
