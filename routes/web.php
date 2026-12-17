@@ -93,6 +93,7 @@ use App\Http\Controllers\Antaran\AntaranController;
 use App\Http\Controllers\Antaran\AntaranKurirController;
 use App\Http\Controllers\Antaran\AntaranTrackingController;
 use App\Http\Controllers\Compress\FotopdfmailingController;
+use App\Http\Controllers\Compress\StorageBackupController;
 use App\Http\Controllers\GaFileStatusController;
 use App\Http\Controllers\HSRM\HsrmAccessController;
 use App\Http\Controllers\FinGrabc\FinGrabController;
@@ -215,6 +216,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/image', [FotopdfmailingController::class, 'showImage'])->name('image');
         Route::post('/proses', [FotopdfmailingController::class, 'proses'])->name('proses');
         Route::post('/hapus', [FotopdfmailingController::class, 'hapus'])->name('hapus');
+
+        // Storage & Backup: total storage, status backup, lihat file, hapus salinan Cloud yang sudah aman di Local
+        Route::get('/storage', [StorageBackupController::class, 'index'])->name('storage');
+        Route::get('/storage/file/{id}', [StorageBackupController::class, 'lihat'])->whereNumber('id')->name('storage.lihat');
+        Route::post('/storage/hapus', [StorageBackupController::class, 'hapus'])->name('storage.hapus');
     });
 
     Route::get('/files/requests/{id}', [GaFileStatusController::class, 'show'])->name('files.request-status');

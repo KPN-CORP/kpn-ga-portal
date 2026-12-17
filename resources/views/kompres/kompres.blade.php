@@ -11,9 +11,14 @@
                 <span class="text-gray-400">(termasuk semua subfolder di dalamnya)</span>
             </p>
         </div>
-        <a href="{{ route('kompres.browse') }}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-semibold">
-            ← Pilih Folder Lain
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('kompres.storage') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+                Storage &amp; Backup
+            </a>
+            <a href="{{ route('kompres.browse') }}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-semibold">
+                ← Pilih Folder Lain
+            </a>
+        </div>
     </div>
 
     @if(session('error'))
