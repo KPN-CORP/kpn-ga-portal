@@ -11,6 +11,7 @@ use App\Models\Drms\Driver;
 use App\Models\Drms\FuelLog;
 use App\Models\Drms\ServiceSchedule;
 use App\Models\Drms\Repair;
+use App\Models\Drms\ReimbursementItem;
 use App\Support\PeriodeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -70,6 +71,13 @@ class AdminOperationalController extends Controller
 
         // Statistik
         $stats = $this->getOperationalStats($businessUnitId, $periodStart, $periodEnd, $filterVehicleId, $filterDriverId);
+        $otherItems = $this->otherCostQuery($businessUnitId, $filterVehicleId, $filterDriverId)
+            ->with(['vehicle', 'request', 'reimbursement.driver'])
+            ->whereBetween('item_date', [$periodStart, $periodEnd])
+            ->orderBy('item_date')
+            ->get();
+        $stats['total_other_cost'] = (float) $otherItems->sum('amount');
+        $stats['total_operational_cost'] += $stats['total_other_cost'];
         $chartData = $this->getMonthlyChartData($businessUnitId, $filterVehicleId, $filterDriverId, $period, $year, $month);
         $efficiencyData = $this->getEfficiencyData($businessUnitId, $filterVehicleId, $filterDriverId);
         $transportDistribution = $this->getTransportDistribution($businessUnitId, $periodStart, $periodEnd, $filterVehicleId, $filterDriverId);
@@ -143,15 +151,18 @@ class AdminOperationalController extends Controller
             }
         }
 
-        usort($vehicleStats, function ($a, $b) {
-            return $b['total_cost'] <=> $a['total_cost'];
-        });
+        $vehicleStats = $this->mergeOtherCosts($vehicleStats, $otherItems);
+        $otherByCategory = collect(self::OTHER_COST_CATEGORIES)->map(fn ($c) => [
+            'label' => ReimbursementItem::CATEGORIES[$c],
+            'total' => (float) $otherItems->where('category', $c)->sum('amount'),
+        ])->values();
 
         $totals = [
             'total_operational_cost' => array_sum(array_column($vehicleStats, 'total_cost')),
             'total_fuel_cost' => array_sum(array_column($vehicleStats, 'fuel_cost')),
             'total_service_cost' => array_sum(array_column($vehicleStats, 'service_cost')),
             'total_repair_cost' => array_sum(array_column($vehicleStats, 'repair_cost')),
+            'total_other_cost' => array_sum(array_column($vehicleStats, 'other_cost')),
             'total_distance' => array_sum(array_column($vehicleStats, 'distance')),
             'total_fuel_liters' => array_sum(array_column($vehicleStats, 'fuel_liters')),
         ];
@@ -170,7 +181,7 @@ class AdminOperationalController extends Controller
             'stats', 'chartData', 'efficiencyData',
             'transportDistribution', 'months', 'years', 'month', 'year',
             'recentLogs', 'isSuperAdmin', 'isAllMonths', 'monthSelect', 'period', 'periodLabel',
-            'vehicleStats', 'totals',
+            'vehicleStats', 'totals', 'otherByCategory',
             'vehicles', 'drivers', 'filterVehicleId', 'filterDriverId',
             'businessUnits', 'filterBusinessUnitId'
         ));
@@ -190,6 +201,13 @@ class AdminOperationalController extends Controller
 
         // Data statistik
         $stats = $this->getOperationalStats($businessUnitId, $periodStart, $periodEnd, $filterVehicleId, $filterDriverId);
+        $otherItems = $this->otherCostQuery($businessUnitId, $filterVehicleId, $filterDriverId)
+            ->with(['vehicle', 'request', 'reimbursement.driver'])
+            ->whereBetween('item_date', [$periodStart, $periodEnd])
+            ->orderBy('item_date')
+            ->get();
+        $stats['total_other_cost'] = (float) $otherItems->sum('amount');
+        $stats['total_operational_cost'] += $stats['total_other_cost'];
         $efficiencyData = $this->getEfficiencyData($businessUnitId, $filterVehicleId, $filterDriverId);
         $transportDistribution = $this->getTransportDistribution($businessUnitId, $periodStart, $periodEnd, $filterVehicleId, $filterDriverId);
 
@@ -257,6 +275,7 @@ class AdminOperationalController extends Controller
         fputcsv($handle, ['Total BBM/Charge', 'Rp ' . number_format($stats['total_fuel_cost'], 0, ',', '.')]);
         fputcsv($handle, ['Total Service', 'Rp ' . number_format($stats['total_service_cost'], 0, ',', '.')]);
         fputcsv($handle, ['Total Perbaikan', 'Rp ' . number_format($stats['total_repair_cost'] ?? 0, 0, ',', '.')]);
+        fputcsv($handle, ['Total Tol, Parkir, Cuci Mobil & Lainnya (Reimburse disetujui)', 'Rp ' . number_format($stats['total_other_cost'], 0, ',', '.')]);
         fputcsv($handle, ['Total Jarak Tempuh', number_format($stats['total_distance'], 0, ',', '.') . ' km']);
         fputcsv($handle, ['Menunggu Verifikasi', $stats['pending_verification'] . ' log']);
         fputcsv($handle, []);
@@ -286,14 +305,16 @@ class AdminOperationalController extends Controller
 
         // Rincian per Kendaraan
         $vehicleStats = $this->getVehicleStatsForPeriod($businessUnitId, $periodStart, $periodEnd, $filterVehicleId, $filterDriverId);
+        $vehicleStats = $this->mergeOtherCosts($vehicleStats, $otherItems);
         fputcsv($handle, ['RINCIAN PER KENDARAAN']);
-        fputcsv($handle, ['Kendaraan', 'BBM/Charge (Rp)', 'Service (Rp)', 'Perbaikan (Rp)', 'Total Biaya (Rp)', 'Jarak (km)', 'Liter/kWh']);
+        fputcsv($handle, ['Kendaraan', 'BBM/Charge (Rp)', 'Service (Rp)', 'Perbaikan (Rp)', 'Tol, Parkir, Cuci Mobil & Lainnya (Rp)', 'Total Biaya (Rp)', 'Jarak (km)', 'Liter/kWh']);
         foreach ($vehicleStats as $v) {
             fputcsv($handle, [
                 $v['plate_number'],
                 number_format($v['fuel_cost'], 0, ',', '.'),
                 number_format($v['service_cost'], 0, ',', '.'),
                 number_format($v['repair_cost'] ?? 0, 0, ',', '.'),
+                number_format($v['other_cost'], 0, ',', '.'),
                 number_format($v['total_cost'], 0, ',', '.'),
                 number_format($v['distance'], 0, ',', '.'),
                 number_format($v['fuel_liters'], 2, ',', '.')
@@ -360,6 +381,23 @@ class AdminOperationalController extends Controller
                 ucfirst($r->status),
                 $r->total_cost,
                 $r->complaint,
+            ]);
+        }
+        fputcsv($handle, []);
+
+        // Biaya lain-lain
+        fputcsv($handle, ['BIAYA TOL, PARKIR, CUCI MOBIL & LAINNYA (Reimburse disetujui)']);
+        fputcsv($handle, ['No. Reimburse', 'Driver', 'Kendaraan', 'Request', 'Tanggal', 'Kategori', 'Keterangan', 'Biaya (Rp)']);
+        foreach ($otherItems as $item) {
+            fputcsv($handle, [
+                $item->reimbursement->reimburse_no ?? '-',
+                $item->reimbursement->driver->name ?? '-',
+                $item->vehicle->plate_number ?? '-',
+                $item->request->request_no ?? '-',
+                $item->item_date->format('Y-m-d'),
+                $item->category_label,
+                $item->description ?? '-',
+                $item->amount,
             ]);
         }
         fputcsv($handle, []);
@@ -543,6 +581,67 @@ class AdminOperationalController extends Controller
         }
     }
 
+    /** Kategori reimburse yang dihitung sebagai "Biaya Lain-lain" (BBM/Charging tidak termasuk). */
+    private const OTHER_COST_CATEGORIES = ['toll', 'parkir', 'cuci_mobil', 'lainnya'];
+
+    /**
+     * Biaya lain-lain (tol, parkir, cuci mobil, lainnya) dari Reimburse yang SUDAH disetujui admin.
+     * BBM/Charging di reimburse sengaja tidak diambil: biayanya sudah dihitung dari FuelLog.
+     * BU mengikuti BU pengajuan (BU driver), karena pengeluaran bisa saja tanpa kendaraan.
+     */
+    private function otherCostQuery($buId = null, $vehicleId = null, $driverId = null)
+    {
+        return ReimbursementItem::where('source_type', ReimbursementItem::SOURCE_EXPENSE)
+            ->whereIn('category', self::OTHER_COST_CATEGORIES)
+            ->where('status', 'approved')
+            ->whereHas('reimbursement', fn ($q) => $q->where('status', 'approved')
+                ->when($buId, fn ($q2) => $q2->where('business_unit_id', $buId))
+                ->when($driverId, fn ($q2) => $q2->where('driver_id', $driverId)))
+            ->when($vehicleId, fn ($q) => $q->where('vehicle_id', $vehicleId));
+    }
+
+    /**
+     * Gabungkan biaya lain-lain ke rincian per kendaraan, urut total biaya terbesar.
+     * Biaya tanpa kendaraan masuk baris "Tanpa kendaraan" (paling bawah) supaya total tetap cocok.
+     */
+    private function mergeOtherCosts(array $vehicleStats, $otherItems): array
+    {
+        $rows = array_map(fn ($v) => $v + ['other_cost' => 0], $vehicleStats);
+        $indexByPlate = array_flip(array_column($rows, 'plate_number'));
+        $noVehicle = null;
+
+        foreach ($otherItems->groupBy(fn ($i) => $i->vehicle->plate_number ?? '') as $plate => $items) {
+            $cost = (float) $items->sum('amount');
+            if (isset($indexByPlate[$plate])) {
+                $rows[$indexByPlate[$plate]]['other_cost'] += $cost;
+                $rows[$indexByPlate[$plate]]['total_cost'] += $cost;
+                continue;
+            }
+            $row = [
+                'id'           => $items->first()->vehicle->id ?? null,
+                'plate_number' => $plate !== '' ? (string) $plate : 'Tanpa kendaraan',
+                'fuel_cost'    => 0,
+                'service_cost' => 0,
+                'repair_cost'  => 0,
+                'other_cost'   => $cost,
+                'total_cost'   => $cost,
+                'distance'     => 0,
+                'fuel_liters'  => 0,
+            ];
+            if ($plate === '') {
+                $noVehicle = $row;
+            } else {
+                $rows[] = $row;
+            }
+        }
+
+        usort($rows, fn ($a, $b) => $b['total_cost'] <=> $a['total_cost']);
+        if ($noVehicle) {
+            $rows[] = $noVehicle;
+        }
+        return $rows;
+    }
+
     /**
      * Tahun data paling awal (BBM/EV, service, perbaikan) untuk Business Unit tersebut.
      * Tidak ada data sama sekali -> tahun berjalan.
@@ -554,6 +653,7 @@ class AdminOperationalController extends Controller
             FuelLog::when($buId, $byBu)->min('filling_date'),
             ServiceSchedule::when($buId, $byBu)->min('service_date'),
             Repair::when($buId, $byBu)->min('report_date'),
+            $this->otherCostQuery($buId)->min('item_date'),
         ]);
         return !empty($dates) ? (int) \Carbon\Carbon::parse(min($dates))->year : (int) now()->year;
     }
@@ -686,17 +786,21 @@ class AdminOperationalController extends Controller
         if ($vehicleId) $repairQuery->where('vehicle_id', $vehicleId);
         $repairMap = $grouped($repairQuery, 'report_date', 'total_cost');
 
+        $otherMap = $grouped($this->otherCostQuery($buId, $vehicleId, $driverId), 'item_date', 'amount');
+
         $data = [];
         foreach ($labels as $label) {
             $fuel = (float) ($fuelMap[$label] ?? 0);
             $service = (float) ($serviceMap[$label] ?? 0);
             $repair = (float) ($repairMap[$label] ?? 0);
+            $other = (float) ($otherMap[$label] ?? 0);
             $data[] = [
                 'month'   => $label,
                 'fuel'    => $fuel,
                 'service' => $service,
                 'repair'  => $repair,
-                'total'   => $fuel + $service + $repair,
+                'other'   => $other,
+                'total'   => $fuel + $service + $repair + $other,
             ];
         }
         return $data;

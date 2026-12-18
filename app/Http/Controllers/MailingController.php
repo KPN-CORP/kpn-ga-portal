@@ -13,9 +13,17 @@ use Illuminate\Support\Facades\Log;
 use App\Models\GaFile;
 use Illuminate\Support\Facades\Storage;
 use App\Services\FileCacheService;
+use App\Models\User;
+use App\Notifications\MailingDiLantai47;
+use Illuminate\Support\Facades\Validator;
 
 class MailingController extends Controller
 {
+    /** Pencarian & scan tanpa tanggal melihat sekian hari ke belakang. */
+    private const HARI_CARI = 14;
+
+    private const LANTAI = [41, 42, 43, 45, 46, 47];
+
     // ================= HELPER FUNCTIONS =================
     private function getUserAccess()
     {
@@ -215,7 +223,14 @@ class MailingController extends Controller
 
         // withQueryString(): link halaman berikutnya membawa semua filter (search, start_date, end_date)
         $mailings = $query->orderBy('mailing_tanggal_selesai', 'desc')->paginate(50)->withQueryString();
-        return view('mailing.index', compact('mailings', 'canViewAll', 'pelangganId'));
+
+        // User biasa: dokumen miliknya yang tercatat masih di Lantai 47 (tujuan notifikasi lonceng)
+        $siapDiambil = $canViewAll ? collect() : $this->applyAccessFilter(
+            Mailing::where('mailing_status', 'Lantai 47')
+                ->where('mailing_tanggal_input', '>=', today()->subDays(self::HARI_CARI))
+        )->orderByDesc('mailing_tanggal_ob47')->limit(20)->get();
+
+        return view('mailing.index', compact('mailings', 'canViewAll', 'pelangganId', 'siapDiambil'));
     }
 
     /**
@@ -265,44 +280,218 @@ class MailingController extends Controller
         return view('mailing.chart', compact('tahun', 'years', 'labels', 'counts', 'total', 'jmlBulanIni', 'maxJml', 'bulanTertinggi', 'bulanBerjalan'));
     }
 
-    public function proses()
+    public function proses(Request $request)
     {
         $this->authorizeMailingAdmin();
-        $today = Carbon::now()->format('Y-m-d');
-        $query = Mailing::whereIn('mailing_status', ['Mailing Room', 'Lantai 47']);
-        $query = $this->applyAccessFilter($query);
-        $accessMenu = $this->getUserAccess();
-        $canViewAll = $accessMenu && isset($accessMenu->mailing_proses) && $accessMenu->mailing_proses == 1;
+        $canViewAll = true;
         $pelangganId = $this->getPelangganId();
 
-        // filled(): jika input tanggal dikosongkan, tetap pakai default hari ini (bukan null)
-        $startDate = request()->filled('start_date') ? request('start_date') : $today;
-        $endDate = request()->filled('end_date') ? request('end_date') : $today;
-        $query->whereDate('mailing_tanggal_input', '>=', $startDate)
-              ->whereDate('mailing_tanggal_input', '<=', $endDate);
+        [$mulai, $akhir] = $this->rentangProses($request);
+        $kata = trim((string) $request->input('search'));
 
-        if (request('search')) {
-            $searchTerm = request('search');
-            $query->where(function($q) use ($searchTerm) {
-                $q->where('mailing_resi', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('mailing_pengirim', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('mailing_penerima', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('mailing_expedisi', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('mailing_lantai', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('mailing_keterangan', 'like', '%' . $searchTerm . '%');
-            });
+        $query = Mailing::whereIn('mailing_status', ['Mailing Room', 'Lantai 47'])
+            ->where('mailing_tanggal_input', '>=', $mulai)
+            ->where('mailing_tanggal_input', '<', $akhir->copy()->addDay());
+
+        if ($kata !== '') {
+            $this->filterKata($query, $kata);
         }
-        if (request('status') && in_array(request('status'), ['Mailing Room', 'Lantai 47'])) {
-            $query->where('mailing_status', request('status'));
+        if ($request->filled('lantai')) {
+            $query->where('mailing_lantai', $request->input('lantai'));
         }
-        if (request('lantai')) {
-            $query->where('mailing_lantai', request('lantai'));
+
+        // Jumlah per tab dihitung sebelum filter status, supaya angka tab lain tetap terlihat
+        $jumlahStatus = (clone $query)->selectRaw('mailing_status, COUNT(*) as jml')
+            ->groupBy('mailing_status')->pluck('jml', 'mailing_status');
+
+        if (in_array($request->input('status'), ['Mailing Room', 'Lantai 47'], true)) {
+            $query->where('mailing_status', $request->input('status'));
         }
 
         $mailings = $query->orderBy('mailing_tanggal_input', 'desc')->paginate(50)->withQueryString();
-        $pelanggans = Pelanggan::orderBy('nama_pelanggan', 'asc')->get();
+        $pelanggans = Pelanggan::orderBy('nama_pelanggan', 'asc')->get(['id_pelanggan', 'nama_pelanggan']);
 
-        return view('mailing.proses', compact('mailings', 'pelanggans', 'today', 'canViewAll', 'pelangganId'));
+        // Dicari tetapi sudah diserahkan: beri tahu, jangan hanya "tidak ada data"
+        $sudahSelesai = collect();
+        if ($kata !== '') {
+            $selesai = Mailing::where('mailing_status', 'Selesai')
+                ->where('mailing_tanggal_input', '>=', $mulai)
+                ->where('mailing_tanggal_input', '<', $akhir->copy()->addDay());
+            $this->filterKata($selesai, $kata);
+            $sudahSelesai = $selesai->orderByDesc('mailing_tanggal_selesai')->limit(5)->get();
+        }
+
+        return view('mailing.proses', compact(
+            'mailings', 'pelanggans', 'canViewAll', 'pelangganId', 'mulai', 'akhir', 'jumlahStatus', 'sudahSelesai'
+        ) + ['hariCari' => self::HARI_CARI, 'daftarLantai' => self::LANTAI]);
+    }
+
+    /**
+     * Rentang tanggal halaman Proses. Tanggal yang diisi user selalu dipakai.
+     * Tanpa tanggal: hari ini, atau HARI_CARI hari terakhir bila sedang mencari.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function rentangProses(Request $request): array
+    {
+        $baca = function (string $key) use ($request): ?Carbon {
+            try {
+                return $request->filled($key) ? Carbon::createFromFormat('!Y-m-d', $request->input($key)) : null;
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
+
+        $mulai = $baca('start_date');
+        $akhir = $baca('end_date');
+
+        if (!$mulai && !$akhir) {
+            $mencari = trim((string) $request->input('search')) !== '';
+            return [$mencari ? today()->subDays(self::HARI_CARI) : today(), today()];
+        }
+
+        $akhir ??= $mulai->greaterThan(today()) ? $mulai->copy() : today();
+        $mulai ??= $akhir->copy()->subDays(self::HARI_CARI);
+
+        return [$mulai, $akhir];
+    }
+
+    private function filterKata($query, string $kata): void
+    {
+        $like = '%' . addcslashes($kata, '\\%_') . '%';
+        $query->where(function ($q) use ($like) {
+            foreach (['resi', 'pengirim', 'penerima', 'expedisi', 'lantai', 'keterangan'] as $kolom) {
+                $q->orWhere('mailing_' . $kolom, 'like', $like);
+            }
+        });
+    }
+
+    /**
+     * Cari resi untuk scan barcode: yang sama persis dulu, baru yang mengandung kode itu
+     * (sebagian resi diketik dengan teks tambahan, mis. "8806089021-FIRST LOGSTIK").
+     */
+    public function cariResi(Request $request)
+    {
+        $this->authorizeMailingAdmin();
+        $resi = trim((string) $request->input('resi'));
+        if (mb_strlen($resi) < 4 || mb_strlen($resi) > 100) {
+            return response()->json(['persis' => false, 'data' => []]);
+        }
+
+        $dasar = fn () => Mailing::whereIn('mailing_status', ['Mailing Room', 'Lantai 47', 'Selesai'])
+            ->where('mailing_tanggal_input', '>=', today()->subDays(self::HARI_CARI))
+            ->orderByRaw("mailing_status = 'Selesai'")
+            ->orderByDesc('id_mailing')
+            ->limit(10);
+
+        $hasil = $dasar()->where('mailing_resi', $resi)->get();
+        $persis = $hasil->isNotEmpty();
+        if (!$persis && !$request->boolean('persis')) {
+            $hasil = $dasar()->where('mailing_resi', 'like', '%' . addcslashes($resi, '\\%_') . '%')->get();
+        }
+
+        return response()->json([
+            'persis' => $persis,
+            'data' => $hasil->map(fn (Mailing $m) => [
+                'id' => (string) $m->id_mailing,
+                'resi' => $m->mailing_resi,
+                'pengirim' => $m->mailing_pengirim,
+                'penerima' => $m->mailing_penerima,
+                'lantai' => $m->mailing_lantai,
+                'ekspedisi' => $m->mailing_expedisi,
+                'status' => $m->mailing_status,
+                'tanggal_input' => $m->mailing_tanggal_input?->format('d M Y, H:i'),
+                'diterima_oleh' => $m->mailing_penerima_distribusi,
+                'tanggal_selesai' => $m->mailing_tanggal_selesai?->format('d M Y, H:i'),
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * Saran "Diterima oleh": nama terdaftar yang mirip nama di paket, lalu orang yang biasa
+     * mengambil untuk nama tersebut. Yang menerima sering bukan orang yang dituju
+     * (1 tim / sudah resign), jadi ini hanya saran dan tidak pernah terisi otomatis.
+     */
+    public function saranPenerima(Request $request)
+    {
+        $this->authorizeMailingAdmin();
+        $ids = array_slice(array_filter((array) $request->input('ids', []), 'is_numeric'), 0, 200);
+        $tujuan = Mailing::whereIn('id_mailing', $ids)->pluck('mailing_penerima')
+            ->map(fn ($n) => trim((string) $n))->filter()
+            ->unique(fn ($n) => mb_strtolower($n))->take(10)->values();
+
+        if ($tujuan->isEmpty()) {
+            return response()->json(['tujuan' => [], 'saran' => []]);
+        }
+
+        $riwayat = Mailing::where('mailing_status', 'Selesai')
+            ->whereIn('mailing_penerima', $tujuan)
+            ->where('mailing_tanggal_input', '>=', now()->subDays(180))
+            ->where('mailing_penerima_distribusi', '<>', '')
+            ->selectRaw('mailing_penerima_distribusi as nama, COUNT(*) as jml')
+            ->groupBy('mailing_penerima_distribusi')
+            ->orderByDesc('jml')->limit(8)->get();
+
+        // tb_pelanggan beda collation dengan tb_mailing, jadi query terpisah (bukan JOIN)
+        $terdaftar = Pelanggan::whereIn('nama_pelanggan', $riwayat->pluck('nama'))
+            ->get(['id_pelanggan', 'nama_pelanggan'])
+            ->keyBy(fn ($p) => mb_strtolower(trim($p->nama_pelanggan)));
+
+        $saran = [];
+        $tambah = function (string $nama, $id, int $kali) use (&$saran) {
+            $key = mb_strtolower(trim($nama));
+            $saran[$key] ??= ['id' => $id ? (string) $id : '', 'nama' => trim($nama), 'kali' => $kali];
+        };
+
+        foreach ($tujuan as $nama) {
+            if (mb_strlen($nama) < 3) {
+                continue;
+            }
+            Pelanggan::where('nama_pelanggan', 'like', addcslashes($nama, '\\%_') . '%')
+                ->orderBy('nama_pelanggan')->limit(3)->get(['id_pelanggan', 'nama_pelanggan'])
+                ->each(function ($p) use ($tambah, $riwayat) {
+                    $kali = $riwayat->first(fn ($r) => mb_strtolower(trim($r->nama)) === mb_strtolower(trim($p->nama_pelanggan)));
+                    $tambah($p->nama_pelanggan, $p->id_pelanggan, (int) ($kali->jml ?? 0));
+                });
+        }
+        foreach ($riwayat as $r) {
+            $tambah($r->nama, $terdaftar[mb_strtolower(trim($r->nama))]->id_pelanggan ?? null, (int) $r->jml);
+        }
+
+        // Nama terdaftar didahulukan karena arsipnya akan muncul di akun penerima
+        $saran = collect($saran)->sortBy([
+            fn ($a, $b) => ($b['id'] !== '') <=> ($a['id'] !== ''),
+            fn ($a, $b) => $b['kali'] <=> $a['kali'],
+        ])->take(8)->values();
+
+        return response()->json(['tujuan' => $tujuan, 'saran' => $saran]);
+    }
+
+    /**
+     * Notifikasi lonceng ke orang yang dituju, hanya bila nama di paket cocok dengan tepat satu pelanggan.
+     * Gagal kirim tidak boleh menggagalkan perpindahan status.
+     */
+    private function notifikasiLantai47(iterable $mailings): void
+    {
+        try {
+            $perNama = collect($mailings)->groupBy(fn ($m) => mb_strtolower(trim((string) $m->mailing_penerima)))->forget('');
+            if ($perNama->isEmpty()) {
+                return;
+            }
+            $pelanggan = Pelanggan::whereIn('nama_pelanggan', $perNama->keys())->whereNotNull('id_login')
+                ->get(['id_login', 'nama_pelanggan'])
+                ->groupBy(fn ($p) => mb_strtolower(trim($p->nama_pelanggan)));
+
+            foreach ($perNama as $nama => $items) {
+                $cocok = $pelanggan->get($nama);
+                if ($cocok && $cocok->count() === 1) {
+                    User::find($cocok->first()->id_login)
+                        ?->notify(new MailingDiLantai47($items->pluck('mailing_resi')->all()));
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notifikasi mailing Lantai 47 gagal: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -315,6 +504,8 @@ class MailingController extends Controller
             'mailing_ids' => 'required|array|min:1',
             'mailing_ids.*' => 'exists:tb_mailing,id_mailing',
             'mailing_foto' => 'required|image', // tanpa max, karena batasan sudah di .user.ini
+            'penerima_id' => 'nullable|exists:tb_pelanggan,id_pelanggan',
+            'mailing_penerima_distribusi' => 'required|string|max:100',
         ]);
 
         DB::beginTransaction();
@@ -345,16 +536,16 @@ class MailingController extends Controller
             }
 
             // Tentukan penerima
-            $penerimaNama = '';
-            if ($request->filled('penerima_id')) {
-                $pelanggan = Pelanggan::find($request->penerima_id);
-                $penerimaNama = $pelanggan ? $pelanggan->nama_pelanggan : '';
-            } elseif ($request->filled('mailing_penerima_distribusi')) {
-                $penerimaNama = $request->mailing_penerima_distribusi;
-            }
+            $pelanggan = $request->filled('penerima_id') ? Pelanggan::find($request->penerima_id) : null;
+            $penerimaNama = trim($pelanggan ? $pelanggan->nama_pelanggan : (string) $request->mailing_penerima_distribusi);
 
             $now = now()->format('Y-m-d H:i:s');
             $userId = auth()->id();
+
+            // Format "Pelanggan ID: X - Nama" dibaca applyAccessFilter(), jadi arsip langsung
+            // terlihat di akun penerima (cron_mailing_update melewati baris yang sudah punya).
+            $catatan = " | Selesai: {$now} oleh {$penerimaNama}"
+                . ($pelanggan ? " | Pelanggan ID: {$pelanggan->id_pelanggan} - {$penerimaNama}" : '');
 
             $updated = DB::table('tb_mailing')
                 ->whereIn('id_mailing', $request->mailing_ids)
@@ -365,7 +556,7 @@ class MailingController extends Controller
                     'mailing_selesai_by' => $userId,
                     'mailing_foto' => $storedPath,
                     'mailing_penerima_distribusi' => $penerimaNama,
-                    'mailing_keterangan' => DB::raw("CONCAT(COALESCE(mailing_keterangan, ''), ' | Selesai: {$now} oleh {$penerimaNama}')"),
+                    'mailing_keterangan' => DB::raw("CONCAT(COALESCE(mailing_keterangan, ''), " . DB::getPdo()->quote($catatan) . ')'),
                     'updated_at' => $now
                 ]);
 
@@ -446,50 +637,88 @@ class MailingController extends Controller
     public function storeBulk(Request $request)
     {
         $this->authorizeMailingAdmin();
-        // sama seperti kode Anda sebelumnya, tidak perlu kompresi di sini
-        try {
-            $request->validate(['mailings' => 'required|array|min:1']);
-            $count = 0;
-            foreach ($request->mailings as $mailingData) {
-                try {
-                    $ekspedisiNama = $mailingData['id_ekspedisi_input'] ?? 'Unknown';
-                    $ekspedisiId = $mailingData['id_ekspedisi'] ?? null;
-                    if ($ekspedisiId && is_numeric($ekspedisiId)) {
-                        $ekspedisi = Ekspedisi::find($ekspedisiId);
-                        if ($ekspedisi) $ekspedisiNama = $ekspedisi->nama_ekspedisi;
-                    }
-                    $user = Auth::user();
-                    $pelanggan = Pelanggan::where('id_login', $user->id)->first();
-                    $keteranganAwal = $pelanggan ? "Pelanggan ID: {$pelanggan->id_pelanggan} - {$pelanggan->nama_pelanggan}" : '';
-                    Mailing::create([
-                        'mailing_resi' => $mailingData['mailing_resi'] ?? '',
-                        'mailing_pengirim' => $mailingData['mailing_pengirim'] ?? '',
-                        'mailing_penerima' => $mailingData['mailing_penerima'] ?? '',
-                        'mailing_lantai' => $mailingData['mailing_lantai'] ?? null,
-                        'mailing_expedisi' => $ekspedisiNama,
-                        'mailing_status' => 'Mailing Room',
-                        'mailing_prioritas' => 'Normal',
-                        'mailing_tanggal_input' => now(),
-                        'mailing_input_by' => $user->id,
-                        'mailing_keterangan' => $keteranganAwal,
-                    ]);
-                    $count++;
-                } catch (\Exception $e) { continue; }
+        $request->validate(['mailings' => 'required|array|min:1']);
+
+        $user = Auth::user();
+        $pelanggan = Pelanggan::where('id_login', $user->id)->first();
+        $keteranganAwal = $pelanggan ? "Pelanggan ID: {$pelanggan->id_pelanggan} - {$pelanggan->nama_pelanggan}" : '';
+        $ekspedisi = Ekspedisi::pluck('nama_ekspedisi', 'id_ekspedisi')->map(fn ($n) => $this->rapikan($n));
+
+        $count = 0;
+        $gagal = [];
+        foreach ($request->input('mailings') as $baris) {
+            $baris = collect(is_array($baris) ? $baris : [])
+                ->only(['mailing_resi', 'mailing_pengirim', 'mailing_penerima', 'mailing_lantai', 'id_ekspedisi'])
+                ->map(fn ($v) => is_scalar($v) ? trim((string) $v) : '')->all();
+
+            $validator = Validator::make($baris, [
+                'mailing_resi' => 'required|max:100',
+                'mailing_pengirim' => 'required|max:100',
+                'mailing_penerima' => 'required|max:100',
+                'mailing_lantai' => 'required|in:' . implode(',', self::LANTAI),
+                'id_ekspedisi' => 'required|in:' . $ekspedisi->keys()->implode(','),
+            ], [
+                'required' => ':attribute belum diisi',
+                'max' => ':attribute terlalu panjang (maks. :max huruf)',
+                'in' => ':attribute tidak dikenal',
+            ], [
+                'mailing_resi' => 'Resi', 'mailing_pengirim' => 'Pengirim', 'mailing_penerima' => 'Penerima',
+                'mailing_lantai' => 'Lantai', 'id_ekspedisi' => 'Ekspedisi',
+            ]);
+
+            if ($validator->fails()) {
+                $gagal[] = $baris + ['alasan' => implode(', ', $validator->errors()->all())];
+                continue;
             }
-            if ($count > 0) {
-                return redirect()->route('mailing.proses')->with('success', "✅ {$count} mailing berhasil ditambahkan!");
+
+            try {
+                Mailing::create([
+                    'mailing_resi' => $baris['mailing_resi'],
+                    'mailing_pengirim' => $baris['mailing_pengirim'],
+                    'mailing_penerima' => $baris['mailing_penerima'],
+                    'mailing_lantai' => $baris['mailing_lantai'],
+                    'mailing_expedisi' => $ekspedisi[$baris['id_ekspedisi']],
+                    'mailing_status' => 'Mailing Room',
+                    'mailing_prioritas' => 'Normal',
+                    'mailing_tanggal_input' => now(),
+                    'mailing_input_by' => $user->id,
+                    'mailing_keterangan' => $keteranganAwal,
+                ]);
+                $count++;
+            } catch (\Throwable $e) {
+                Log::error('Input mailing gagal: ' . $e->getMessage());
+                $gagal[] = $baris + ['alasan' => 'Gagal disimpan ke database, coba simpan lagi'];
             }
-            return back()->with('error', 'Tidak ada data yang berhasil disimpan.');
-        } catch (\Exception $e) {
-            return back()->with('error', 'Error: ' . $e->getMessage());
         }
+
+        // Baris gagal dikembalikan ke form supaya tidak hilang dan tidak perlu diketik ulang
+        if ($gagal) {
+            $redirect = redirect()->route('mailing.create')->with('baris_gagal', $gagal)
+                ->with('error', count($gagal) . ' mailing BELUM tersimpan. Perbaiki baris di bawah lalu simpan lagi.');
+            return $count > 0 ? $redirect->with('success', "{$count} mailing berhasil ditambahkan.") : $redirect;
+        }
+
+        return redirect()->route('mailing.proses')->with('success', "✅ {$count} mailing berhasil ditambahkan!");
+    }
+
+    /** Sebagian nama ekspedisi di database berisi baris baru / spasi khusus. */
+    private function rapikan(?string $teks): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', (string) $teks));
     }
 
     public function create()
     {
         $this->authorizeMailingAdmin();
-        $ekspedisi = Ekspedisi::orderBy('nama_ekspedisi')->get();
-        return view('mailing.create', compact('ekspedisi'));
+        $ekspedisi = Ekspedisi::orderBy('nama_ekspedisi')->get(['id_ekspedisi', 'nama_ekspedisi'])
+            ->map(fn ($e) => ['id' => $e->id_ekspedisi, 'nama' => $this->rapikan($e->nama_ekspedisi)]);
+        $pelanggans = Pelanggan::orderBy('nama_pelanggan')->pluck('nama_pelanggan')
+            ->map(fn ($n) => trim((string) $n))->filter()->unique()->values();
+
+        return view('mailing.create', compact('ekspedisi', 'pelanggans') + [
+            'daftarLantai' => self::LANTAI,
+            'barisGagal' => session('baris_gagal', []),
+        ]);
     }
 
     /**
@@ -523,10 +752,13 @@ class MailingController extends Controller
         $this->authorizeMailingAdmin();
         $request->validate(['mailing_ids' => 'required|array|min:1', 'mailing_ids.*' => 'exists:tb_mailing,id_mailing']);
         try {
+            $pindah = Mailing::whereIn('id_mailing', $request->mailing_ids)
+                ->where('mailing_status', 'Mailing Room')->get(['id_mailing', 'mailing_resi', 'mailing_penerima']);
             $updated = DB::table('tb_mailing')
-                ->whereIn('id_mailing', $request->mailing_ids)
+                ->whereIn('id_mailing', $pindah->pluck('id_mailing'))
                 ->where('mailing_status', 'Mailing Room')
                 ->update(['mailing_status' => 'Lantai 47', 'mailing_tanggal_ob47' => now(), 'mailing_ob47_by' => auth()->id()]);
+            $this->notifikasiLantai47($pindah);
             return redirect()->route('mailing.proses')->with('success', "✅ {$updated} mailing dipindahkan ke Lantai 47");
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal memproses: ' . $e->getMessage());
@@ -571,6 +803,7 @@ class MailingController extends Controller
             $mailing = Mailing::findOrFail($id);
             if ($mailing->mailing_status !== 'Mailing Room') return back()->with('error', 'Status harus "Mailing Room"');
             $mailing->update(['mailing_status' => 'Lantai 47', 'mailing_tanggal_ob47' => now(), 'mailing_ob47_by' => auth()->id()]);
+            $this->notifikasiLantai47([$mailing]);
             return back()->with('success', 'Status berhasil diperbarui ke Lantai 47');
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal: ' . $e->getMessage());

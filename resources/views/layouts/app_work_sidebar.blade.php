@@ -143,6 +143,15 @@
                             <span>Laporan Bulanan</span>
                         </a>
                     </li>
+                    @if(auth()->user() && (auth()->user()->isWorkUser() || auth()->user()->isWorkAdmin()))
+                    <li>
+                        <a href="{{ route('work-reports.input-harian.index') }}" title="Input Harian"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('work-reports.input-harian.*') ? 'active' : '' }}">
+                            <i class="fas fa-calendar-check w-5 mr-3 text-gray-400"></i>
+                            <span>Input Harian</span>
+                        </a>
+                    </li>
+                    @endif
                     @if(auth()->user() && auth()->user()->canSetWorkTarget())
                     <li>
                         <a href="{{ route('work-reports.targets.index') }}" title="Target Pekerjaan"

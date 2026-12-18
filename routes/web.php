@@ -59,10 +59,12 @@ use App\Http\Controllers\Drms\RepairController;
 use App\Http\Controllers\Drms\FuelLogController;
 use App\Http\Controllers\Drms\Ocr_FuelLogController; // OCR
 use App\Http\Controllers\Drms\Ocr_JobController; // OCR
+use App\Http\Controllers\Drms\Ocr_MonitorController; // OCR
 use App\Http\Controllers\Drms\AdminReimbursementController;
 use App\Http\Controllers\Work\WorkReportController;
 use App\Http\Controllers\Work\WorkReportCategoryController;
 use App\Http\Controllers\Work\WorkReportTargetController;
+use App\Http\Controllers\Work\WorkReportCountController;
 use App\Http\Controllers\Memos\MemosController;
 use App\Http\Controllers\Memos\MemoTemplateController;
 use App\Http\Controllers\Apartemen\EmployeeSearchController;
@@ -208,6 +210,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/bulk-lantai47', [MailingController::class, 'bulkLantai47'])->name('bulk-lantai47');
         Route::post('/bulk-selesai', [MailingController::class, 'bulkSelesai'])->name('bulk-selesai');
         Route::get('/pelanggans', [MailingController::class, 'getPelanggans'])->name('get-pelanggans');
+        // JSON untuk scan barcode, peringatan resi ganda, dan saran nama penerima (khusus admin mailing)
+        Route::get('/cari-resi', [MailingController::class, 'cariResi'])->name('cari-resi');
+        Route::get('/saran-penerima', [MailingController::class, 'saranPenerima'])->name('saran-penerima');
         Route::get('/foto/{id}', [MailingController::class, 'viewFoto'])->name('view-foto');
     });
 
@@ -491,6 +496,9 @@ Route::middleware(['auth'])->group(function () {
                 ->name('admin.operational.export');
             Route::get('/monitoring-logs', [AdminOperationalController::class, 'monitoringLogs'])
                 ->name('admin.monitoring.logs');
+            // Monitor OCR: hanya user dengan drms_ocr_monitor = 1 (tb_access_menu)
+            Route::get('/ocr-monitor', [Ocr_MonitorController::class, 'index'])
+                ->name('admin.ocr-monitor');
         });
 
         
@@ -819,6 +827,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/chart', [WorkReportController::class, 'chart'])->name('chart');
         Route::get('/tiket-lama', [WorkReportController::class, 'tiketLamaCari'])->name('tiket-lama.cari');
         Route::get('/tiket-lama/{id}', [WorkReportController::class, 'tiketLamaDetail'])->whereNumber('id')->name('tiket-lama.detail');
+        Route::get('/input-harian', [WorkReportCountController::class, 'index'])->name('input-harian.index');
+        Route::post('/input-harian', [WorkReportCountController::class, 'store'])->name('input-harian.store');
         Route::get('/targets', [WorkReportTargetController::class, 'index'])->name('targets.index');
         Route::post('/targets', [WorkReportTargetController::class, 'store'])->name('targets.store');
         Route::get('/{workReport}/edit', [WorkReportController::class, 'edit'])->name('edit');

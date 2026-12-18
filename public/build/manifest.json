@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-CAvVjSzI.css",
+    "file": "assets/app-8D5rghJG.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,5 +13,18 @@
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
+  },
+  "resources/js/mailing-scanner.js": {
+    "file": "assets/mailing-scanner-D5tFdXJH.js",
+    "name": "mailing-scanner",
+    "src": "resources/js/mailing-scanner.js",
+    "isEntry": true,
+    "assets": [
+      "assets/zxing_reader-xXr49bmf.wasm"
+    ]
+  },
+  "resources/vendor/zxing/zxing_reader.wasm": {
+    "file": "assets/zxing_reader-xXr49bmf.wasm",
+    "src": "resources/vendor/zxing/zxing_reader.wasm"
   }
 }

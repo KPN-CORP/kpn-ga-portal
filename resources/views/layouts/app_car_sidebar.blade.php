@@ -404,6 +404,19 @@
                 </ul>
                 @endif
 
+                @if(auth()->user() && auth()->user()->canViewOcrMonitor())
+                {{-- Monitor OCR: tampil hanya bila drms_ocr_monitor aktif di Setting Access --}}
+                <ul class="space-y-1 mt-1">
+                    <li>
+                        <a href="{{ route('drms.admin.ocr-monitor') }}" title="Monitor OCR"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.admin.ocr-monitor') ? 'active' : '' }}">
+                            <i class="fas fa-camera w-5 mr-3 text-gray-400"></i>
+                            <span>Monitor OCR</span>
+                        </a>
+                    </li>
+                </ul>
+                @endif
+
                 @if(auth()->user() && auth()->user()->isDrmsAdmin())
                 {{-- Dashboard Grafik: paling bawah sidebar (di bawah Peta Kendaraan untuk superadmin) --}}
                 <ul class="space-y-1 mt-1">

@@ -10,6 +10,7 @@ use App\Services\WorkReportHelpdeskException;
 use App\Services\WorkReportHelpdeskSync;
 use Illuminate\Validation\ValidationException;
 use App\Models\Work\WorkReportCategory;
+use App\Models\Work\WorkReportCount;
 use App\Models\Work\WorkReportTarget;
 use App\Models\Work\WorkReportLog;
 use Illuminate\Http\Request;
@@ -72,7 +73,8 @@ class WorkReportController extends Controller
 
     public function create()
     {
-        $categories = WorkReportCategory::orderBy('name')->get();
+        // Kategori "Input angka" diisi lewat Input Harian, jadi tidak bisa dipilih di sini
+        $categories = WorkReportCategory::where('input_angka', false)->orderBy('name')->get();
 
         // Tiket helpdesk (ON_PROCESS) yang ditangani user ini (full akses: semua tiket) -> bisa dipilih untuk diambil datanya
         $tikets = WorkReportHelpdeskSync::tiketUntukUser(Auth::user());
@@ -146,7 +148,7 @@ class WorkReportController extends Controller
         }
         $t->load(['kategori', 'lampiran', 'ditugaskanKe']);
 
-        $catByName = WorkReportCategory::all()->keyBy(function ($c) {
+        $catByName = WorkReportCategory::where('input_angka', false)->get()->keyBy(function ($c) {
             return mb_strtolower(trim($c->name));
         });
         $katNama = optional($t->kategori)->nama;
@@ -189,13 +191,26 @@ class WorkReportController extends Controller
         }
     }
 
+    /** Kategori harus ada dan bukan "Input angka" (kecuali $kecualiId: kategori lama laporan yang sedang diedit). */
+    private function kategoriLaporanRule($kecualiId = null)
+    {
+        return function ($attribute, $value, $fail) use ($kecualiId) {
+            $kategori = is_scalar($value) ? WorkReportCategory::find($value) : null;
+            if (!$kategori) {
+                $fail('Kategori tidak ditemukan.');
+            } elseif ($kategori->input_angka && $kategori->id != $kecualiId) {
+                $fail('Kategori ini diisi lewat menu Input Harian, bukan laporan.');
+            }
+        };
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
             'help_tiket_id' => 'nullable|integer',
             'tiket_lama_id' => 'nullable|integer',
             'tiket_lama_foto_selesai' => 'nullable|integer',
-            'category_id'   => 'required|exists:work_report_categories,id',
+            'category_id'   => ['required', $this->kategoriLaporanRule()],
             'photo_before'  => 'nullable|image|max:50000',
             'photo_after'   => 'nullable|image|max:50000',
             'floor'         => 'required|string|max:50',
@@ -319,7 +334,10 @@ class WorkReportController extends Controller
             abort(403, 'Laporan tidak dapat diedit karena sudah melewati 12 jam atau Anda bukan pembuat.');
         }
 
-        $categories = WorkReportCategory::orderBy('name')->get();
+        // Kategori "Input angka" disembunyikan, kecuali kategori laporan ini sendiri
+        $categories = WorkReportCategory::where('input_angka', false)
+            ->orWhere('id', $workReport->category_id)
+            ->orderBy('name')->get();
         return view('work-reports.edit', compact('workReport', 'categories'));
     }
 
@@ -330,7 +348,7 @@ class WorkReportController extends Controller
         }
 
         $validated = $request->validate([
-            'category_id'   => 'required|exists:work_report_categories,id',
+            'category_id'   => ['required', $this->kategoriLaporanRule($workReport->category_id)],
             'photo_before'  => 'nullable|image|max:50000',
             'photo_after'   => 'nullable|image|max:50000',
             'floor'         => 'required|string|max:50',
@@ -578,9 +596,21 @@ class WorkReportController extends Controller
         // Ambil semua kategori untuk filter dan grafik
         $categories = WorkReportCategory::orderBy('name')->get();
         $chartLabels = $categories->pluck('name')->toArray();
+
+        // Realisasi dari Input Harian (angka) ikut dijumlahkan di grafik Realisasi vs Target.
+        // Angka tidak punya lokasi, jadi tidak dihitung saat filter lokasi dipakai.
+        $counts = collect();
+        if ($chartType === 'target' && !$location) {
+            $counts = WorkReportCount::with(['category', 'updater'])
+                ->whereBetween('count_date', [$startDate->toDateString(), $endDate->toDateString()])
+                ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
+                ->get();
+        }
+        $countStats = $counts->groupBy('category_id')->map(fn ($items) => $items->sum('qty'));
+
         $chartData = [];
         foreach ($categories as $cat) {
-            $chartData[] = $categoryStats->get($cat->id, 0);
+            $chartData[] = $categoryStats->get($cat->id, 0) + $countStats->get($cat->id, 0);
         }
 
         // Target (hanya dipakai saat chart_type = target). Target disimpan per tahun;
@@ -616,7 +646,17 @@ class WorkReportController extends Controller
                 'desk'      => (string) $r->description,
                 'oleh'      => optional($r->creator)->name ?? '-',
             ];
-        })->all();
+        })->concat($counts->map(fn ($c) => [
+            'id'        => -(int) $c->id, // minus = baris Input Harian, agar tidak bentrok dengan id laporan
+            'cid'       => (int) $c->category_id,
+            'jumlah'    => $c->qty,
+            'tgl'       => $c->count_date->format('Y-m-d'),
+            'tgl_label' => $c->count_date->isoFormat('D MMM Y'),
+            'jam'       => '',
+            'lokasi'    => 'Jumlah: ' . $c->qty,
+            'desk'      => (string) ($c->note ?: 'Input harian'),
+            'oleh'      => optional($c->updater)->name ?? '-',
+        ]))->sortByDesc('tgl')->values()->all();
 
         // Statistik harian
         $dailyStats = $reports->groupBy(function ($item) {

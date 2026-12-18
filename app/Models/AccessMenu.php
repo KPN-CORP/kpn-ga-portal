@@ -40,6 +40,7 @@ class AccessMenu extends Model
         'drms_admin',
         'drms_superadmin',
         'drms_voucher_lintas_area', // boleh memberi voucher dari area lain ke request (BU tetap dibatasi)
+        'drms_ocr_monitor', // boleh melihat halaman Monitor OCR DRMS
         'work_user',      // tambah
         'work_admin',     // tambah
         'work_target',    // boleh mengisi target tahunan Work Reports
@@ -77,6 +78,7 @@ class AccessMenu extends Model
         'drms_admin'=> 'boolean',
         'drms_superadmin'=> 'boolean',
         'drms_voucher_lintas_area' => 'boolean',
+        'drms_ocr_monitor' => 'boolean',
         'work_user' => 'boolean',   // tambah
         'work_admin' => 'boolean',  // tambah
         'work_target' => 'boolean', // boleh mengisi target tahunan Work Reports

@@ -45,6 +45,9 @@ class NotificationPresenter
         \App\Notifications\RequestForwardedNotification::class => [
             'label' => 'DRMS', 'icon' => 'fa-share-from-square', 'color' => '#3498db',
         ],
+        \App\Notifications\MailingDiLantai47::class => [
+            'label' => 'Mailing Room', 'icon' => 'fa-envelope-open-text', 'color' => '#4f46e5',
+        ],
     ];
 
     protected static array $default = [

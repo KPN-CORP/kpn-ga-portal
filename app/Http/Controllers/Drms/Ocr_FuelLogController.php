@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
+use App\Models\Drms\Vehicle;
+use App\Models\Ocr_Job;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Halaman BBM versi OCR. Tidak menyentuh halaman lama: data form diambil dari
@@ -21,6 +24,28 @@ class Ocr_FuelLogController extends Controller
 
     public function store(Request $request)
     {
-        return app(FuelLogController::class)->store($request);
+        $response = app(FuelLogController::class)->store($request);
+        $this->lengkapiKendaraan($request);
+
+        return $response;
+    }
+
+    /** Foto yang dikirim sebelum driver memilih kendaraan: isi kendaraannya dari form yang disimpan. */
+    private function lengkapiKendaraan(Request $request): void
+    {
+        try {
+            $ids = collect(['ocr_job_odometer_before', 'ocr_job_odometer_after', 'ocr_job_receipt'])
+                ->map(fn ($n) => (int) $request->input($n))->filter()->all();
+            $kendaraan = $ids ? Vehicle::find((int) $request->input('vehicle_id')) : null;
+
+            if ($kendaraan) {
+                Ocr_Job::whereIn('id', $ids)
+                    ->where('user_id', Auth::id())
+                    ->whereNull('vehicle_id')
+                    ->toBase()->update(['vehicle_id' => $kendaraan->id]); // toBase: updated_at = waktu selesai OCR, jangan berubah
+            }
+        } catch (\Throwable $e) {
+            report($e); // hanya data pemantauan, log BBM sudah tersimpan
+        }
     }
 }

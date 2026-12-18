@@ -67,6 +67,9 @@ class WorkReportCategoryController extends Controller
         if ($workReportCategory->reports()->count() > 0) {
             return back()->with('error', 'Kategori tidak bisa dihapus karena masih memiliki laporan.');
         }
+        if ($workReportCategory->counts()->exists()) {
+            return back()->with('error', 'Kategori tidak bisa dihapus karena masih memiliki data Input Harian.');
+        }
 
         $workReportCategory->delete();
 

@@ -9,6 +9,7 @@
         <div>
             <h2 class="text-xl font-semibold">Target Pekerjaan Tahun {{ $year }}</h2>
             <p class="text-sm text-gray-500 mt-1">Isi jumlah target pengerjaan selama 1 tahun per kategori. Di grafik, target bulanan dihitung target tahunan ÷ 12. Kosongkan kolom jika kategori tidak punya target. Centang KPI Terbalik untuk kategori yang makin sedikit makin baik (Corrective Maintenance): pencapaian dihitung Target ÷ Realisasi.</p>
+            <p class="text-sm text-gray-500 mt-1">Cara Hitung: <b>Per laporan</b> = 1 laporan dihitung 1. <b>Input angka</b> = cukup isi jumlah per hari di halaman Input Harian, tanpa membuat laporan. Cara Hitung dan KPI Terbalik berlaku untuk semua tahun.</p>
         </div>
         <form method="GET" action="{{ route('work-reports.targets.index') }}" class="flex items-end gap-2">
             <div>
@@ -39,6 +40,7 @@
             <thead>
                 <tr>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kategori</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cara Hitung</th>
                     <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Target / Tahun</th>
                     <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">≈ / Bulan</th>
                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase" title="Makin sedikit realisasi makin baik (mis. Corrective Maintenance)">KPI Terbalik</th>
@@ -49,6 +51,13 @@
                     @php $val = old('target.' . $cat->id, $targets->get($cat->id)); @endphp
                     <tr>
                         <td class="px-4 py-3">{{ $cat->name }}</td>
+                        <td class="px-4 py-3">
+                            @php $cara = old('cara.' . $cat->id, $cat->input_angka ? 'angka' : 'laporan'); @endphp
+                            <select name="cara[{{ $cat->id }}]" aria-label="Cara hitung {{ $cat->name }}" class="rounded-md border-gray-300 py-1.5 px-3">
+                                <option value="laporan" {{ $cara === 'laporan' ? 'selected' : '' }}>Per laporan</option>
+                                <option value="angka" {{ $cara === 'angka' ? 'selected' : '' }}>Input angka</option>
+                            </select>
+                        </td>
                         <td class="px-4 py-3 text-right">
                             <input type="number" min="0" step="1" inputmode="numeric"
                                    name="target[{{ $cat->id }}]" value="{{ $val }}"
@@ -62,7 +71,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-6 text-center text-gray-400">Belum ada kategori.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">Belum ada kategori.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -87,6 +96,9 @@
         </div>
 
         <div class="flex justify-end gap-2 mt-6">
+            @if(auth()->user()->isWorkUser() || auth()->user()->isWorkAdmin())
+                <a href="{{ route('work-reports.input-harian.index') }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md">Input Harian</a>
+            @endif
             <a href="{{ route('work-reports.chart', ['chart_type' => 'target', 'view' => 'year', 'year' => $year]) }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md">Lihat Grafik</a>
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md">Simpan Target</button>
         </div>
