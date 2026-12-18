@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DrmsProfileSync;
 use App\Support\SettingAkses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,14 +69,18 @@ class SettingAccessModulController extends Controller
 
         if (!empty($d['flag'])) {
             $profil = DB::table($d['tabel'])->where('user_id', $data['user_id']);
+            if (!(clone $profil)->exists() && $d['tabel'] === 'drms_user_profiles') {
+                DrmsProfileSync::quietly([$data['user_id']]);
+            }
             if (!(clone $profil)->exists()) {
-                $this->gagal($bagian, 'user_id', 'User ini belum punya profil DRMS. Tunggu sinkronisasi berikutnya lalu coba lagi.');
+                $this->gagal($bagian, 'user_id', 'User ini belum punya profil DRMS. Coba lagi beberapa saat lagi.');
             }
             $profil->update([$d['flag'] => 1] + $this->stempel($d, false));
         } else {
             $this->cekDobel($bagian, $d, $data);
             DB::table($d['tabel'])->insert($data + $this->stempel($d, true));
         }
+        $this->sinkronDrms($d, [$data]);
 
         return $this->selesai($d, $bagian, 'tambah', $data, 'ditambahkan');
     }
@@ -91,6 +96,7 @@ class SettingAccessModulController extends Controller
         $data = $this->validasi($request, $bagian, $d);
         $this->cekDobel($bagian, $d, $data, $id);
         DB::table($d['tabel'])->where($d['pk'], $id)->update($data + $this->stempel($d, false));
+        $this->sinkronDrms($d, [(array) $lama, $data]);
 
         return $this->selesai($d, $bagian, 'ubah', ['lama' => (array) $lama, 'baru' => $data], 'diperbarui');
     }
@@ -108,8 +114,31 @@ class SettingAccessModulController extends Controller
         } else {
             $query->delete();
         }
+        $this->sinkronDrms($d, [(array) $lama]);
 
         return $this->selesai($d, $bagian, 'hapus', (array) $lama, 'dihapus');
+    }
+
+    // ------------------------------------------------------------------
+
+    /**
+     * Approver pengganti mengubah approver_user_id user-nya dan is_approver si approver:
+     * sinkronkan profil DRMS keduanya (nilai lama & baru) saat itu juga.
+     */
+    private function sinkronDrms(array $d, array $barisList): void
+    {
+        if ($d['tabel'] !== 'stock_ctl_approver_override') {
+            return;
+        }
+        $ids = [];
+        foreach ($barisList as $b) {
+            foreach (['id_user', 'id_approver'] as $k) {
+                if (!empty($b[$k])) {
+                    $ids[] = (int) $b[$k];
+                }
+            }
+        }
+        DrmsProfileSync::quietly($ids);
     }
 
     // ------------------------------------------------------------------

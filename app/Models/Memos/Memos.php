@@ -12,6 +12,9 @@ class Memos extends Model
 
     protected $table = 'memos';
 
+    /** Draft (manual maupun import) dihapus otomatis bila tidak diperbarui selama sekian hari. */
+    public const DRAFT_TTL_DAYS = 10;
+
     protected $fillable = [
         'memo_number', 'perihal', 'kepada', 'dari', 'instruksi', 'bank',
         'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka',

@@ -14,26 +14,38 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Template memo.
- *  - Semua user: LIHAT & PAKAI template yang diberikan kepadanya (index/show, read-only).
- *  - Superadmin e-Memo: upload draf .docx, buat/ubah/hapus template, dan menentukan
- *    template diberikan ke siapa (tim / user / semua). Rute-rute tulis dikunci
+ *  - Semua user: LIHAT & PAKAI template yang diberikan kepadanya, serta membuat, mengubah dan
+ *    menghapus template pribadinya sendiri (store/update/destroy, dicek canBeEditedBy).
+ *  - Superadmin e-Memo: upload draf .docx, buat/ubah/hapus semua template, dan menentukan
+ *    template diberikan ke siapa (tim / user / semua). Rute khusus superadmin dikunci
  *    middleware 'memo.superadmin' di routes/web.php; di sini dicek lagi sebagai pengaman.
  */
 class MemoTemplateController extends Controller
 {
-    // ========== AKSES SEMUA USER (read-only) ==========
+    // ========== AKSES SEMUA USER ==========
 
     public function index()
     {
         $user = auth()->user();
+        $isSuper = $user->isMemoSuperadmin();
 
-        if ($user->isMemoSuperadmin()) {
-            $templates = MemoTemplate::with('team')->orderBy('name')->get();
-        } else {
-            $templates = MemoTemplate::accessibleBy($user)->orderBy('name')->get();
-        }
+        $query = $isSuper
+            ? MemoTemplate::where(fn ($q) => $q->adminPool()->orWhere('created_by', $user->id))
+            : MemoTemplate::accessibleBy($user);
 
-        return response()->json(['success' => true, 'templates' => $templates]);
+        $templates = $query->with('team')->withCount('assignments')->orderBy('name')->get()
+            ->each(function (MemoTemplate $t) use ($user, $isSuper) {
+                $personal = !$t->team_id && !$t->is_global && (int) $t->assignments_count === 0;
+                $t->setAttribute('is_personal', $personal && (int) $t->created_by === (int) $user->id);
+                $t->setAttribute('can_edit', $isSuper || $t->is_personal);
+            });
+
+        return response()->json([
+            'success' => true,
+            'templates' => $templates,
+            'personal_count' => $templates->where('is_personal', true)->count(),
+            'personal_max' => MemoTemplate::MAX_PER_USER,
+        ]);
     }
 
     public function show(MemoTemplate $memoTemplate)
@@ -50,7 +62,8 @@ class MemoTemplateController extends Controller
     {
         $this->ensureSuperadmin();
 
-        $templates = MemoTemplate::with(['assignments.team', 'assignments.user', 'creator'])
+        $templates = MemoTemplate::adminPool()
+            ->with(['assignments.team', 'assignments.user', 'creator'])
             ->orderBy('name')->get();
         $teams = MemoTeam::orderBy('team_name')->get(['id', 'team_name']);
 
@@ -88,10 +101,13 @@ class MemoTemplateController extends Controller
 
     public function store(Request $request)
     {
-        $this->ensureSuperadmin();
         $request->validate(['name' => 'required|string|max:255']);
 
-        if (MemoTemplate::count() >= MemoTemplate::MAX_TOTAL) {
+        if (!auth()->user()->isMemoSuperadmin()) {
+            return $this->storePersonal($request);
+        }
+
+        if (MemoTemplate::adminPool()->count() >= MemoTemplate::MAX_TOTAL) {
             return response()->json([
                 'success' => false,
                 'message' => 'Maksimal ' . MemoTemplate::MAX_TOTAL . ' template. Hapus template lama dulu.',
@@ -121,9 +137,45 @@ class MemoTemplateController extends Controller
         return response()->json(['success' => true, 'template' => $template, 'message' => 'Template tersimpan']);
     }
 
+    /** User biasa: simpan sebagai template pribadi (tidak bisa memilih tim / membagikan). */
+    private function storePersonal(Request $request)
+    {
+        $userId = auth()->id();
+
+        $template = DB::transaction(function () use ($request, $userId) {
+            // Kunci baris user agar dua klik bersamaan tidak melewati batas.
+            DB::table('users')->where('id', $userId)->lockForUpdate()->first();
+
+            $count = MemoTemplate::where('created_by', $userId)->personal()->count();
+            if ($count >= MemoTemplate::MAX_PER_USER) {
+                return null;
+            }
+
+            return MemoTemplate::create(array_merge(
+                $this->extractSnapshot($request),
+                [
+                    'team_id' => null,
+                    'is_global' => false,
+                    'name' => $request->name,
+                    'created_by' => $userId,
+                    'updated_by' => $userId,
+                ]
+            ));
+        });
+
+        if (!$template) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Maksimal ' . MemoTemplate::MAX_PER_USER . ' template pribadi. Hapus template lama dulu.',
+            ], 422);
+        }
+
+        return response()->json(['success' => true, 'template' => $template, 'message' => 'Template pribadi tersimpan']);
+    }
+
     public function update(Request $request, MemoTemplate $memoTemplate)
     {
-        $this->ensureSuperadmin();
+        $this->ensureCanEdit($memoTemplate);
         $request->validate(['name' => 'required|string|max:255']);
 
         $memoTemplate->update(array_merge(
@@ -136,7 +188,7 @@ class MemoTemplateController extends Controller
 
     public function destroy(Request $request, MemoTemplate $memoTemplate)
     {
-        $this->ensureSuperadmin();
+        $this->ensureCanEdit($memoTemplate);
 
         DB::transaction(function () use ($memoTemplate) {
             MemoTemplateAssignment::where('template_id', $memoTemplate->id)->delete();
@@ -193,6 +245,15 @@ class MemoTemplateController extends Controller
     private function ensureSuperadmin(): void
     {
         abort_unless(auth()->check() && auth()->user()->isMemoSuperadmin(), 403, 'Hanya superadmin e-Memo yang bisa mengelola template.');
+    }
+
+    private function ensureCanEdit(MemoTemplate $template): void
+    {
+        abort_unless(
+            auth()->check() && $template->canBeEditedBy(auth()->user()),
+            403,
+            'Template ini dibagikan oleh superadmin dan tidak bisa diubah. Simpan sebagai template baru untuk membuat versi Anda sendiri.'
+        );
     }
 
     private function syncAssignments(MemoTemplate $template, Request $request): void

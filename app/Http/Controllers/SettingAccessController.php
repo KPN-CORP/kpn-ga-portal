@@ -151,6 +151,9 @@ class SettingAccessController extends Controller
             );
         });
 
+        // drms_user / drms_admin langsung berlaku di profil DRMS
+        \App\Services\DrmsProfileSync::quietlyForUsernames([$username]);
+
         // bawa filter (g/a/u/q) supaya daftar user tidak kembali kosong
         $keep = array_filter($request->only(['g', 'a', 'u', 'q']), fn ($v) => $v !== null && $v !== '');
 
@@ -210,6 +213,10 @@ class SettingAccessController extends Controller
                 DB::table('tb_access_dash')->where('username_access', $me)->update(['settingan' => 1]);
             }
         });
+
+        if (array_intersect(['drms_user', 'drms_admin'], array_keys($menuVals))) {
+            \App\Services\DrmsProfileSync::quietlyForUsernames($usernames);
+        }
 
         return back()->with('success', 'Akses ' . count($usernames) . ' user berhasil disimpan');
     }

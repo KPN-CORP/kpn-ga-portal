@@ -874,16 +874,18 @@ Route::middleware(['auth'])->group(function () {
                 ->where('amount', '[0-9]+(\.[0-9]+)?')
                 ->name('api.terbilang');
 
-            // Template: semua user boleh LIHAT & PAKAI yang diberikan kepadanya (index/show).
+            // Template: semua user boleh LIHAT & PAKAI yang diberikan kepadanya (index/show),
+            // serta membuat, mengubah & menghapus template pribadinya (dicek di controller).
             Route::get('/memo-templates', [MemoTemplateController::class, 'index'])->name('memo-templates.index');
+            Route::post('/memo-templates/parse', [MemoTemplateController::class, 'parse'])
+                ->middleware('memo.superadmin')->name('memo-templates.parse');
             Route::get('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'show'])->name('memo-templates.show');
+            Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
+            Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
+            Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
 
-            // Upload, buat, ubah, hapus & bagikan template: HANYA superadmin e-Memo.
+            // Upload .docx & bagikan template: HANYA superadmin e-Memo.
             Route::middleware(['memo.superadmin'])->group(function () {
-                Route::post('/memo-templates/parse', [MemoTemplateController::class, 'parse'])->name('memo-templates.parse');
-                Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
-                Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
-                Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
                 Route::post('/memo-templates/{memoTemplate}/assign', [MemoTemplateController::class, 'assign'])->name('memo-templates.assign');
 
                 Route::get('/memo-settings/templates', [MemoTemplateController::class, 'manage'])->name('memo-settings.templates');

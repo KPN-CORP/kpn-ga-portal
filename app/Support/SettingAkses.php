@@ -151,7 +151,7 @@ class SettingAkses
             ],
             'stock-approver' => [
                 'modul' => 'stock', 'judul' => 'Approver pengganti (Stock Control & DRMS)',
-                'ket'   => 'Menggantikan atasan dari data HCIS. Berlaku setelah sinkronisasi berikutnya, sekitar 10 menit.',
+                'ket'   => 'Menggantikan atasan dari data HCIS. Langsung berlaku di DRMS.',
                 'tabel' => 'stock_ctl_approver_override', 'pk' => 'id', 'stempel' => ['created_at'],
                 'field' => [
                     'id_user' => $user('User'), 'id_approver' => $user('Approver pengganti'),

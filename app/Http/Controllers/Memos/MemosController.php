@@ -20,9 +20,6 @@ use PhpOffice\PhpSpreadsheet\Reader\Exception as SpreadsheetReaderException;
 
 class MemosController extends Controller
 {
-    /** Masa berlaku draft manual (jam). Draft hasil import: lihat MemoImportService. */
-    private const DRAFT_TTL_HOURS = 24;
-
     public function __construct()
     {
         // Memetakan index/show/create/store/edit/update/destroy ke MemosPolicy.
@@ -107,7 +104,7 @@ class MemosController extends Controller
                     'status'        => $status,
                     'business_unit' => auth()->user()->getBusinessUnitAttribute(),
                     'created_by'    => auth()->id(),
-                    'expires_at'    => $status === 'draft' ? now()->addHours(self::DRAFT_TTL_HOURS) : null,
+                    'expires_at'    => $status === 'draft' ? now()->addDays(Memos::DRAFT_TTL_DAYS) : null,
                 ]);
 
                 $this->syncItems($memo, $payload['items']);
@@ -155,8 +152,8 @@ class MemosController extends Controller
 
                 $newValues = $this->memoAttributes($request, $payload, $signer) + [
                     'status'     => $targetStatus,
-                    // Draft expired 24 jam sejak disimpan; memo submitted (termasuk saat direvisi) tidak pernah.
-                    'expires_at' => $targetStatus === 'draft' ? now()->addHours(self::DRAFT_TTL_HOURS) : null,
+                    // Draft expired DRAFT_TTL_DAYS hari sejak terakhir disimpan; memo submitted (termasuk saat direvisi) tidak pernah.
+                    'expires_at' => $targetStatus === 'draft' ? now()->addDays(Memos::DRAFT_TTL_DAYS) : null,
                 ];
 
                 // Backup versi sebelumnya + catat log SEBELUM perubahan disimpan,
