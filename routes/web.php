@@ -59,7 +59,7 @@ use App\Http\Controllers\Drms\RepairController;
 use App\Http\Controllers\Drms\FuelLogController;
 use App\Http\Controllers\Drms\Ocr_FuelLogController; // OCR
 use App\Http\Controllers\Drms\Ocr_JobController; // OCR
-use App\Http\Controllers\Drms\AdminExpenseReportController;
+use App\Http\Controllers\Drms\AdminReimbursementController;
 use App\Http\Controllers\Work\WorkReportController;
 use App\Http\Controllers\Work\WorkReportCategoryController;
 use App\Http\Controllers\Work\WorkReportTargetController;
@@ -89,6 +89,7 @@ use App\Http\Controllers\Drms\ServiceFlowController;
 use App\Http\Controllers\HSRM\HsrmCertificateController;
 use App\Http\Controllers\HSRM\HsrmEquipmentController;
 use App\Http\Controllers\Drms\DriverExpenseReportController;
+use App\Http\Controllers\Drms\DriverReimbursementController;
 use App\Http\Controllers\Antaran\AntaranController;
 use App\Http\Controllers\Antaran\AntaranKurirController;
 use App\Http\Controllers\Antaran\AntaranTrackingController;
@@ -436,36 +437,47 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/ocr_trip_log/{requestId}/store', [Ocr_TripLogController::class, 'store'])->name('ocr_trip_log.store');
             // OCR-TRIP-END
 
-            // ===== LAPORAN PENGELUARAN DRIVER (BARU) =====
+            // ===== PENGELUARAN DRIVER (tol, parkir, cuci, lainnya) =====
             Route::get('/expenses', [DriverExpenseReportController::class, 'index'])
                 ->name('driver.expenses.index');
             Route::get('/expenses/create', [DriverExpenseReportController::class, 'create'])
                 ->name('driver.expenses.create');
             Route::post('/expenses', [DriverExpenseReportController::class, 'store'])
                 ->name('driver.expenses.store');
-            // Detail 1 perjalanan, tetap di jalur "create" (bukan menu terpisah).
-            Route::get('/expenses/create/{driverRequest}', [DriverExpenseReportController::class, 'detail'])
-                ->name('driver.expenses.detail');
-            // 1 perjalanan = 1 PDF.
-            Route::get('/expenses/{driverRequest}/pdf', [DriverExpenseReportController::class, 'pdf'])
-                ->name('driver.expenses.pdf');
-            // Edit satu entri (bukan per-perjalanan) — HARUS di atas rute {expense} PUT/DELETE.
             Route::get('/expenses/{expense}/edit', [DriverExpenseReportController::class, 'edit'])
-                ->name('driver.expenses.edit');
+                ->whereNumber('expense')->name('driver.expenses.edit');
             Route::put('/expenses/{expense}', [DriverExpenseReportController::class, 'update'])
-                ->name('driver.expenses.update');
+                ->whereNumber('expense')->name('driver.expenses.update');
             Route::delete('/expenses/{expense}', [DriverExpenseReportController::class, 'destroy'])
-                ->name('driver.expenses.destroy');
+                ->whereNumber('expense')->name('driver.expenses.destroy');
+
+            // ===== PENGAJUAN REIMBURSE DRIVER =====
+            Route::get('/reimbursements', [DriverReimbursementController::class, 'index'])
+                ->name('driver.reimbursements.index');
+            Route::get('/reimbursements/create', [DriverReimbursementController::class, 'create'])
+                ->name('driver.reimbursements.create');
+            Route::post('/reimbursements', [DriverReimbursementController::class, 'store'])
+                ->name('driver.reimbursements.store');
+            Route::get('/reimbursements/{reimbursement}', [DriverReimbursementController::class, 'show'])
+                ->whereNumber('reimbursement')->name('driver.reimbursements.show');
+            Route::get('/reimbursements/{reimbursement}/pdf', [DriverReimbursementController::class, 'pdf'])
+                ->whereNumber('reimbursement')->name('driver.reimbursements.pdf');
+            Route::post('/reimbursements/{reimbursement}/cancel', [DriverReimbursementController::class, 'cancel'])
+                ->whereNumber('reimbursement')->name('driver.reimbursements.cancel');
         });
 
-        // ===== LAPORAN PENGELUARAN DRIVER (ADMIN & SUPERADMIN, READ-ONLY) =====
-        Route::middleware(['can:isDrmsAdmin'])->prefix('admin/expenses')->name('admin.expenses.')->group(function () {
-            Route::get('/', [AdminExpenseReportController::class, 'index'])->name('index');
-            Route::get('{driverRequest}', [AdminExpenseReportController::class, 'detail'])
-                ->whereNumber('driverRequest')->name('detail');
-            Route::get('{driverRequest}/pdf', [AdminExpenseReportController::class, 'pdf'])
-                ->whereNumber('driverRequest')->name('pdf');
+        // ===== REIMBURSE DRIVER (ADMIN & SUPERADMIN): periksa per item + PDF =====
+        Route::middleware(['can:isDrmsAdmin'])->prefix('admin/reimbursements')->name('admin.reimbursements.')->group(function () {
+            Route::get('/', [AdminReimbursementController::class, 'index'])->name('index');
+            Route::get('{reimbursement}', [AdminReimbursementController::class, 'show'])
+                ->whereNumber('reimbursement')->name('show');
+            Route::post('{reimbursement}/review', [AdminReimbursementController::class, 'review'])
+                ->whereNumber('reimbursement')->name('review');
+            Route::get('{reimbursement}/pdf', [AdminReimbursementController::class, 'pdf'])
+                ->whereNumber('reimbursement')->name('pdf');
         });
+        // URL lama menu "Laporan Driver PDF" diarahkan ke halaman baru.
+        Route::redirect('admin/expenses', '/drms/admin/reimbursements');
 
         // ===== ADMIN OPERATIONAL =====
         Route::prefix('admin')->middleware(['auth'])->group(function () {
@@ -874,16 +886,18 @@ Route::middleware(['auth'])->group(function () {
                 ->where('amount', '[0-9]+(\.[0-9]+)?')
                 ->name('api.terbilang');
 
-            // Template: semua user boleh LIHAT & PAKAI yang diberikan kepadanya (index/show).
+            // Template: semua user boleh LIHAT & PAKAI yang diberikan kepadanya (index/show),
+            // serta membuat, mengubah & menghapus template pribadinya (dicek di controller).
             Route::get('/memo-templates', [MemoTemplateController::class, 'index'])->name('memo-templates.index');
+            Route::post('/memo-templates/parse', [MemoTemplateController::class, 'parse'])
+                ->middleware('memo.superadmin')->name('memo-templates.parse');
             Route::get('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'show'])->name('memo-templates.show');
+            Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
+            Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
+            Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
 
-            // Upload, buat, ubah, hapus & bagikan template: HANYA superadmin e-Memo.
+            // Upload .docx & bagikan template: HANYA superadmin e-Memo.
             Route::middleware(['memo.superadmin'])->group(function () {
-                Route::post('/memo-templates/parse', [MemoTemplateController::class, 'parse'])->name('memo-templates.parse');
-                Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
-                Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
-                Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
                 Route::post('/memo-templates/{memoTemplate}/assign', [MemoTemplateController::class, 'assign'])->name('memo-templates.assign');
 
                 Route::get('/memo-settings/templates', [MemoTemplateController::class, 'manage'])->name('memo-settings.templates');

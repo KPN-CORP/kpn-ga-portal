@@ -17,9 +17,6 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
  */
 class MemoImportService
 {
-    /** Masa berlaku draft hasil import (lebih panjang dari draft manual yang 24 jam). */
-    private const DRAFT_TTL_DAYS = 7;
-
     /**
      * @return array{created:int, skipped:string[], needs_review:int}
      * @throws \Throwable kalau file tidak bisa dibaca / gagal disimpan (semua perubahan di-rollback).
@@ -153,7 +150,7 @@ class MemoImportService
             'dynamic_columns_definition' => $profile['dynamic_columns'],
             'keterangan_label'           => $profile['keterangan_label'],
             'created_by'                 => $user->id,
-            'expires_at'                 => now()->addDays(self::DRAFT_TTL_DAYS),
+            'expires_at'                 => now()->addDays(\App\Models\Memos\Memos::DRAFT_TTL_DAYS),
         ]);
 
         MemosItems::create([

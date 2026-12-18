@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\User;
+use App\Services\DrmsProfileSync;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -107,5 +108,16 @@ class UserObserver
                 ]);
             }
         });
+
+        // Profil DRMS langsung dibuat, tidak menunggu cron.
+        DrmsProfileSync::quietly([$user->id]);
+    }
+
+    /** Username/NIK berubah -> HCIS, approver & akses menu-nya ikut berubah. */
+    public function updated(User $user): void
+    {
+        if ($user->wasChanged(['username', 'employee_no'])) {
+            DrmsProfileSync::quietly([$user->id]);
+        }
     }
 }

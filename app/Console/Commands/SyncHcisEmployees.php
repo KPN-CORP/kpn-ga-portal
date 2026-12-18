@@ -72,6 +72,12 @@ class SyncHcisEmployees extends Command
             $this->info("Sinkronisasi selesai. Created: {$created}, Updated: {$updated}");
             Log::info('HCIS sync completed', compact('created', 'updated'));
 
+            // Atasan/unit/area berubah -> profil DRMS langsung ikut, tidak menunggu cron.
+            if ($created || $updated) {
+                \App\Services\DrmsProfileSync::quietly();
+                $this->info('Profil DRMS ikut disinkronkan.');
+            }
+
             return 0;
 
         } catch (\Exception $e) {

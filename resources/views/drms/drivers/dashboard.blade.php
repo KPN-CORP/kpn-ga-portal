@@ -58,9 +58,9 @@
                     @endif
                 </p>
             </div>
-            <a href="{{ route('drms.driver.expenses.index') }}"
+            <a href="{{ route('drms.driver.reimbursements.index') }}"
                class="drv-btn bg-white text-blue-700 hover:bg-blue-50">
-                <i class="fas fa-receipt"></i> Laporan Pengeluaran
+                <i class="fas fa-file-invoice-dollar"></i> Reimburse
             </a>
         </div>
     </div>
@@ -89,8 +89,8 @@
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         @foreach([
             ['route' => route(config('ocr.driver_default', true) ? 'drms.ocr_fuel_logs.create' : 'drms.fuel-logs.create'),         'icon' => 'fa-gas-pump',          'label' => 'Isi BBM/Charger',     'sub' => 'Tanpa perlu perjalanan', 'grad' => 'bg-amber-50 text-amber-600'],
-            ['route' => route('drms.fuel-logs.index'),          'icon' => 'fa-list-check',        'label' => 'Riwayat BBM',         'sub' => 'Cek pengisian',          'grad' => 'bg-blue-50 text-blue-600'],
-            ['route' => route('drms.driver.expenses.index'),    'icon' => 'fa-receipt',           'label' => 'Pengeluaran',         'sub' => 'Toll, parkir, dll',      'grad' => 'bg-emerald-50 text-emerald-600'],
+            ['route' => route('drms.driver.expenses.create'),   'icon' => 'fa-receipt',           'label' => 'Catat Pengeluaran',   'sub' => 'Tol, parkir, dll',       'grad' => 'bg-blue-50 text-blue-600'],
+            ['route' => route('drms.driver.reimbursements.create'), 'icon' => 'fa-file-invoice-dollar', 'label' => 'Ajukan Reimburse', 'sub' => 'Pengeluaran + BBM',     'grad' => 'bg-emerald-50 text-emerald-600'],
             ['route' => route('drms.driver.service.index'),     'icon' => 'fa-screwdriver-wrench','label' => 'Servis & Perbaikan',  'sub' => 'Ajukan ke admin',        'grad' => 'bg-rose-50 text-rose-600'],
         ] as $q)
             <a href="{{ $q['route'] }}" class="drv-card p-3 flex items-center gap-3 hover:-translate-y-0.5 hover:shadow-lg transition">

@@ -2,18 +2,27 @@
 
 namespace App\Http\Controllers\Drms;
 
+use App\Helpers\ImageHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Drms\DriverRequest;
 use App\Models\Drms\ExpenseReport;
+use App\Services\Drms\ReimbursementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
 
+/**
+ * Pengeluaran driver (tol, parkir, cuci mobil, lainnya).
+ *
+ * - Dicatat kapan saja, boleh dikaitkan ke perjalanan atau tidak, boleh banyak baris sekaligus.
+ * - Foto struk opsional (e-toll sering tanpa struk).
+ * - Selama BELUM diklaim: bisa diedit & dihapus. Setelah masuk pengajuan reimburse: terkunci.
+ * - BBM/Charging tidak dicatat di sini (diambil dari Fuel Log saat mengajukan reimburse).
+ */
 class DriverExpenseReportController extends Controller
 {
-    /**
-     * Ambil driver dari user yang sedang login, abort jika bukan driver.
-     */
+    private const TRIP_LOOKBACK_DAYS = 60;
+
     private function driverOrAbort()
     {
         $driver = Auth::user()->driver;
@@ -23,290 +32,249 @@ class DriverExpenseReportController extends Controller
         return $driver;
     }
 
-    /**
-     * Filter bulan (default: bulan sekarang). 'all' untuk semua periode.
-     */
-    private function applyMonthFilter($query, string $month)
+    private function ownedOrAbort(ExpenseReport $expense, $driver): void
     {
-        if ($month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
-            [$year, $monthNum] = explode('-', $month);
-            $query->whereYear('report_date', $year)->whereMonth('report_date', $monthNum);
+        if ((int) $expense->driver_id !== (int) $driver->id) {
+            abort(403, 'Anda tidak memiliki akses ke entri ini.');
         }
-        return $query;
     }
 
-    /**
-     * Daftar laporan pengeluaran, dikelompokkan PER PERJALANAN (1 perjalanan = 1 laporan).
-     * Tiap baris di halaman ini mewakili satu perjalanan yang sudah diisi laporannya,
-     * lengkap dengan total, status terkunci/masih bisa diedit, dan tombol download PDF.
-     */
-    public function index(Request $request)
+    /** Tanggal pengeluaran: tidak di masa depan dan tidak sebelum fitur Reimburse berlaku. */
+    private function dateRule(): string
     {
-        $driver = $this->driverOrAbort();
-        $month = $request->get('month', now()->format('Y-m'));
-
-        $query = ExpenseReport::with('request')->where('driver_id', $driver->id)->whereNotNull('request_id');
-        $this->applyMonthFilter($query, $month);
-        $items = $query->get();
-
-        $trips = $items->groupBy('request_id')->map(function ($group) {
-            return (object) [
-                'request'     => optional($group->first())->request,
-                'items'       => $group,
-                'total'       => $group->sum('amount'),
-                'is_editable' => $group->every->is_editable,
-                'submitted_at'=> optional($group->first())->created_at,
-            ];
-        })->filter(fn($trip) => $trip->request !== null)
-          ->sortByDesc(fn($trip) => optional($trip->request)->usage_date)
-          ->values();
-
-        $grandTotal = $items->sum('amount');
-        $totals = collect(ExpenseReport::CATEGORIES)->keys()->mapWithKeys(function ($cat) use ($items) {
-            return [$cat => $items->where('category', $cat)->sum('amount')];
-        });
-
-        return view('drms.drivers.expenses.index', compact('trips', 'totals', 'grandTotal', 'month', 'driver'));
+        $since = ReimbursementService::claimableSince();
+        return 'required|date|before_or_equal:today' . ($since ? '|after_or_equal:' . $since : '');
     }
 
-    /**
-     * Form input laporan pengeluaran. Dropdown perjalanan HANYA menampilkan
-     * perjalanan yang belum pernah diisi laporan pengeluarannya (1 perjalanan = 1 laporan,
-     * begitu sudah diisi, perjalanan itu tidak muncul lagi di sini).
-     */
-    public function create()
+    private function sinceMessage(): string
     {
-        $driver = $this->driverOrAbort();
+        $since = ReimbursementService::claimableSince();
+        return 'Tanggal pengeluaran minimal ' . ($since ? \Carbon\Carbon::parse($since)->translatedFormat('d M Y') : '-')
+            . ' (mulai berlakunya Reimburse).';
+    }
 
-        $alreadyReported = ExpenseReport::where('driver_id', $driver->id)
-            ->whereNotNull('request_id')
-            ->pluck('request_id');
+    private function lockedMessage(ExpenseReport $expense): string
+    {
+        return $expense->is_legacy
+            ? 'Pengeluaran ini data lama (sebelum Reimburse berlaku) dan hanya bisa dilihat.'
+            : 'Pengeluaran ini sudah diajukan reimburse dan tidak bisa diubah atau dihapus.';
+    }
 
-        $requests = DriverRequest::where('driver_id', $driver->id)
-            ->whereIn('status', ['approved_admin', 'completed'])
-            ->whereNotIn('id', $alreadyReported)
-            // Request yang "menumpang" ke trip lain tidak boleh diisi laporan pengeluaran
-            // sendiri — biayanya dicatat sekali saja di trip induknya, supaya tidak dobel hitung.
+    /** Perjalanan driver yang boleh dikaitkan ke pengeluaran (bukan trip yang menumpang). */
+    private function tripOptions($driver, ?int $includeId = null)
+    {
+        return DriverRequest::where('driver_id', $driver->id)
             ->whereNull('merged_into_id')
+            ->where(function ($q) use ($includeId) {
+                $q->where(function ($q2) {
+                    $q2->whereIn('status', ['approved_admin', 'completed'])
+                       ->whereDate('usage_date', '>=', now()->subDays(self::TRIP_LOOKBACK_DAYS));
+                });
+                if ($includeId) {
+                    $q->orWhere('id', $includeId);
+                }
+            })
             ->orderByDesc('usage_date')
-            ->limit(30)
-            ->get();
+            ->get(['id', 'request_no', 'usage_date', 'destination']);
+    }
 
-        // Kalau tidak ada perjalanan yang bisa dikaitkan (belum ada perjalanan sama sekali,
-        // atau semua perjalanan yang ada sudah pernah diisi laporannya), form tidak bisa diisi.
-        if ($requests->isEmpty()) {
-            return redirect()->route('drms.driver.expenses.index')
-                ->withErrors('Tidak ada perjalanan yang bisa diisi laporan pengeluarannya. Perjalanan yang sudah diisi tidak bisa diisi ulang.');
+    private function validTripId($driver, $requestId): ?int
+    {
+        if (!$requestId) {
+            return null;
         }
-
-        return view('drms.drivers.expenses.create', compact('requests'));
+        $ok = DriverRequest::whereKey($requestId)
+            ->where('driver_id', $driver->id)
+            ->whereNull('merged_into_id')
+            ->exists();
+        return $ok ? (int) $requestId : null;
     }
 
     /**
-     * Simpan banyak entri pengeluaran sekaligus untuk SATU perjalanan,
-     * dikelompokkan per kategori. Satu perjalanan hanya boleh diisi sekali.
-     * Payload: items[toll][0][date|description|amount], items[parkir][0][...], dst.
+     * Daftar pengeluaran. Tab: belum diklaim (default) / sudah diajukan / semua.
+     */
+    public function index(Request $request, ReimbursementService $service)
+    {
+        $driver = $this->driverOrAbort();
+        $tab = in_array($request->get('tab'), ['unclaimed', 'claimed', 'all'], true) ? $request->get('tab') : 'unclaimed';
+        $month = $request->get('month', 'all');
+
+        $query = ExpenseReport::with(['request', 'claimItem.reimbursement'])
+            ->where('driver_id', $driver->id);
+
+        if ($tab === 'unclaimed') {
+            // Hanya yang masih bisa diajukan: data lama (sebelum Reimburse berlaku) ada di tab "Semua".
+            $query->unclaimed()
+                ->when(ReimbursementService::claimableSince(), fn ($q, $since) => $q->whereDate('report_date', '>=', $since));
+        } elseif ($tab === 'claimed') {
+            $query->whereHas('claimItem');
+        }
+        if ($month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$y, $m] = explode('-', $month);
+            $query->whereYear('report_date', $y)->whereMonth('report_date', $m);
+        }
+
+        $items = $query->orderByDesc('report_date')->orderByDesc('id')->paginate(30)->withQueryString();
+        $summary = $service->unclaimedSummary($driver);
+
+        return view('drms.drivers.expenses.index', compact('items', 'tab', 'month', 'summary'));
+    }
+
+    public function create(Request $request)
+    {
+        $driver = $this->driverOrAbort();
+        $trips = $this->tripOptions($driver);
+        $selectedTrip = $this->validTripId($driver, $request->get('request_id'));
+
+        return view('drms.drivers.expenses.create', compact('trips', 'selectedTrip'));
+    }
+
+    /**
+     * Simpan banyak baris sekaligus. Payload: request_id (opsional),
+     * items[i][category|date|amount|description|receipt].
      */
     public function store(Request $request)
     {
         $driver = $this->driverOrAbort();
-        $validCategories = array_keys(ExpenseReport::CATEGORIES);
 
         $data = $request->validate([
-            'request_id'                 => 'required|exists:drms_requests,id',
-            'items'                      => 'required|array',
-            'items.*'                   => 'array',
-            'items.*.*.date'            => 'required|date',
-            'items.*.*.description'     => 'nullable|string|max:255',
-            'items.*.*.amount'          => 'required|numeric|min:1',
+            'request_id'           => 'nullable|integer',
+            'items'                => 'required|array|min:1|max:30',
+            'items.*.category'     => 'required|in:' . implode(',', array_keys(ExpenseReport::INPUT_CATEGORIES)),
+            'items.*.date'         => $this->dateRule(),
+            'items.*.amount'       => 'required|numeric|min:1|max:100000000',
+            'items.*.description'  => 'nullable|string|max:255',
+            'items.*.receipt'      => 'nullable|image|max:5120',
+        ], [
+            'items.required'               => 'Isi minimal satu pengeluaran.',
+            'items.*.date.before_or_equal' => 'Tanggal pengeluaran tidak boleh di masa depan.',
+            'items.*.date.after_or_equal'  => $this->sinceMessage(),
+            'items.*.amount.min'           => 'Nominal harus lebih dari 0.',
+            'items.*.receipt.image'        => 'Foto struk harus berupa gambar.',
+            'items.*.receipt.max'          => 'Ukuran foto struk maksimal 5 MB.',
         ]);
 
-        // Perjalanan wajib ada, milik driver ini, berstatus yang eligible, dan BUKAN request
-        // yang menumpang ke trip lain (dicek juga di server, bukan cuma disembunyikan di dropdown).
-        $owns = DriverRequest::where('id', $data['request_id'])
-            ->where('driver_id', $driver->id)
-            ->whereIn('status', ['approved_admin', 'completed'])
-            ->whereNull('merged_into_id')
-            ->exists();
-        if (!$owns) {
-            return back()->withErrors('Perjalanan yang dipilih tidak valid. Laporan pengeluaran harus dikaitkan dengan perjalanan Anda sendiri.')->withInput();
-        }
-
-        // Satu perjalanan hanya boleh diisi satu kali. Kalau sudah pernah, tolak di sini juga
-        // (bukan cuma disembunyikan dari dropdown) supaya tidak bisa dilewati lewat request langsung.
-        $alreadyReported = ExpenseReport::where('driver_id', $driver->id)
-            ->where('request_id', $data['request_id'])
-            ->exists();
-        if ($alreadyReported) {
-            return back()->withErrors('Perjalanan ini sudah pernah diisi laporan pengeluarannya. Satu perjalanan hanya boleh satu laporan.')->withInput();
-        }
-
-        // Kategori "Lainnya" wajib ada keterangan (dicek di server, bukan cuma di JS).
-        // Dicek SEBELUM ada yang disimpan supaya tidak terjadi simpan setengah-setengah
-        // (perjalanan yang sudah terisi sebagian tidak bisa diisi ulang).
-        foreach ($data['items']['lainnya'] ?? [] as $row) {
-            if (!empty($row['amount']) && (float) $row['amount'] > 0
-                && trim((string) ($row['description'] ?? '')) === '') {
-                return back()->withErrors('Kategori Lainnya wajib diisi keterangannya (contoh: uang makan, tambal ban).')->withInput();
+        foreach ($data['items'] as $row) {
+            if ($row['category'] === 'lainnya' && trim((string) ($row['description'] ?? '')) === '') {
+                return back()->withErrors('Kategori Lainnya wajib diisi keterangannya (contoh: tambal ban).')->withInput();
             }
         }
 
-        $count = 0;
-        foreach ($data['items'] as $category => $rows) {
-            if (!in_array($category, $validCategories, true)) {
-                continue;
-            }
-            foreach ($rows as $row) {
-                if (empty($row['amount']) || (float) $row['amount'] <= 0) {
-                    continue;
+        $requestId = $this->validTripId($driver, $data['request_id'] ?? null);
+        if (!empty($data['request_id']) && !$requestId) {
+            return back()->withErrors('Perjalanan yang dipilih tidak valid.')->withInput();
+        }
+
+        $stored = [];
+        try {
+            DB::transaction(function () use ($data, $request, $driver, $requestId, &$stored) {
+                foreach ($data['items'] as $i => $row) {
+                    $receipt = null;
+                    if ($request->hasFile("items.$i.receipt")) {
+                        $receipt = ImageHelper::compressAndStore($request->file("items.$i.receipt"), 'expense_receipts') ?: null;
+                        if ($receipt) $stored[] = $receipt;
+                    }
+                    ExpenseReport::create([
+                        'driver_id'    => $driver->id,
+                        'request_id'   => $requestId,
+                        'report_date'  => $row['date'],
+                        'category'     => $row['category'],
+                        'description'  => trim((string) ($row['description'] ?? '')) ?: null,
+                        'amount'       => $row['amount'],
+                        'receipt_file' => $receipt,
+                    ]);
                 }
-
-                ExpenseReport::create([
-                    'driver_id'   => $driver->id,
-                    'request_id'  => $data['request_id'],
-                    'report_date' => $row['date'],
-                    'category'    => $category,
-                    'description' => $row['description'] ?? null,
-                    'amount'      => $row['amount'],
-                ]);
-                $count++;
-            }
+            });
+        } catch (\Throwable $e) {
+            foreach ($stored as $path) ImageHelper::deleteImage($path);
+            throw $e;
         }
 
-        if ($count === 0) {
-            return back()->withErrors('Tidak ada entri yang diisi. Isi minimal satu pengeluaran.')->withInput();
-        }
-
+        $count = count($data['items']);
         return redirect()->route('drms.driver.expenses.index')
-            ->with('success', "{$count} entri laporan pengeluaran berhasil disimpan.");
+            ->with('success', "{$count} pengeluaran tersimpan. Ajukan lewat menu Reimburse kapan saja.");
     }
 
-    /**
-     * Detail laporan pengeluaran untuk SATU perjalanan yang sudah diisi.
-     * Diakses lewat /expenses/create/{driverRequest}, tetap di jalur "create"
-     * supaya tidak perlu menu terpisah. Read-only, dengan tombol edit per entri
-     * (kalau masih dalam masa edit) dan tombol download PDF khusus perjalanan ini.
-     */
-    public function detail(DriverRequest $driverRequest)
-    {
-        $driver = $this->driverOrAbort();
-        if ($driverRequest->driver_id !== $driver->id) {
-            abort(403, 'Anda tidak memiliki akses ke perjalanan ini.');
-        }
-
-        $items = ExpenseReport::where('driver_id', $driver->id)
-            ->where('request_id', $driverRequest->id)
-            ->orderBy('category')
-            ->orderBy('report_date')
-            ->get();
-
-        if ($items->isEmpty()) {
-            return redirect()->route('drms.driver.expenses.create')
-                ->withErrors('Perjalanan ini belum ada laporan pengeluarannya.');
-        }
-
-        $totals = collect(ExpenseReport::CATEGORIES)->keys()->mapWithKeys(function ($cat) use ($items) {
-            return [$cat => $items->where('category', $cat)->sum('amount')];
-        });
-        $grandTotal = $items->sum('amount');
-        $isEditable = $items->every->is_editable;
-        $editDeadline = optional($items->first())->edit_deadline;
-
-        return view('drms.drivers.expenses.detail', compact('driverRequest', 'items', 'totals', 'grandTotal', 'isEditable', 'editDeadline'));
-    }
-
-    /**
-     * Entri laporan pengeluaran tidak pernah bisa dihapus (kebijakan audit).
-     * Method ini sengaja tidak melakukan delete apa pun, dijaga di controller
-     * (bukan hanya disembunyikan di view) supaya tidak bisa dilewati lewat request langsung.
-     */
-    public function destroy(ExpenseReport $expense)
-    {
-        abort(403, 'Entri laporan pengeluaran tidak dapat dihapus.');
-    }
-
-    /**
-     * Form edit satu entri pengeluaran. Hanya bisa diakses kalau entri
-     * itu milik driver yang login DAN masih di dalam masa edit (maks. 10 hari
-     * sejak perjalanan itu pertama kali diisi).
-     */
     public function edit(ExpenseReport $expense)
     {
         $driver = $this->driverOrAbort();
-        if ($expense->driver_id !== $driver->id) {
-            abort(403, 'Anda tidak memiliki akses ke entri ini.');
-        }
+        $this->ownedOrAbort($expense, $driver);
         if (!$expense->is_editable) {
-            return redirect()->route('drms.driver.expenses.index')
-                ->withErrors('Laporan perjalanan ini sudah lewat masa edit (maksimal ' . ExpenseReport::EDITABLE_DAYS . ' hari sejak diisi) dan terkunci.');
+            return redirect()->route('drms.driver.expenses.index', ['tab' => 'all'])
+                ->withErrors($this->lockedMessage($expense));
         }
+        $trips = $this->tripOptions($driver, $expense->request_id);
 
-        return view('drms.drivers.expenses.edit', compact('expense'));
+        return view('drms.drivers.expenses.edit', compact('expense', 'trips'));
     }
 
-    /**
-     * Simpan perubahan satu entri pengeluaran. Divalidasi ulang kepemilikan
-     * dan masa edit di sini juga, supaya tidak bisa dilewati lewat request langsung.
-     */
     public function update(Request $request, ExpenseReport $expense)
     {
         $driver = $this->driverOrAbort();
-        if ($expense->driver_id !== $driver->id) {
-            abort(403, 'Anda tidak memiliki akses ke entri ini.');
-        }
+        $this->ownedOrAbort($expense, $driver);
         if (!$expense->is_editable) {
-            return redirect()->route('drms.driver.expenses.index')
-                ->withErrors('Laporan perjalanan ini sudah lewat masa edit (maksimal ' . ExpenseReport::EDITABLE_DAYS . ' hari sejak diisi) dan terkunci.');
+            return redirect()->route('drms.driver.expenses.index', ['tab' => 'all'])
+                ->withErrors($this->lockedMessage($expense));
         }
 
         $data = $request->validate([
-            'category'    => 'required|in:' . implode(',', array_keys(ExpenseReport::CATEGORIES)),
-            'report_date' => 'required|date',
-            'description' => 'required_if:category,lainnya|nullable|string|max:255',
-            'amount'      => 'required|numeric|min:1',
+            'request_id'     => 'nullable|integer',
+            'category'       => 'required|in:' . implode(',', array_keys(ExpenseReport::INPUT_CATEGORIES)),
+            'report_date'    => $this->dateRule(),
+            'description'    => 'required_if:category,lainnya|nullable|string|max:255',
+            'amount'         => 'required|numeric|min:1|max:100000000',
+            'receipt'        => 'nullable|image|max:5120',
+            'remove_receipt' => 'nullable|boolean',
         ], [
-            'description.required_if' => 'Kategori Lainnya wajib diisi keterangannya.',
+            'description.required_if'     => 'Kategori Lainnya wajib diisi keterangannya.',
+            'report_date.before_or_equal' => 'Tanggal pengeluaran tidak boleh di masa depan.',
+            'report_date.after_or_equal'  => $this->sinceMessage(),
         ]);
 
-        $expense->update($data);
+        $requestId = $this->validTripId($driver, $data['request_id'] ?? null);
+        if (!empty($data['request_id']) && !$requestId) {
+            return back()->withErrors('Perjalanan yang dipilih tidak valid.')->withInput();
+        }
 
-        $redirectTo = $expense->request_id
-            ? redirect()->route('drms.driver.expenses.detail', $expense->request_id)
-            : redirect()->route('drms.driver.expenses.index');
+        $oldReceipt = $expense->receipt_file;
+        $newReceipt = $oldReceipt;
+        if ($request->hasFile('receipt')) {
+            $newReceipt = ImageHelper::compressAndStore($request->file('receipt'), 'expense_receipts') ?: $oldReceipt;
+        } elseif ($request->boolean('remove_receipt')) {
+            $newReceipt = null;
+        }
 
-        return $redirectTo->with('success', 'Entri pengeluaran berhasil diperbarui.');
+        $expense->update([
+            'request_id'   => $requestId,
+            'category'     => $data['category'],
+            'report_date'  => $data['report_date'],
+            'description'  => trim((string) ($data['description'] ?? '')) ?: null,
+            'amount'       => $data['amount'],
+            'receipt_file' => $newReceipt,
+        ]);
+
+        if ($oldReceipt && $oldReceipt !== $newReceipt) {
+            ImageHelper::deleteImage($oldReceipt);
+        }
+
+        return redirect()->route('drms.driver.expenses.index')->with('success', 'Pengeluaran berhasil diperbarui.');
     }
 
-    /**
-     * Cetak laporan pengeluaran SATU perjalanan ke PDF (1 perjalanan = 1 PDF).
-     */
-    public function pdf(DriverRequest $driverRequest)
+    /** Hapus hanya selama belum diklaim (entri yang sudah diajukan tetap tersimpan untuk audit). */
+    public function destroy(ExpenseReport $expense)
     {
         $driver = $this->driverOrAbort();
-        if ($driverRequest->driver_id !== $driver->id) {
-            abort(403, 'Anda tidak memiliki akses ke perjalanan ini.');
+        $this->ownedOrAbort($expense, $driver);
+        if (!$expense->is_editable) {
+            return back()->withErrors($this->lockedMessage($expense));
         }
 
-        $items = ExpenseReport::where('driver_id', $driver->id)
-            ->where('request_id', $driverRequest->id)
-            ->orderBy('category')
-            ->orderBy('report_date')
-            ->get();
-
-        if ($items->isEmpty()) {
-            abort(404, 'Belum ada laporan pengeluaran untuk perjalanan ini.');
+        $receipt = $expense->receipt_file;
+        $expense->delete();
+        if ($receipt) {
+            ImageHelper::deleteImage($receipt);
         }
 
-        $totals = collect(ExpenseReport::CATEGORIES)->keys()->mapWithKeys(function ($cat) use ($items) {
-            return [$cat => $items->where('category', $cat)->sum('amount')];
-        });
-        $grandTotal = $items->sum('amount');
-
-        $pdf = Pdf::loadView('drms.drivers.expenses.pdf', compact('driverRequest', 'items', 'totals', 'grandTotal', 'driver'))
-            ->setPaper('a4', 'portrait');
-
-        $filename = 'laporan-pengeluaran-' . \Illuminate\Support\Str::slug($driver->name) . '-trip-' . $driverRequest->id . '.pdf';
-
-        return $pdf->download($filename);
+        return back()->with('success', 'Pengeluaran dihapus.');
     }
 }

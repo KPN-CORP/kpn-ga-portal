@@ -25,23 +25,32 @@
                         <select x-model="selectedTemplateId" class="inp flex-1 bg-white">
                             <option value="">Tanpa template (isi sendiri)</option>
                             <template x-for="t in templates" :key="t.id">
-                                <option :value="t.id" x-text="t.team ? (t.name + ' — ' + t.team.team_name) : t.name"></option>
+                                <option :value="t.id" x-text="(t.team ? (t.name + ' — ' + t.team.team_name) : t.name) + (t.is_personal ? ' (pribadi)' : '')"></option>
                             </template>
                         </select>
                         <button type="button" @click="loadTemplate" :disabled="!selectedTemplateId" class="btn-primary disabled:opacity-40">Pakai</button>
                     </div>
                     <p class="text-xs text-amber-600 mt-2" x-show="selectedTemplateId" x-cloak>Menekan “Pakai” akan mengganti isian di bawah dengan isi template.</p>
-                    @if(auth()->user()->isMemoSuperadmin())
+                    @php $memoSuper = auth()->user()->isMemoSuperadmin(); @endphp
                     <button type="button" @click="tools = !tools" class="mt-3 text-xs text-gray-500 hover:text-gray-700">
-                        <i class="fas" :class="tools ? 'fa-chevron-down' : 'fa-chevron-right'"></i> Kelola template (superadmin)
+                        <i class="fas" :class="tools ? 'fa-chevron-down' : 'fa-chevron-right'"></i> {{ $memoSuper ? 'Kelola template (superadmin)' : 'Kelola template saya' }}
                     </button>
-                    <div x-show="tools" x-cloak class="mt-2 flex flex-wrap gap-2">
-                        <button type="button" @click="saveAsTemplate" class="btn-ghost">Simpan sebagai template baru</button>
-                        <button type="button" @click="updateTemplate" x-show="selectedTemplateId" class="btn-ghost">Timpa template terpilih</button>
-                        <button type="button" @click="deleteTemplate" x-show="selectedTemplateId" class="btn-ghost text-red-600">Hapus template</button>
-                        <a href="{{ route('memo-settings.templates') }}" class="btn-ghost">Upload .docx / atur pembagian</a>
+                    <div x-show="tools" x-cloak class="mt-2">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="saveAsTemplate" class="btn-ghost">Simpan sebagai template baru</button>
+                            <button type="button" @click="updateTemplate" x-show="selectedTemplate && selectedTemplate.can_edit" class="btn-ghost">Timpa template terpilih</button>
+                            <button type="button" @click="deleteTemplate" x-show="selectedTemplate && selectedTemplate.can_edit" class="btn-ghost text-red-600">Hapus template</button>
+                            @if($memoSuper)
+                            <a href="{{ route('memo-settings.templates') }}" class="btn-ghost">Upload .docx / atur pembagian</a>
+                            @endif
+                        </div>
+                        @unless($memoSuper)
+                        <p class="text-xs text-gray-500 mt-2">
+                            Template pribadi hanya terlihat oleh Anda (<span x-text="personalCount"></span>/<span x-text="personalMax"></span>).
+                            <span x-show="selectedTemplate && !selectedTemplate.can_edit">Template terpilih dibagikan superadmin, jadi tidak bisa diubah. Simpan sebagai template baru untuk membuat versi Anda sendiri.</span>
+                        </p>
+                        @endunless
                     </div>
-                    @endif
                 </div>
             </section>
 
@@ -268,7 +277,7 @@
                             <button @click="saveMemo('draft')" class="flex-1 bg-gray-100 text-gray-800 py-2.5 rounded-lg hover:bg-gray-200 transition text-sm font-medium">Simpan draf</button>
                             <button @click="saveMemo('submitted')" class="flex-1 btn-primary py-2.5">Simpan &amp; submit</button>
                         </div>
-                        <p class="text-xs text-gray-400 text-center mt-2">Nomor memo dibuat saat submit. Draf dihapus otomatis setelah 24 jam tanpa pembaruan.</p>
+                        <p class="text-xs text-gray-400 text-center mt-2">Nomor memo dibuat saat submit. Draf dihapus otomatis setelah {{ \App\Models\Memos\Memos::DRAFT_TTL_DAYS }} hari tanpa pembaruan.</p>
                     @endif
                 </div>
             </div>
@@ -404,6 +413,11 @@ function memoCreator() {
         previewHtml: '',
         templates: [],
         selectedTemplateId: '',
+        personalCount: 0,
+        personalMax: {{ \App\Models\Memos\MemoTemplate::MAX_PER_USER }},
+        get selectedTemplate() {
+            return this.templates.find(t => t.id == this.selectedTemplateId) || null;
+        },
         init() {
             if (this.rows.length === 0) this.addRow();
             if (this.tagihanSourceColumnsLoaded && this.tagihanSourceColumnsLoaded.length) {
@@ -424,7 +438,11 @@ function memoCreator() {
             try {
                 const res = await fetch('{{ route("memo-templates.index") }}');
                 const data = await res.json();
-                if (data.success) this.templates = data.templates;
+                if (data.success) {
+                    this.templates = data.templates;
+                    this.personalCount = data.personal_count || 0;
+                    this.personalMax = data.personal_max || this.personalMax;
+                }
             } catch (e) { /* diam saja, dropdown cukup kosong */ }
         },
         loadTemplate() {
@@ -489,19 +507,16 @@ function memoCreator() {
             return fd;
         },
         async saveAsTemplate() {
-            if (this.templates.length >= {{ \App\Models\Memos\MemoTemplate::MAX_TOTAL }}) {
-                alert('Maksimal {{ \App\Models\Memos\MemoTemplate::MAX_TOTAL }} template. Hapus salah satu dulu untuk menyimpan yang baru.');
-                return;
-            }
+            // Batas jumlah template dicek di server (pribadi per user / bersama untuk superadmin).
             const name = prompt('Nama template ini (mis. "Claim Pengobatan Karyawan"):');
             if (!name) return;
 
             let res = await fetch('{{ route("memo-templates.store") }}', {
                 method: 'POST',
                 body: this.buildSnapshotFormData(name),
-                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
             });
-            let data = await res.json();
+            let data = await res.json().catch(() => ({}));
             if (data.success) {
                 await this.fetchTemplates();
                 this.selectedTemplateId = data.template.id;
@@ -514,16 +529,19 @@ function memoCreator() {
             const current = this.templates.find(t => t.id == this.selectedTemplateId);
             const name = prompt('Nama template:', current ? current.name : '');
             if (!name) return;
-            if (!confirm('Timpa template "' + name + '" dengan isian form saat ini? Ini akan mengubah template untuk semua anggota tim.')) return;
+            const warn = current && current.is_personal
+                ? 'Timpa template pribadi "' + name + '" dengan isian form saat ini?'
+                : 'Timpa template "' + name + '" dengan isian form saat ini? Ini akan mengubah template untuk semua yang menerimanya.';
+            if (!confirm(warn)) return;
 
             let fd = this.buildSnapshotFormData(name);
             fd.append('_method', 'PUT');
             let res = await fetch(`/memo-templates/${this.selectedTemplateId}`, {
                 method: 'POST',
                 body: fd,
-                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
             });
-            let data = await res.json();
+            let data = await res.json().catch(() => ({}));
             if (data.success) {
                 await this.fetchTemplates();
             } else {
@@ -535,10 +553,10 @@ function memoCreator() {
             if (!confirm('Hapus template ini?')) return;
             let res = await fetch(`/memo-templates/${this.selectedTemplateId}`, {
                 method: 'POST',
-                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
                 body: (() => { const fd = new FormData(); fd.append('_method', 'DELETE'); return fd; })()
             });
-            let data = await res.json();
+            let data = await res.json().catch(() => ({}));
             if (data.success) {
                 this.selectedTemplateId = '';
                 await this.fetchTemplates();

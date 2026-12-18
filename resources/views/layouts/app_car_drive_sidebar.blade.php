@@ -189,30 +189,59 @@
                     </li>
                 </ul>
 
-                <p class="mt-5 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">Lainnya</p>
+                @php
+                    // Badge jumlah item (pengeluaran + BBM/Charging) yang belum diajukan reimburse.
+                    $drvUnclaimed = 0;
+                    if (auth()->user() && auth()->user()->driver) {
+                        try {
+                            $drvUnclaimed = app(\App\Services\Drms\ReimbursementService::class)
+                                ->unclaimedSummary(auth()->user()->driver)['count'];
+                        } catch (\Throwable $e) { $drvUnclaimed = 0; }
+                    }
+                @endphp
+
+                <p class="mt-5 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">BBM / Charger</p>
                 <ul class="space-y-1">
-                    {{-- BBM (Driver bisa isi tanpa perjalanan) --}}
+                    {{-- Driver bisa isi tanpa perjalanan; data ini otomatis bisa diajukan reimburse --}}
                     <li>
-                        <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_fuel_logs.create' : 'drms.fuel-logs.create') }}" title="BBM/Charger"
+                        <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_fuel_logs.create' : 'drms.fuel-logs.create') }}" title="Isi BBM/Charger"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.fuel-logs.create', 'drms.ocr_fuel_logs.create') ? 'active' : '' }}">
                             <i class="fas fa-gas-pump w-5 mr-3 text-gray-400"></i>
-                            <span>BBM/Charger</span>
+                            <span>Isi BBM/Charger</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('drms.fuel-logs.index') }}" title="Riwayat"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.fuel-logs.index') ? 'active' : '' }}">
+                        <a href="{{ route('drms.fuel-logs.index') }}" title="Riwayat BBM"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.fuel-logs.index', 'drms.fuel-logs.show', 'drms.fuel-logs.edit') ? 'active' : '' }}">
                             <i class="fas fa-list w-5 mr-3 text-gray-400"></i>
-                            <span>Riwayat</span>
+                            <span>Riwayat BBM</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <p class="mt-5 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">Biaya & Reimburse</p>
+                <ul class="space-y-1">
+                    <li>
+                        <a href="{{ route('drms.driver.expenses.index') }}" title="Pengeluaran (tol, parkir, dll)"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.driver.expenses.*') ? 'active' : '' }}">
+                            <i class="fas fa-receipt w-5 mr-3 text-gray-400"></i>
+                            <span>Pengeluaran</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('drms.driver.expenses.index') }}" title="Laporan Pengeluaran"
-                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.driver.expenses.*') ? 'active' : '' }}">
-                            <i class="fas fa-file-alt w-5 mr-3 text-gray-400"></i>
-                            <span>Laporan Pengeluaran</span>
+                        <a href="{{ route('drms.driver.reimbursements.index') }}" title="Pengajuan Reimburse"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.driver.reimbursements.*') ? 'active' : '' }}">
+                            <i class="fas fa-file-invoice-dollar w-5 mr-3 text-gray-400"></i>
+                            <span>Reimburse</span>
+                            @if($drvUnclaimed > 0)
+                                <span class="ml-auto bg-blue-600 text-white text-[10px] font-bold rounded-full px-2 py-0.5" title="{{ $drvUnclaimed }} item belum diajukan">{{ $drvUnclaimed }}</span>
+                            @endif
                         </a>
                     </li>
+                </ul>
+
+                <p class="mt-5 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">Kendaraan</p>
+                <ul class="space-y-1">
                     {{-- Pengajuan Servis Rutin & Perbaikan oleh driver --}}
                     <li>
                         <a href="{{ route('drms.driver.service.index') }}" title="Servis & Perbaikan"
