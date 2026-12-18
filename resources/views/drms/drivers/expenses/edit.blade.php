@@ -30,7 +30,7 @@
         <div class="grid grid-cols-2 gap-3">
             <div>
                 <label for="report_date" class="block text-sm font-semibold text-gray-700 mb-1">Tanggal</label>
-                <input type="date" name="report_date" id="report_date" max="{{ now()->format('Y-m-d') }}"
+                <input type="date" min="{{ \App\Services\Drms\ReimbursementService::claimableSince() }}" name="report_date" id="report_date" max="{{ now()->format('Y-m-d') }}"
                        value="{{ old('report_date', $expense->report_date->format('Y-m-d')) }}" class="w-full border rounded-lg px-3 py-2 text-sm" required>
             </div>
             <div>

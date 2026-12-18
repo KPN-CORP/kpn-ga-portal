@@ -80,9 +80,19 @@ class ExpenseReport extends Model
         return self::INPUT_CATEGORIES[$this->category]['icon'] ?? 'fa-gas-pump';
     }
 
-    /** Masih bisa diedit/dihapus selama belum masuk pengajuan reimburse. */
+    /** Data sebelum fitur Reimburse berlaku (config drms.reimburse_since): hanya bisa dilihat. */
+    public function getIsLegacyAttribute(): bool
+    {
+        $since = \App\Services\Drms\ReimbursementService::claimableSince();
+        return $since !== null && $this->report_date && $this->report_date->lt(\Carbon\Carbon::parse($since));
+    }
+
+    /** Bisa diedit/dihapus selama bukan data lama dan belum masuk pengajuan reimburse. */
     public function getIsEditableAttribute(): bool
     {
+        if ($this->is_legacy) {
+            return false;
+        }
         $item = $this->relationLoaded('claimItem') ? $this->claimItem : $this->claimItem()->first();
         return $item === null;
     }

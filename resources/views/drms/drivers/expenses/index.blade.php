@@ -88,7 +88,9 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
-                        @if(!$claim)
+                        @if(!$claim && $e->is_legacy)
+                            <span class="drv-chip bg-gray-100 text-gray-500"><i class="fas fa-box-archive"></i> Data lama · hanya lihat</span>
+                        @elseif(!$claim)
                             <span class="drv-chip bg-blue-50 text-blue-700"><i class="fas fa-hourglass-start"></i> Belum diklaim</span>
                             <div class="flex items-center gap-3 text-xs font-semibold">
                                 <a href="{{ route('drms.driver.expenses.edit', $e->id) }}" class="text-blue-600 hover:text-blue-800"><i class="fas fa-pen"></i> Edit</a>

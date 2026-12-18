@@ -76,7 +76,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
             <label class="text-xs text-gray-500">Tanggal
-                <input type="date" class="row-date mt-0.5 w-full border rounded-lg px-2 py-2 text-sm text-gray-800" max="{{ now()->format('Y-m-d') }}" value="{{ now()->format('Y-m-d') }}" required>
+                <input type="date" min="{{ \App\Services\Drms\ReimbursementService::claimableSince() }}" class="row-date mt-0.5 w-full border rounded-lg px-2 py-2 text-sm text-gray-800" max="{{ now()->format('Y-m-d') }}" value="{{ now()->format('Y-m-d') }}" required>
             </label>
             <label class="text-xs text-gray-500">Nominal (Rp)
                 <input type="text" inputmode="numeric" class="row-amount-view mt-0.5 w-full border rounded-lg px-2 py-2 text-sm text-gray-800 font-semibold" placeholder="0" required>

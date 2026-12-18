@@ -39,6 +39,27 @@ class DriverExpenseReportController extends Controller
         }
     }
 
+    /** Tanggal pengeluaran: tidak di masa depan dan tidak sebelum fitur Reimburse berlaku. */
+    private function dateRule(): string
+    {
+        $since = ReimbursementService::claimableSince();
+        return 'required|date|before_or_equal:today' . ($since ? '|after_or_equal:' . $since : '');
+    }
+
+    private function sinceMessage(): string
+    {
+        $since = ReimbursementService::claimableSince();
+        return 'Tanggal pengeluaran minimal ' . ($since ? \Carbon\Carbon::parse($since)->translatedFormat('d M Y') : '-')
+            . ' (mulai berlakunya Reimburse).';
+    }
+
+    private function lockedMessage(ExpenseReport $expense): string
+    {
+        return $expense->is_legacy
+            ? 'Pengeluaran ini data lama (sebelum Reimburse berlaku) dan hanya bisa dilihat.'
+            : 'Pengeluaran ini sudah diajukan reimburse dan tidak bisa diubah atau dihapus.';
+    }
+
     /** Perjalanan driver yang boleh dikaitkan ke pengeluaran (bukan trip yang menumpang). */
     private function tripOptions($driver, ?int $includeId = null)
     {
@@ -82,7 +103,9 @@ class DriverExpenseReportController extends Controller
             ->where('driver_id', $driver->id);
 
         if ($tab === 'unclaimed') {
-            $query->unclaimed();
+            // Hanya yang masih bisa diajukan: data lama (sebelum Reimburse berlaku) ada di tab "Semua".
+            $query->unclaimed()
+                ->when(ReimbursementService::claimableSince(), fn ($q, $since) => $q->whereDate('report_date', '>=', $since));
         } elseif ($tab === 'claimed') {
             $query->whereHas('claimItem');
         }
@@ -118,13 +141,14 @@ class DriverExpenseReportController extends Controller
             'request_id'           => 'nullable|integer',
             'items'                => 'required|array|min:1|max:30',
             'items.*.category'     => 'required|in:' . implode(',', array_keys(ExpenseReport::INPUT_CATEGORIES)),
-            'items.*.date'         => 'required|date|before_or_equal:today',
+            'items.*.date'         => $this->dateRule(),
             'items.*.amount'       => 'required|numeric|min:1|max:100000000',
             'items.*.description'  => 'nullable|string|max:255',
             'items.*.receipt'      => 'nullable|image|max:5120',
         ], [
             'items.required'               => 'Isi minimal satu pengeluaran.',
             'items.*.date.before_or_equal' => 'Tanggal pengeluaran tidak boleh di masa depan.',
+            'items.*.date.after_or_equal'  => $this->sinceMessage(),
             'items.*.amount.min'           => 'Nominal harus lebih dari 0.',
             'items.*.receipt.image'        => 'Foto struk harus berupa gambar.',
             'items.*.receipt.max'          => 'Ukuran foto struk maksimal 5 MB.',
@@ -176,8 +200,8 @@ class DriverExpenseReportController extends Controller
         $driver = $this->driverOrAbort();
         $this->ownedOrAbort($expense, $driver);
         if (!$expense->is_editable) {
-            return redirect()->route('drms.driver.expenses.index', ['tab' => 'claimed'])
-                ->withErrors('Pengeluaran ini sudah diajukan reimburse dan tidak bisa diubah.');
+            return redirect()->route('drms.driver.expenses.index', ['tab' => 'all'])
+                ->withErrors($this->lockedMessage($expense));
         }
         $trips = $this->tripOptions($driver, $expense->request_id);
 
@@ -189,14 +213,14 @@ class DriverExpenseReportController extends Controller
         $driver = $this->driverOrAbort();
         $this->ownedOrAbort($expense, $driver);
         if (!$expense->is_editable) {
-            return redirect()->route('drms.driver.expenses.index', ['tab' => 'claimed'])
-                ->withErrors('Pengeluaran ini sudah diajukan reimburse dan tidak bisa diubah.');
+            return redirect()->route('drms.driver.expenses.index', ['tab' => 'all'])
+                ->withErrors($this->lockedMessage($expense));
         }
 
         $data = $request->validate([
             'request_id'     => 'nullable|integer',
             'category'       => 'required|in:' . implode(',', array_keys(ExpenseReport::INPUT_CATEGORIES)),
-            'report_date'    => 'required|date|before_or_equal:today',
+            'report_date'    => $this->dateRule(),
             'description'    => 'required_if:category,lainnya|nullable|string|max:255',
             'amount'         => 'required|numeric|min:1|max:100000000',
             'receipt'        => 'nullable|image|max:5120',
@@ -204,6 +228,7 @@ class DriverExpenseReportController extends Controller
         ], [
             'description.required_if'     => 'Kategori Lainnya wajib diisi keterangannya.',
             'report_date.before_or_equal' => 'Tanggal pengeluaran tidak boleh di masa depan.',
+            'report_date.after_or_equal'  => $this->sinceMessage(),
         ]);
 
         $requestId = $this->validTripId($driver, $data['request_id'] ?? null);
@@ -241,7 +266,7 @@ class DriverExpenseReportController extends Controller
         $driver = $this->driverOrAbort();
         $this->ownedOrAbort($expense, $driver);
         if (!$expense->is_editable) {
-            return back()->withErrors('Pengeluaran yang sudah diajukan reimburse tidak bisa dihapus.');
+            return back()->withErrors($this->lockedMessage($expense));
         }
 
         $receipt = $expense->receipt_file;

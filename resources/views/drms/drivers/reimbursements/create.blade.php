@@ -19,17 +19,17 @@
     {{-- Filter tanggal --}}
     <form method="GET" class="drv-card p-3 mb-4 flex flex-wrap items-end gap-2">
         <label class="text-xs text-gray-500">Dari
-            <input type="date" name="from" value="{{ $from }}" class="block mt-0.5 border rounded-lg px-2 py-1.5 text-sm text-gray-800">
+            <input type="date" min="{{ $since }}" name="from" value="{{ $from }}" class="block mt-0.5 border rounded-lg px-2 py-1.5 text-sm text-gray-800">
         </label>
         <label class="text-xs text-gray-500">Sampai
-            <input type="date" name="to" value="{{ $to }}" class="block mt-0.5 border rounded-lg px-2 py-1.5 text-sm text-gray-800">
+            <input type="date" min="{{ $since }}" name="to" value="{{ $to }}" class="block mt-0.5 border rounded-lg px-2 py-1.5 text-sm text-gray-800">
         </label>
         <button class="drv-btn bg-gray-100 text-gray-700 hover:bg-gray-200"><i class="fas fa-filter"></i> Tampilkan</button>
         @if($from || $to)
             <a href="{{ route('drms.driver.reimbursements.create') }}" class="text-xs text-gray-500 hover:underline px-1 py-2">Reset</a>
         @endif
         @if($since)
-            <p class="w-full text-[11px] text-gray-400">Item sebelum {{ \Carbon\Carbon::parse($since)->translatedFormat('d M Y') }} tidak bisa diajukan.</p>
+            <p class="w-full text-[11px] text-gray-400">Reimburse berlaku mulai {{ \Carbon\Carbon::parse($since)->translatedFormat('d M Y') }}. Pengeluaran &amp; BBM sebelum tanggal itu tidak bisa diajukan.</p>
         @endif
     </form>
 
