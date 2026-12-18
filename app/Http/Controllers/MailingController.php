@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use App\Models\GaFile;
+use Illuminate\Support\Facades\Storage;
 use App\Services\FileCacheService;
 
 class MailingController extends Controller
@@ -490,6 +492,19 @@ class MailingController extends Controller
         return view('mailing.create', compact('ekspedisi'));
     }
 
+    /**
+     * Foto baru ada di disk 'public'. Sebagian foto lama hanya tersimpan di disk 'local'
+     * (storage/app/private) dengan path yang sama, jadi dicari ke sana bila tidak ada di 'public'.
+     */
+    private function diskFoto(string $path): string
+    {
+        $path = $this->files()->normalize($path);
+        $ada = fn (string $disk) => Storage::disk($disk)->exists($path)
+            || GaFile::lookup($disk, $path)?->isLocalVerified();
+
+        return ! $ada('public') && $ada('local') ? 'local' : 'public';
+    }
+
     public function viewFoto(Request $request, $id)
     {
         // User biasa hanya boleh membuka foto mailing miliknya (filter sama dengan Arsip)
@@ -498,7 +513,7 @@ class MailingController extends Controller
 
         // Cloud punya file -> tampil langsung. Tidak ada di Cloud tetapi aman di Local ->
         // buat request pengambilan (202) dan loader di browser menunggu otomatis.
-        return $this->files()->respond($request, 'public', $mailing->mailing_foto, [
+        return $this->files()->respond($request, $this->diskFoto($mailing->mailing_foto), $mailing->mailing_foto, [
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }

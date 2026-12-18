@@ -67,13 +67,6 @@ class GaFilesHealth extends Command
             $issues[] = "{$failed} permintaan pengambilan file GAGAL dalam 24 jam terakhir";
         }
 
-        // 5) Jadwal hapus Cloud terlewat tetapi tidak bisa dieksekusi (pengaman bekerja, perlu dicek)
-        $overdue = GaFile::where('cloud_exists', 1)->whereNotNull('cloud_delete_after')
-            ->where('cloud_delete_after', '<', now()->subDays(2))->count();
-        if ($overdue > 0) {
-            $issues[] = "{$overdue} file Cloud lewat jadwal hapus >2 hari tetapi belum bisa dihapus (Local belum terverifikasi / verifikasi ulang kedaluwarsa / penghapusan dijeda)";
-        }
-
         if (! $issues) {
             $this->info('OK: tidak ada masalah.');
 

@@ -8,9 +8,14 @@
             <h1 class="text-xl font-bold text-gray-900">📁 Telusuri Folder untuk Kompresi &amp; Hapus</h1>
             <p class="text-sm text-gray-600">Navigasi ke folder yang berisi gambar/PDF, lalu kompres atau hapus</p>
         </div>
-        <a href="{{ route('mailing.proses') }}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-semibold">
-            ← Kembali ke Proses Mailing Room
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('kompres.storage') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+                Storage &amp; Backup
+            </a>
+            <a href="{{ route('mailing.proses') }}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-semibold">
+                ← Kembali ke Proses Mailing Room
+            </a>
+        </div>
     </div>
 
     <div class="bg-white border rounded-xl p-4">

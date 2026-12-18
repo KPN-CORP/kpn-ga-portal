@@ -82,7 +82,7 @@ class FileDiscoveryService
         return $stat;
     }
 
-    private function isExcluded(string $p): bool
+    public function isExcluded(string $p): bool
     {
         $base = basename($p);
 
