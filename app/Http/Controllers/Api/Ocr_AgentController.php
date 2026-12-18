@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Ocr_Job;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -25,8 +26,23 @@ class Ocr_AgentController extends Controller
         return Ocr_Job::where('origin', $this->origin())->findOrFail($id);
     }
 
+    /** Catat kapan worker terakhir menghubungi server (dipakai Monitor OCR), paling sering tiap 30 detik. */
+    private function catatSinyal(): void
+    {
+        try {
+            $terakhir = (int) Cache::get(Ocr_Job::SINYAL_WORKER, 0);
+            if (now()->timestamp - $terakhir >= 30) {
+                Cache::forever(Ocr_Job::SINYAL_WORKER, now()->timestamp);
+            }
+        } catch (\Throwable $e) {
+            // pemantauan tidak boleh mengganggu proses OCR
+        }
+    }
+
     public function next()
     {
+        $this->catatSinyal();
+
         $lease  = (int) config('ocr.lease_seconds', 120);
         $max    = (int) config('ocr.max_attempts', 3);
         $origin = $this->origin();

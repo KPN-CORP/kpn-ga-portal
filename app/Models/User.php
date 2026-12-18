@@ -299,6 +299,12 @@ class User extends Authenticatable
         return $this->accessMenu && $this->accessMenu->drms_voucher_lintas_area == 1;
     }
 
+    /** Boleh melihat halaman Monitor OCR (kolom drms_ocr_monitor di tb_access_menu). */
+    public function canViewOcrMonitor(): bool
+    {
+        return $this->accessMenu && $this->accessMenu->drms_ocr_monitor == 1;
+    }
+
     /**
      * Mendapatkan business unit ID user (dari profile)
      */

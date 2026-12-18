@@ -39,6 +39,21 @@
     </div>
 </div>
 
+{{-- ================= SIAP DIAMBIL (user biasa) ================= --}}
+@if($siapDiambil->isNotEmpty())
+<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+    <h2 class="font-semibold text-indigo-900 mb-2"><i class="fas fa-box-open mr-1"></i> Sudah di Lantai 47 ({{ $siapDiambil->count() }})</h2>
+    <ul class="space-y-2">
+        @foreach($siapDiambil as $m)
+        <li class="text-sm text-gray-800">
+            <span class="font-medium break-all">{{ $m->mailing_resi }}</span> dari {{ $m->mailing_pengirim }}
+            <span class="text-xs text-gray-500">sejak {{ $m->mailing_tanggal_ob47?->format('d M Y H:i') }}</span>
+        </li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
 {{-- ================= FILTER ================= --}}
 <div id="filterSection" class="bg-white border rounded-xl p-4 {{ $hasFilter ? '' : 'hidden' }}">
     <form method="GET" action="{{ route('mailing.index') }}" class="space-y-4">
@@ -103,6 +118,9 @@
                         {{ $m->pelanggan->nama_pelanggan }}
                     @else
                         {{ $m->mailing_penerima }}
+                    @endif
+                    @if($m->mailing_penerima_distribusi)
+                    <div>Diterima oleh {{ $m->mailing_penerima_distribusi }}</div>
                     @endif
                 </div>
             </div>
@@ -248,6 +266,9 @@
                         {{ $m->pelanggan->nama_pelanggan }}
                     @else
                         {{ $m->mailing_penerima }}
+                    @endif
+                    @if($m->mailing_penerima_distribusi)
+                    <div class="text-xs text-gray-500">Diterima oleh {{ $m->mailing_penerima_distribusi }}</div>
                     @endif
                 </td>
                 <td class="px-4 py-3">

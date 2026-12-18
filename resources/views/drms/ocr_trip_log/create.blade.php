@@ -170,6 +170,9 @@
 <script>
 (function () {
     var hint = OcrFoto.hint, run = OcrFoto.run, alasan = OcrFoto.alasan;
+    // Kendaraan perjalanan ini, supaya hasil baca bisa dibandingkan dengan km terakhirnya.
+    // Tanggal = sehari sebelum berangkat: pengisian BBM di tengah perjalanan tidak ikut jadi pembanding.
+    var KONTEKS = @json(['vehicle_id' => $request->vehicle_id, 'filling_date' => optional($request->usage_date)->copy()?->subDay()->toDateString()]);
     var BIG_JUMP      = 3000;    // selisih km finish - start di atas ini diberi peringatan
 
     function field(name) { return document.querySelector('input[name="' + name + '"]'); }
@@ -202,7 +205,7 @@
     async function onBefore(file) {
         var start = field('odometer_start');
         if (!start || start.disabled) return;
-        var s = await run(start, file, 'odometer');
+        var s = await run(start, file, 'odometer', KONTEKS);
         if (s.status === 'batal') return;
         rememberJob('ocr_job_photo_before', s.id);
         var res = s.result || {};
@@ -222,7 +225,7 @@
     async function onAfter(file) {
         var finish = field('odometer_finish');
         if (!finish || finish.disabled) return;
-        var s = await run(finish, file, 'odometer');
+        var s = await run(finish, file, 'odometer', KONTEKS);
         if (s.status === 'batal') return;
         rememberJob('ocr_job_photo_after', s.id);
         var res = s.result || {};

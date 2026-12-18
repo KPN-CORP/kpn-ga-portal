@@ -2,6 +2,13 @@
 @section('title', 'Dashboard Operasional')
 
 @section('content')
+<style>
+    /* Layout memakai html { zoom: 0.8 } di layar >= 1280px. Kotak chart dibalikkan ke zoom 1
+       (0.8 * 1.25) supaya Chart.js membaca posisi mouse dengan benar; 200px * 1.25 = 250px,
+       jadi tingginya setara dengan layar yang lebih kecil. */
+    .chart-box { position: relative; height: 250px; }
+    @media (min-width: 1280px) { .chart-box { height: 200px; zoom: 1.25; } }
+</style>
 <div class="container mx-auto max-w-full px-4 py-6">
     {{-- HEADER --}}
     <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
@@ -15,24 +22,24 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                <a href="{{ route('drms.admin.operational.export', array_merge(request()->query(), ['period' => $period, 'month' => $month, 'year' => $year])) }}" 
-                   class="flex-1 sm:flex-none justify-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    Export CSV
-                </a>
+            <a href="{{ route('drms.admin.operational.export', array_merge(request()->query(), ['period' => $period, 'month' => $month, 'year' => $year])) }}" 
+               class="flex-1 sm:flex-none justify-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Export CSV
+            </a>
             <a href="{{ route('drms.admin.monitoring.logs') }}" class="flex-1 sm:flex-none justify-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
                 📋 Log Driver
             </a>
         </div>
     </div>
 
-    {{-- FILTER: urutan Business Unit → Kendaraan → Driver → Bulan → Tahun --}}
+    {{-- FILTER: urutan Business Unit → Kendaraan → Driver → Periode → Bulan → Tahun --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <form method="GET" id="dashboardFilterForm" action="{{ route('drms.admin.operational.dashboard') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-3 lg:items-end">
-            <div class="w-full lg:w-auto">
-                <label class="block text-xs font-medium text-gray-600">🏢 Business Unit</label>
+        <form method="GET" id="dashboardFilterForm" action="{{ route('drms.admin.operational.dashboard') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-3 items-end">
+            <div class="w-full min-w-0 lg:flex-1 lg:min-w-[9rem]">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Business Unit</label>
                 @if($isSuperAdmin ?? false)
-                    <select name="business_unit_id" id="filter_bu" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                    <select name="business_unit_id" id="filter_bu" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                         <option value="">Semua BU</option>
                         @foreach($businessUnits as $bu)
                             <option value="{{ $bu->id_bisnis_unit }}" {{ (string) $filterBusinessUnitId === (string) $bu->id_bisnis_unit ? 'selected' : '' }}>
@@ -42,16 +49,16 @@
                     </select>
                 @else
                     {{-- Admin biasa: terkunci ke BU sendiri (server mengabaikan input lain) --}}
-                    <select id="filter_bu" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm bg-gray-100 text-gray-600" disabled>
+                    <select id="filter_bu" class="w-full border rounded-lg px-3 py-2 text-sm bg-gray-100 text-gray-600" disabled>
                         @foreach($businessUnits as $bu)
                             <option selected>{{ $bu->nama_bisnis_unit }}</option>
                         @endforeach
                     </select>
                 @endif
             </div>
-            <div class="w-full lg:w-auto">
-                <label class="block text-xs font-medium text-gray-600">🚗 Kendaraan</label>
-                <select name="vehicle_id" id="filter_vehicle" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            <div class="w-full min-w-0 lg:flex-1 lg:min-w-[9rem]">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Kendaraan</label>
+                <select name="vehicle_id" id="filter_vehicle" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Kendaraan</option>
                     @foreach($vehicles as $v)
                         <option value="{{ $v->id }}" data-bu="{{ $v->business_unit_id }}" {{ $filterVehicleId == $v->id ? 'selected' : '' }}>
@@ -60,9 +67,9 @@
                     @endforeach
                 </select>
             </div>
-            <div class="w-full lg:w-auto">
-                <label class="block text-xs font-medium text-gray-600">👤 Driver</label>
-                <select name="driver_id" id="filter_driver" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            <div class="w-full min-w-0 lg:flex-1 lg:min-w-[9rem]">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Driver</label>
+                <select name="driver_id" id="filter_driver" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Driver</option>
                     @foreach($drivers as $d)
                         <option value="{{ $d->id }}" data-bu="{{ $d->business_unit_id }}" {{ $filterDriverId == $d->id ? 'selected' : '' }}>
@@ -71,25 +78,25 @@
                     @endforeach
                 </select>
             </div>
-            <div class="w-full lg:w-auto">
-                <label class="block text-xs font-medium text-gray-600">Periode</label>
-                <select name="period" id="filter_period" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            <div class="w-full min-w-0 lg:flex-1 lg:min-w-[9rem]">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Periode</label>
+                <select name="period" id="filter_period" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                     <option value="all" {{ ($period ?? 'year') === 'all' ? 'selected' : '' }}>Semua</option>
                     <option value="year" {{ ($period ?? 'year') === 'year' ? 'selected' : '' }}>Tahun</option>
                     <option value="month" {{ ($period ?? 'year') === 'month' ? 'selected' : '' }}>Bulan</option>
                 </select>
             </div>
-            <div id="wrap_month" class="w-full lg:w-auto">
-                <label class="block text-xs font-medium text-gray-600">Bulan</label>
-                <select name="month" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            <div id="wrap_month" class="w-full min-w-0 lg:flex-1 lg:min-w-[9rem]">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Bulan</label>
+                <select name="month" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                     @foreach($months as $key => $label)
                         <option value="{{ $key }}" {{ ($month ?? now()->month) == $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
-            <div id="wrap_year" class="w-full lg:w-auto">
-                <label class="block text-xs font-medium text-gray-600">Tahun</label>
-                <select name="year" class="w-full lg:w-auto border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            <div id="wrap_year" class="w-full min-w-0 lg:flex-1 lg:min-w-[9rem]">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Tahun</label>
+                <select name="year" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                     @foreach($years as $y)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endforeach
@@ -170,92 +177,101 @@
     })();
     </script>
 
-    {{-- STATISTIK UTAMA --}}
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6">
-        <div class="bg-white p-3 md:p-4 rounded-lg shadow-sm border-l-4 border-blue-500 col-span-2 md:col-span-1">
+    {{-- STATISTIK BIAYA (warna sama dengan warna batang di grafik) --}}
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4 mb-6">
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-gray-700 col-span-2 lg:col-span-1">
             <p class="text-xs text-gray-500 uppercase">Total Biaya</p>
-            <p class="text-lg md:text-xl font-bold break-words text-blue-600">Rp {{ number_format($stats['total_operational_cost'] ?? 0, 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg md:text-xl font-bold break-words text-gray-800">Rp {{ number_format($stats['total_operational_cost'] ?? 0, 0, ',', '.') }}</p>
         </div>
-        <div class="bg-white p-3 md:p-4 rounded-lg shadow-sm border-l-4 border-yellow-500">
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
             <p class="text-xs text-gray-500 uppercase">BBM/Charge</p>
-            <p class="text-lg md:text-xl font-bold break-words text-yellow-600">Rp {{ number_format($stats['total_fuel_cost'] ?? 0, 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg md:text-xl font-bold break-words text-blue-600">Rp {{ number_format($stats['total_fuel_cost'] ?? 0, 0, ',', '.') }}</p>
         </div>
-        <div class="bg-white p-3 md:p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
             <p class="text-xs text-gray-500 uppercase">Service Rutin</p>
-            <p class="text-lg md:text-xl font-bold break-words text-orange-600">Rp {{ number_format($stats['total_service_cost'] ?? 0, 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg md:text-xl font-bold break-words text-orange-600">Rp {{ number_format($stats['total_service_cost'] ?? 0, 0, ',', '.') }}</p>
         </div>
-        <div class="bg-white p-3 md:p-4 rounded-lg shadow-sm border-l-4 border-red-500">
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-500">
             <p class="text-xs text-gray-500 uppercase">Perbaikan</p>
-            <p class="text-lg md:text-xl font-bold break-words text-red-600">Rp {{ number_format($stats['total_repair_cost'] ?? 0, 0, ',', '.') }}</p>
+            <p class="mt-1 text-lg md:text-xl font-bold break-words text-red-600">Rp {{ number_format($stats['total_repair_cost'] ?? 0, 0, ',', '.') }}</p>
         </div>
-        <div class="bg-white p-3 md:p-4 rounded-lg shadow-sm border-l-4 {{ ($stats['pending_verification'] ?? 0) > 0 ? 'border-red-500' : 'border-green-500' }}">
-            <p class="text-xs text-gray-500 uppercase">Menunggu Verifikasi</p>
-            <p class="text-lg md:text-xl font-bold break-words {{ ($stats['pending_verification'] ?? 0) > 0 ? 'text-red-600' : 'text-green-600' }}">
-                {{ $stats['pending_verification'] ?? 0 }}
-            </p>
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-teal-500" title="Tol, parkir, cuci mobil, dan lainnya dari Reimburse yang sudah disetujui">
+            <p class="text-xs text-gray-500 uppercase">Tol, Parkir, Cuci &amp; Lainnya</p>
+            <p class="mt-1 text-lg md:text-xl font-bold break-words text-teal-600">Rp {{ number_format($stats['total_other_cost'] ?? 0, 0, ',', '.') }}</p>
         </div>
     </div>
 
-    {{-- STATISTIK TAMBAHAN --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 mb-6">
-        <div class="bg-white p-4 rounded-lg shadow-sm border">
-            <p class="text-xs text-gray-500 uppercase">Total Perjalanan (Terverifikasi)</p>
-            <p class="text-xl font-bold text-purple-600">{{ $stats['total_trips'] ?? 0 }}</p>
+    {{-- TREN BIAYA (2/3) + DISTRIBUSI TRANSPORTASI (1/3) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div class="bg-white p-4 rounded-lg shadow-sm border min-w-0 lg:col-span-2">
+            <h3 class="font-semibold text-gray-700">Biaya Operasional {{ $period === 'all' ? 'per Tahun' : ($period === 'year' ? 'per Bulan' : 'per Hari') }}</h3>
+            <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }}</p>
+            <div class="chart-box">
+                <canvas id="monthlyChart"></canvas>
+            </div>
         </div>
-        <div class="bg-white p-4 rounded-lg shadow-sm border">
-            <p class="text-xs text-gray-500 uppercase">Total Jarak Tempuh</p>
-            <p class="text-xl font-bold text-indigo-600">{{ number_format($stats['total_distance'] ?? 0, 0, ',', '.') }} km</p>
-        </div>
-    </div>
-
-    {{-- GRAFIK BIAYA PER BULAN --}}
-    <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <h3 class="font-semibold text-gray-700 mb-3">📈 Biaya Operasional {{ ($period ?? 'year') === 'all' ? 'per Tahun (Semua Periode)' : (($period ?? 'year') === 'year' ? 'per Bulan (Tahun ' . $year . ')' : 'per Hari (' . $periodLabel . ')') }}</h3>
-        {{-- zoom:1.25 membatalkan efek "html { zoom:0.8 }" di layout khusus untuk kotak chart ini
-             (0.8 * 1.25 = 1.0), supaya Chart.js membaca posisi mouse dengan benar.
-             height dikecilkan jadi 200px (250*0.8) supaya ukuran tampilannya di layar tetap
-             sama persis seperti sebelumnya, cuma perhitungan mouse-nya yang dibetulkan. --}}
-        <div class="relative" style="height: 200px; zoom: 1.25;">
-            <canvas id="monthlyChart"></canvas>
+        <div class="bg-white p-4 rounded-lg shadow-sm border min-w-0">
+            <h3 class="font-semibold text-gray-700">Pemenuhan Permintaan Transportasi</h3>
+            <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }}</p>
+            <div class="chart-box">
+                <canvas id="transportChart"></canvas>
+            </div>
         </div>
     </div>
 
-    {{-- GRAFIK PER KENDARAAN: BBM/EV, Service Rutin, Perbaikan (dipisah) --}}
-    <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <h4 class="font-semibold text-gray-700 mb-2">⛽ Grafik Biaya BBM/EV Charging Per Kendaraan ({{ $periodLabel }})</h4>
-        <p class="text-xs text-gray-400 mb-2">Hanya biaya pengisian BBM/EV Charging yang sudah terverifikasi. Service Rutin dan Perbaikan ada di grafik terpisah di bawah.</p>
+    {{-- BBM/EV PER KENDARAAN (2/3) + BIAYA LAIN-LAIN PER KATEGORI (1/3) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div class="bg-white p-4 rounded-lg shadow-sm border min-w-0 lg:col-span-2">
+            <h3 class="font-semibold text-gray-700">BBM/EV Charging per Kendaraan</h3>
+            <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }} · hanya pengisian yang sudah terverifikasi</p>
 
-        @if(count($vehicleStats) > 0)
-        <div class="flex border-b mb-3 flex-wrap">
-            <button class="tab-btn active px-4 py-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600" data-tab="cost">💰 Biaya</button>
-            <button class="tab-btn px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="distance">📏 Jarak</button>
+            @if(count($vehicleStats) > 0)
+            <div class="flex border-b mb-3 flex-wrap">
+                <button class="tab-btn active px-4 py-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600" data-tab="cost">Biaya</button>
+                <button class="tab-btn px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="distance">Jarak</button>
+            </div>
+
+            <div class="chart-box" id="perVehicleWrap">
+                <canvas id="perVehicleChart"></canvas>
+            </div>
+            <p class="hidden text-center text-gray-400 text-sm py-8" id="perVehicleEmpty"></p>
+            <p class="text-sm text-gray-500 mt-2 text-center" id="chartTotalLabel"></p>
+            @else
+            <p class="text-center text-gray-400 text-sm py-4">Tidak ada data untuk filter yang dipilih</p>
+            @endif
         </div>
 
-        <div class="relative" id="perVehicleWrap" style="height: 200px; zoom: 1.25;">
-            <canvas id="perVehicleChart"></canvas>
+        <div class="bg-white p-4 rounded-lg shadow-sm border min-w-0">
+            <h3 class="font-semibold text-gray-700">Biaya Tol, Parkir, Cuci Mobil &amp; Lainnya</h3>
+            <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }} · dari Reimburse yang sudah disetujui</p>
+            @if($otherByCategory->sum('total') > 0)
+            <div class="chart-box">
+                <canvas id="otherCategoryChart"></canvas>
+            </div>
+            <p class="text-sm text-gray-500 mt-2 text-center">Total: Rp {{ number_format($otherByCategory->sum('total'), 0, ',', '.') }}</p>
+            @else
+            <p class="text-center text-gray-400 text-sm py-8">Belum ada biaya tol, parkir, atau cuci mobil yang disetujui pada periode ini</p>
+            @endif
         </div>
-        <p class="hidden text-center text-gray-400 text-sm py-8" id="perVehicleEmpty"></p>
-        <p class="text-sm text-gray-500 mt-2 text-center" id="chartTotalLabel"></p>
-        @else
-        <p class="text-center text-gray-400 text-sm py-4">Tidak ada data untuk filter yang dipilih</p>
-        @endif
     </div>
 
     @if(count($vehicleStats) > 0)
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         {{-- SERVICE RUTIN --}}
-        <div class="bg-white p-4 rounded-lg shadow-sm border">
-            <h4 class="font-semibold text-gray-700 mb-2">🔧 Grafik Biaya Service Rutin Per Kendaraan ({{ $periodLabel }})</h4>
-            <div class="relative" style="height: 200px; zoom: 1.25;">
+        <div class="bg-white p-4 rounded-lg shadow-sm border min-w-0">
+            <h3 class="font-semibold text-gray-700">Biaya Service Rutin per Kendaraan</h3>
+            <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }}</p>
+            <div class="chart-box">
                 <canvas id="serviceVehicleChart"></canvas>
             </div>
             <p class="text-sm text-gray-500 mt-2 text-center" id="serviceTotalLabel"></p>
         </div>
 
         {{-- PERBAIKAN --}}
-        <div class="bg-white p-4 rounded-lg shadow-sm border">
-            <h4 class="font-semibold text-gray-700 mb-2">🛠️ Grafik Biaya Perbaikan Per Kendaraan ({{ $periodLabel }})</h4>
-            <div class="relative" style="height: 200px; zoom: 1.25;">
+        <div class="bg-white p-4 rounded-lg shadow-sm border min-w-0">
+            <h3 class="font-semibold text-gray-700">Biaya Perbaikan per Kendaraan</h3>
+            <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }}</p>
+            <div class="chart-box">
                 <canvas id="repairVehicleChart"></canvas>
             </div>
             <p class="text-sm text-gray-500 mt-2 text-center" id="repairTotalLabel"></p>
@@ -266,43 +282,48 @@
     {{-- TABEL RINGKASAN PER KENDARAAN --}}
     @if(count($vehicleStats) > 0)
     <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <h3 class="font-semibold text-gray-700 mb-3">📋 Rincian per Kendaraan ({{ $periodLabel }})</h3>
-        <p class="text-xs text-gray-400 mb-2">Kolom Jarak &amp; Liter/kWh dihitung dari Log Pengisian BBM/EV Charging (selisih odometer antar pengisian), sama seperti di <a href="{{ route('drms.fuel-logs.analytics') }}" class="underline">Analisis Konsumsi</a>.</p>
+        <h3 class="font-semibold text-gray-700">Rincian per Kendaraan</h3>
+        <p class="text-xs text-gray-400 mb-3">{{ $periodLabel }} · Kolom Jarak &amp; Liter/kWh dihitung dari Log Pengisian BBM/EV Charging (selisih odometer antar pengisian), sama seperti di <a href="{{ route('drms.fuel-logs.analytics') }}" class="underline">Analisis Konsumsi</a>.</p>
         <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-4 py-2 text-left">Kendaraan</th>
-                        <th class="px-4 py-2 text-left">BBM/Charge (Rp)</th>
-                        <th class="px-4 py-2 text-left">Service Rutin (Rp)</th>
-                        <th class="px-4 py-2 text-left">Perbaikan (Rp)</th>
-                        <th class="px-4 py-2 text-left">Total Biaya (Rp)</th>
-                        <th class="px-4 py-2 text-left">Jarak (km)</th>
-                        <th class="px-4 py-2 text-left">Liter/kWh</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">BBM/Charge (Rp)</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Service Rutin (Rp)</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Perbaikan (Rp)</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Tol, Parkir, Cuci &amp; Lainnya (Rp)</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Total Biaya (Rp)</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Jarak (km)</th>
+                        <th class="px-4 py-2 text-right whitespace-nowrap">Liter/kWh</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($vehicleStats as $v)
-                    <tr class="border-t">
-                        <td class="px-4 py-2 font-medium">{{ $v['plate_number'] }}</td>
-                        <td class="px-4 py-2">{{ number_format($v['fuel_cost'], 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($v['service_cost'], 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($v['repair_cost'] ?? 0, 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($v['total_cost'], 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($v['distance'], 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($v['fuel_liters'], 2, ',', '.') }}</td>
+                    <tr class="border-t hover:bg-gray-50">
+                        <td class="px-4 py-2 font-medium whitespace-nowrap">{{ $v['plate_number'] }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($v['fuel_cost'], 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($v['service_cost'], 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($v['repair_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($v['other_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap font-semibold">{{ number_format($v['total_cost'], 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($v['distance'], 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($v['fuel_liters'], 2, ',', '.') }}</td>
                     </tr>
                     @endforeach
+                </tbody>
+                <tfoot>
                     <tr class="border-t font-semibold bg-gray-100">
                         <td class="px-4 py-2">TOTAL</td>
-                        <td class="px-4 py-2">{{ number_format($totals['total_fuel_cost'] ?? 0, 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($totals['total_service_cost'] ?? 0, 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($totals['total_repair_cost'] ?? 0, 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($totals['total_operational_cost'] ?? 0, 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($totals['total_distance'] ?? 0, 0, ',', '.') }}</td>
-                        <td class="px-4 py-2">{{ number_format($totals['total_fuel_liters'] ?? 0, 2, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_fuel_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_service_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_repair_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_other_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_operational_cost'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_distance'] ?? 0, 0, ',', '.') }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap">{{ number_format($totals['total_fuel_liters'] ?? 0, 2, ',', '.') }}</td>
                     </tr>
-                </tbody>
+                </tfoot>
             </table>
         </div>
 
@@ -318,6 +339,7 @@
                     <dt>BBM/Charge</dt><dd class="text-right">{{ number_format($v['fuel_cost'], 0, ',', '.') }}</dd>
                     <dt>Service Rutin</dt><dd class="text-right">{{ number_format($v['service_cost'], 0, ',', '.') }}</dd>
                     <dt>Perbaikan</dt><dd class="text-right">{{ number_format($v['repair_cost'] ?? 0, 0, ',', '.') }}</dd>
+                    <dt>Tol, Parkir, Cuci &amp; Lainnya</dt><dd class="text-right">{{ number_format($v['other_cost'] ?? 0, 0, ',', '.') }}</dd>
                     <dt>Jarak</dt><dd class="text-right">{{ number_format($v['distance'], 0, ',', '.') }} km</dd>
                     <dt>Liter/kWh</dt><dd class="text-right">{{ number_format($v['fuel_liters'], 2, ',', '.') }}</dd>
                 </dl>
@@ -332,6 +354,7 @@
                     <dt>BBM/Charge</dt><dd class="text-right">{{ number_format($totals['total_fuel_cost'] ?? 0, 0, ',', '.') }}</dd>
                     <dt>Service Rutin</dt><dd class="text-right">{{ number_format($totals['total_service_cost'] ?? 0, 0, ',', '.') }}</dd>
                     <dt>Perbaikan</dt><dd class="text-right">{{ number_format($totals['total_repair_cost'] ?? 0, 0, ',', '.') }}</dd>
+                    <dt>Tol, Parkir, Cuci &amp; Lainnya</dt><dd class="text-right">{{ number_format($totals['total_other_cost'] ?? 0, 0, ',', '.') }}</dd>
                     <dt>Jarak</dt><dd class="text-right">{{ number_format($totals['total_distance'] ?? 0, 0, ',', '.') }} km</dd>
                     <dt>Liter/kWh</dt><dd class="text-right">{{ number_format($totals['total_fuel_liters'] ?? 0, 2, ',', '.') }}</dd>
                 </dl>
@@ -340,21 +363,13 @@
     </div>
     @endif
 
-    {{-- GRAFIK DISTRIBUSI TRANSPORTASI --}}
-    <div class="bg-white p-4 rounded-lg shadow-sm border mb-6">
-        <h3 class="font-semibold text-gray-700 mb-3">🚗 Pemenuhan Permintaan Transportasi ({{ $periodLabel }})</h3>
-        <div class="relative" style="height: 250px; max-width: 400px; margin: 0 auto;">
-            <canvas id="transportChart"></canvas>
-        </div>
-        @if($transportDistribution->isEmpty())
-            <p class="text-center text-gray-400 text-sm mt-2">Belum ada data distribusi untuk periode ini</p>
-        @endif
-    </div>
-
     {{-- TABEL LOG TERBARU --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-            <h3 class="font-semibold text-gray-700">📋 Log Terbaru <span class="text-xs font-normal text-gray-400">(5 log terakhir, tidak terpengaruh filter periode)</span></h3>
+            <div>
+                <h3 class="font-semibold text-gray-700">Log Terbaru</h3>
+                <p class="text-xs text-gray-400">5 log terakhir, tidak terpengaruh filter periode</p>
+            </div>
             <a href="{{ route('drms.admin.monitoring.logs') }}" class="text-blue-600 hover:underline text-sm">Lihat semua →</a>
         </div>
         <div class="hidden md:block overflow-x-auto">
@@ -363,7 +378,7 @@
                     <tr>
                         <th class="px-3 py-2 text-left">Request</th>
                         <th class="px-3 py-2 text-left">Driver</th>
-                        <th class="px-3 py-2 text-left">Jarak</th>
+                        <th class="px-3 py-2 text-right">Jarak</th>
                         <th class="px-3 py-2 text-left">Status</th>
                         <th class="px-3 py-2 text-left">Tgl Verifikasi</th>
                     </tr>
@@ -373,7 +388,7 @@
                     <tr class="border-t hover:bg-gray-50">
                         <td class="px-3 py-2 font-medium">{{ $log->request->request_no ?? '-' }}</td>
                         <td class="px-3 py-2">{{ $log->request->driver->name ?? '-' }}</td>
-                        <td class="px-3 py-2">{{ $log->distance ?? '-' }} km</td>
+                        <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">{{ $log->distance ?? '-' }} km</td>
                         <td class="px-3 py-2">
                             @if($log->is_verified)
                                 <span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs">✅ Diverifikasi</span>
@@ -471,6 +486,16 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location.href = url.toString();
     }
 
+    // Biaya lain-lain -> daftar Reimburse yang disetujui. Bulan tidak dibawa: filter bulan di
+    // halaman itu memakai tanggal pengajuan, sedangkan dashboard memakai tanggal pengeluaran.
+    function goToReimbursements() {
+        goToDrilldown("{{ route('drms.admin.reimbursements.index') }}", {
+            status: 'approved',
+            bu: currentBuFilter,
+            driver_id: @json($filterDriverId ?? null),
+        });
+    }
+
     // ========== CHART BIAYA PER BULAN ==========
     // Label sumbu X: tanggal (mode Bulan) cukup angka harinya; bulan/tahun apa adanya.
     const monthlyLabel = (m) => (m && m.length === 10) ? String(parseInt(m.slice(8), 10)) : m;
@@ -500,6 +525,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     backgroundColor: 'rgba(239,68,68,0.7)',
                     borderColor: 'rgba(239,68,68,1)',
                     borderWidth: 1
+                },
+                {
+                    label: 'Tol, Parkir, Cuci & Lainnya',
+                    data: monthlyData.map(d => Number(d.other)),
+                    backgroundColor: 'rgba(20,184,166,0.7)',
+                    borderColor: 'rgba(20,184,166,1)',
+                    borderWidth: 1
                 }
             ]
         },
@@ -523,6 +555,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!elements.length) return;
                 const el = elements[0];
                 const datasetKeys = ['fuel', 'service', 'repair'];
+                if (el.datasetIndex === 3) { goToReimbursements(); return; }
                 const key = datasetKeys[el.datasetIndex];
                 if (!key) return;
                 const rawLabel = monthlyData[el.index]?.month; // 'YYYY' | 'YYYY-MM' | 'YYYY-MM-DD'
@@ -721,6 +754,39 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 'Belum ada biaya perbaikan pada periode ini');
     }
 
+    // ========== CHART BIAYA LAIN-LAIN PER KATEGORI ==========
+    const otherCanvas = document.getElementById('otherCategoryChart');
+    if (otherCanvas) {
+        const otherData = @json($otherByCategory);
+        new Chart(otherCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: otherData.map(d => d.label),
+                datasets: [{
+                    data: otherData.map(d => d.total),
+                    backgroundColor: 'rgba(20,184,166,0.7)',
+                    borderColor: 'rgba(20,184,166,1)',
+                    borderWidth: 1,
+                    maxBarThickness: 48
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { display: false },
+                    tooltip: { displayColors: false, callbacks: { label: (item) => 'Rp ' + fmtNum(item.raw) } }
+                },
+                scales: { y: { beginAtZero: true, ticks: { callback: (v) => 'Rp ' + fmtNum(v) } } },
+                onClick: (evt, elements) => { if (elements.length) goToReimbursements(); },
+                onHover: (evt, elements) => {
+                    evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                }
+            }
+        });
+    }
+
     // ========== CHART DISTRIBUSI TRANSPORTASI ==========
     const transportContainer = document.getElementById('transportChart').parentElement;
     const labels = transportData.map(d => d.transport_type ? d.transport_type.replace('_', ' ').toUpperCase() : 'Tidak Diketahui');
@@ -733,7 +799,8 @@ document.addEventListener('DOMContentLoaded', function() {
         new Chart(ctxTrans, {
             type: 'pie',
             data: {
-                labels: labels,
+                // Jumlah ikut di legenda, karena label pada irisan kecil disembunyikan
+                labels: labels.map((l, i) => l + ' (' + values[i] + ')'),
                 datasets: [{
                     data: values,
                     backgroundColor: colors.slice(0, values.length)
@@ -748,6 +815,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         labels: { boxWidth: 12, padding: 10 } 
                     },
                     datalabels: {
+                        // Irisan < 5% terlalu sempit untuk label
+                        display: (ctx) => values[ctx.dataIndex] / total >= 0.05,
                         color: '#fff',
                         font: {
                             weight: 'bold',

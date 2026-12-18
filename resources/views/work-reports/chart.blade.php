@@ -316,7 +316,10 @@ window.WR = (function () {
         st.pg = Math.min(st.pg, pages - 1);
         const rows = all.slice(st.pg * PG, (st.pg + 1) * PG);
 
-        const cards = [['Jumlah Laporan', angka(REPORTS.filter(r => r.cid === st.cid).length)]];
+        // baris Input Harian (punya "jumlah") dihitung sebesar angkanya, laporan dihitung 1
+        const milik = REPORTS.filter(r => r.cid === st.cid);
+        const adaAngka = milik.some(r => r.jumlah != null);
+        const cards = [[adaAngka ? 'Realisasi' : 'Jumlah Laporan', angka(milik.reduce((a, r) => a + (r.jumlah != null ? r.jumlah : 1), 0))]];
         if (st.info && st.info.target != null) {
             cards.push(['Target', angka(st.info.target)]);
             cards.push(['Pencapaian', st.info.pct + '%']);
@@ -326,7 +329,9 @@ window.WR = (function () {
             '</p><p class="text-base font-bold text-gray-900 mt-0.5">' + esc(c[1]) + '</p></div>').join('');
 
         $('wrBody').innerHTML = rows.length ? rows.map(r =>
-            '<tr data-id="' + r.id + '" class="border-t border-gray-100 align-top cursor-pointer hover:bg-blue-50 transition">' +
+            (r.jumlah != null
+                ? '<tr class="border-t border-gray-100 align-top">'
+                : '<tr data-id="' + r.id + '" class="border-t border-gray-100 align-top cursor-pointer hover:bg-blue-50 transition">') +
             '<td class="py-2 px-1 whitespace-nowrap text-gray-600">' + esc(r.tgl_label) +
                 (r.jam ? '<div class="text-[11px] text-gray-400">' + esc(r.jam) + '</div>' : '') + '</td>' +
             '<td class="py-2 px-1 text-gray-700">' + esc(r.lokasi || '-') + '</td>' +

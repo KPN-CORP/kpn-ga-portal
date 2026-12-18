@@ -8,6 +8,7 @@ use App\Models\Work\WorkReportSetting;
 use App\Models\Work\WorkReportTarget;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class WorkReportTargetController extends Controller
 {
@@ -43,6 +44,8 @@ class WorkReportTargetController extends Controller
             'target'   => 'nullable|array',
             'target.*' => 'nullable|integer|min:0|max:1000000',
             'inverse'  => 'nullable|array',
+            'cara'     => 'nullable|array',
+            'cara.*'   => 'in:laporan,angka',
             'status_over'  => 'nullable|string|max:60',
             'status_met'   => 'nullable|string|max:60',
             'status_under' => 'nullable|string|max:60',
@@ -59,10 +62,16 @@ class WorkReportTargetController extends Controller
         $input = $request->input('target', []);
 
         $inverse = (array) $request->input('inverse', []);
+        $cara = (array) $request->input('cara', []);
 
         foreach (WorkReportCategory::pluck('id') as $categoryId) {
             // KPI terbalik: makin sedikit realisasi makin baik (mis. Corrective Maintenance)
             WorkReportCategory::where('id', $categoryId)->update(['lower_is_better' => isset($inverse[$categoryId])]);
+
+            // Cara hitung realisasi: per laporan, atau cukup input angka di halaman Input Harian
+            if (isset($cara[$categoryId])) {
+                WorkReportCategory::where('id', $categoryId)->update(['input_angka' => $cara[$categoryId] === 'angka']);
+            }
 
             $value = $input[$categoryId] ?? null;
 
