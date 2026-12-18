@@ -4,6 +4,14 @@ namespace App\Models\Drms;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Satu entri pengeluaran driver (tol, parkir, cuci mobil, lainnya), boleh dengan atau tanpa
+ * perjalanan. Entri yang belum diklaim bisa diedit/dihapus driver; begitu masuk pengajuan
+ * reimburse (ReimbursementItem), entri terkunci.
+ *
+ * BBM/Charging TIDAK diinput di sini lagi: diambil langsung dari Fuel Log saat mengajukan
+ * reimburse, supaya tidak input dua kali. Kategori 'bbm' tetap ada untuk data lama.
+ */
 class ExpenseReport extends Model
 {
     protected $table = 'drms_expense_reports';
@@ -15,6 +23,7 @@ class ExpenseReport extends Model
         'category',
         'description',
         'amount',
+        'receipt_file',
     ];
 
     protected $casts = [
@@ -22,15 +31,21 @@ class ExpenseReport extends Model
         'amount'      => 'decimal:2',
     ];
 
-    /**
-     * Kategori pengeluaran yang tersedia untuk driver.
-     */
+    /** Semua kategori (termasuk 'bbm' untuk data lama sebelum BBM diambil dari Fuel Log). */
     public const CATEGORIES = [
-        'toll'       => 'Toll',
+        'toll'       => 'Tol',
         'parkir'     => 'Parkir',
-        'bbm'        => 'BBM',
         'cuci_mobil' => 'Cuci Mobil',
         'lainnya'    => 'Lainnya',
+        'bbm'        => 'BBM (input manual lama)',
+    ];
+
+    /** Kategori yang bisa dipilih driver saat mencatat pengeluaran baru. */
+    public const INPUT_CATEGORIES = [
+        'toll'       => ['label' => 'Tol',        'icon' => 'fa-road'],
+        'parkir'     => ['label' => 'Parkir',     'icon' => 'fa-square-parking'],
+        'cuci_mobil' => ['label' => 'Cuci Mobil', 'icon' => 'fa-soap'],
+        'lainnya'    => ['label' => 'Lainnya',    'icon' => 'fa-box'],
     ];
 
     public function driver()
@@ -43,30 +58,32 @@ class ExpenseReport extends Model
         return $this->belongsTo(DriverRequest::class, 'request_id');
     }
 
+    /** Baris pengajuan reimburse yang memuat entri ini (null = belum diklaim). */
+    public function claimItem()
+    {
+        return $this->hasOne(ReimbursementItem::class, 'source_id')
+            ->where('source_type', ReimbursementItem::SOURCE_EXPENSE);
+    }
+
+    public function scopeUnclaimed($query)
+    {
+        return $query->whereDoesntHave('claimItem');
+    }
+
     public function getCategoryLabelAttribute(): string
     {
         return self::CATEGORIES[$this->category] ?? ucfirst($this->category);
     }
 
-    /**
-     * Jumlah hari maksimal entri masih bisa diedit setelah pertama kali diisi.
-     */
-    public const EDITABLE_DAYS = 10;
-
-    /**
-     * Batas waktu (tanggal) entri ini masih bisa diedit.
-     */
-    public function getEditDeadlineAttribute(): \Carbon\Carbon
+    public function getCategoryIconAttribute(): string
     {
-        return $this->created_at->copy()->addDays(self::EDITABLE_DAYS);
+        return self::INPUT_CATEGORIES[$this->category]['icon'] ?? 'fa-gas-pump';
     }
 
-    /**
-     * Apakah entri ini masih di dalam masa edit (maks. 10 hari sejak diisi).
-     * Entri tidak pernah bisa dihapus, jadi tidak ada accessor "isDeletable".
-     */
+    /** Masih bisa diedit/dihapus selama belum masuk pengajuan reimburse. */
     public function getIsEditableAttribute(): bool
     {
-        return now()->lessThanOrEqualTo($this->edit_deadline);
+        $item = $this->relationLoaded('claimItem') ? $this->claimItem : $this->claimItem()->first();
+        return $item === null;
     }
 }

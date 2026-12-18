@@ -225,6 +225,10 @@ class ImageController extends Controller
         })->first();
         if ($fuelLog && $fuelLog->vehicle && $fuelLog->vehicle->business_unit_id == $buId) return;
 
+        // Foto struk pengeluaran driver (tol/parkir/dll): BU driver pemilik entri.
+        $expense = \App\Models\Drms\ExpenseReport::where('receipt_file', $path)->first();
+        if ($expense && $expense->driver && $expense->driver->business_unit_id == $buId) return;
+
         $service = \App\Models\Drms\ServiceSchedule::where('invoice_file', $path)->first();
         if ($service && $service->vehicle && $service->vehicle->business_unit_id == $buId) return;
 
@@ -253,6 +257,9 @@ class ImageController extends Controller
               ->orWhere('photo_dashboard_after', $path);
         })->first();
         if ($fuelLog && $fuelLog->driver_id == $driverId) return;
+
+        // Foto struk pengeluaran milik driver ini.
+        if (\App\Models\Drms\ExpenseReport::where('receipt_file', $path)->where('driver_id', $driverId)->exists()) return;
 
         abort(403);
     }

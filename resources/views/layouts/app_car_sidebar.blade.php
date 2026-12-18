@@ -367,10 +367,21 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a href="{{ route('drms.admin.expenses.index') }}"
-                                       class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('drms.admin.expenses.*') ? 'active' : '' }}">
-                                        <i class="fas fa-file-alt w-4 mr-3"></i>
-                                        <span>Laporan Driver PDF</span>
+                                    <a href="{{ route('drms.admin.reimbursements.index') }}"
+                                       class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('drms.admin.reimbursements.*') ? 'active' : '' }}">
+                                        <i class="fas fa-file-invoice-dollar w-4 mr-3"></i>
+                                        <span>Reimburse Driver</span>
+                                        @php
+                                            // Pengajuan reimburse driver yang menunggu diperiksa (cakupan BU admin).
+                                            $pendingReimb = 0;
+                                            try {
+                                                $pendingReimb = \App\Models\Drms\Reimbursement::visibleTo(auth()->user())
+                                                    ->where('status', 'submitted')->count();
+                                            } catch (\Throwable $e) { $pendingReimb = 0; }
+                                        @endphp
+                                        @if($pendingReimb > 0)
+                                            <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingReimb }}</span>
+                                        @endif
                                     </a>
                                 </li>
                             </ul>
@@ -489,7 +500,7 @@
                             ];
                             const operasionalPaths = [
                                 '/drms/admin/monitoring-logs', '/drms/fuel-logs',
-                                '/drms/admin/expenses',
+                                '/drms/admin/reimbursements',
                             ];
 
                             if (masterPaths.some(p => path.startsWith(p))) {

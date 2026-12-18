@@ -1,72 +1,78 @@
 @extends('layouts.app_car_drive_sidebar')
-@section('title', 'Edit Entri Pengeluaran')
+@section('title', 'Edit Pengeluaran')
 
 @section('content')
-<div class="container mx-auto max-w-lg px-4 py-6">
-    <div class="flex items-center justify-between mb-4">
-        <h1 class="text-2xl font-bold">✏️ Edit Entri Pengeluaran</h1>
-        <a href="{{ route('drms.driver.expenses.index') }}" class="text-sm text-blue-600 hover:underline">← Kembali ke Laporan</a>
-    </div>
+<div class="mx-auto max-w-lg px-1 sm:px-4 py-2">
+    <a href="{{ route('drms.driver.expenses.index') }}" class="text-sm text-blue-600 hover:underline"><i class="fas fa-arrow-left"></i> Pengeluaran</a>
+    <h1 class="text-2xl font-bold text-gray-800 mt-1 mb-4">Edit Pengeluaran</h1>
 
-    <div class="bg-yellow-50 border border-yellow-200 text-yellow-700 text-xs px-4 py-2 rounded mb-4">
-        Entri ini bisa diedit sampai <strong>{{ $expense->edit_deadline->format('d M Y') }}</strong>
-        ({{ \App\Models\Drms\ExpenseReport::EDITABLE_DAYS }} hari sejak pertama diisi). Setelah itu terkunci otomatis.
-        Entri tidak bisa dihapus.
-    </div>
+    <p class="text-xs text-gray-500 mb-3"><i class="fas fa-circle-info"></i> Bisa diubah selama belum diajukan reimburse.</p>
 
-    @if($errors->any())
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-            <ul class="list-disc pl-5">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    @include('drms.partials.flash')
 
-    <form action="{{ route('drms.driver.expenses.update', $expense->id) }}" method="POST" class="bg-white p-4 rounded-lg shadow-sm border space-y-4">
+    <form action="{{ route('drms.driver.expenses.update', $expense->id) }}" method="POST" enctype="multipart/form-data" class="drv-card p-4 space-y-4">
         @csrf
         @method('PUT')
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Perjalanan Terkait</label>
-            <p class="text-sm text-gray-600 bg-gray-50 border rounded px-3 py-2">
-                @if($expense->request)
-                    #{{ $expense->request->request_no }} — {{ \Carbon\Carbon::parse($expense->request->usage_date)->format('d M Y') }} — {{ $expense->request->destination }}
-                @else
-                    -
-                @endif
-            </p>
-            <p class="text-xs text-gray-400 mt-1">Kaitan perjalanan tidak bisa diubah.</p>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Kategori</label>
+            <div class="grid grid-cols-2 gap-2">
+                @foreach(\App\Models\Drms\ExpenseReport::INPUT_CATEGORIES as $key => $c)
+                    <label class="flex items-center gap-2 border rounded-xl px-3 py-2 text-sm cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
+                        <input type="radio" name="category" value="{{ $key }}" class="accent-blue-600"
+                               {{ old('category', $expense->category) === $key ? 'checked' : '' }} required>
+                        <i class="fas {{ $c['icon'] }} text-gray-500"></i> {{ $c['label'] }}
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label for="report_date" class="block text-sm font-semibold text-gray-700 mb-1">Tanggal</label>
+                <input type="date" name="report_date" id="report_date" max="{{ now()->format('Y-m-d') }}"
+                       value="{{ old('report_date', $expense->report_date->format('Y-m-d')) }}" class="w-full border rounded-lg px-3 py-2 text-sm" required>
+            </div>
+            <div>
+                <label for="amount" class="block text-sm font-semibold text-gray-700 mb-1">Nominal (Rp)</label>
+                <input type="number" min="1" step="1" name="amount" id="amount"
+                       value="{{ old('amount', (int) $expense->amount) }}" class="w-full border rounded-lg px-3 py-2 text-sm font-semibold" required>
+            </div>
         </div>
 
         <div>
-            <label for="category" class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
-            <select name="category" id="category" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                @foreach(\App\Models\Drms\ExpenseReport::CATEGORIES as $key => $label)
-                    <option value="{{ $key }}" {{ old('category', $expense->category) == $key ? 'selected' : '' }}>{{ $label }}</option>
+            <label for="description" class="block text-sm font-semibold text-gray-700 mb-1">Keterangan</label>
+            <input type="text" name="description" id="description" maxlength="255" value="{{ old('description', $expense->description) }}"
+                   class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Wajib untuk kategori Lainnya">
+        </div>
+
+        <div>
+            <label for="request_id" class="block text-sm font-semibold text-gray-700 mb-1">Perjalanan <span class="font-normal text-gray-400">(opsional)</span></label>
+            <select name="request_id" id="request_id" class="w-full border rounded-lg px-3 py-2 text-sm">
+                <option value="">Tanpa perjalanan</option>
+                @foreach($trips as $r)
+                    <option value="{{ $r->id }}" {{ (string) old('request_id', $expense->request_id) === (string) $r->id ? 'selected' : '' }}>
+                        #{{ $r->request_no }} · {{ \Carbon\Carbon::parse($r->usage_date)->format('d M Y') }} · {{ $r->destination }}
+                    </option>
                 @endforeach
             </select>
         </div>
 
         <div>
-            <label for="report_date" class="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
-            <input type="date" name="report_date" id="report_date" value="{{ old('report_date', $expense->report_date->format('Y-m-d')) }}" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-        </div>
-
-        <div>
-            <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Keterangan</label>
-            <input type="text" name="description" id="description" value="{{ old('description', $expense->description) }}" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Opsional">
-        </div>
-
-        <div>
-            <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Nominal (Rp)</label>
-            <input type="number" min="0" step="1" name="amount" id="amount" value="{{ old('amount', $expense->amount) }}" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Foto struk <span class="font-normal text-gray-400">(opsional)</span></label>
+            @if($expense->receipt_file)
+                <div class="flex items-center justify-between gap-2 bg-gray-50 border rounded-lg px-3 py-2 mb-2 text-sm">
+                    <a href="{{ route('drms.private.image.viewer', $expense->receipt_file) }}" target="_blank" class="text-blue-600 hover:underline"><i class="fas fa-image"></i> Lihat struk saat ini</a>
+                    <label class="flex items-center gap-1 text-xs text-rose-600"><input type="checkbox" name="remove_receipt" value="1"> Hapus</label>
+                </div>
+            @endif
+            <input type="file" name="receipt" accept="image/*"
+                   class="block w-full text-sm text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-gray-100 file:text-gray-700">
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-            <a href="{{ route('drms.driver.expenses.index') }}" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Batal</a>
-            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Simpan Perubahan</button>
+            <a href="{{ route('drms.driver.expenses.index') }}" class="drv-btn bg-gray-100 text-gray-700 hover:bg-gray-200">Batal</a>
+            <button type="submit" class="drv-btn bg-blue-600 text-white hover:bg-blue-700"><i class="fas fa-floppy-disk"></i> Simpan</button>
         </div>
     </form>
 </div>
