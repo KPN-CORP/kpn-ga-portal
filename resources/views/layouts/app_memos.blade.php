@@ -148,6 +148,21 @@
                             <span>Buat Memo Baru</span>
                         </a>
                     </li>
+                    @if(config('memo.reminder'))
+                    @php
+                        $memoReminderCount = \App\Models\Memos\MemoReminder::activeCount(auth()->user());
+                    @endphp
+                    <li>
+                        <a href="{{ route('memo-reminders.index') }}" title="Pengingat"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('memo-reminders.*') ? 'active' : '' }}">
+                            <i class="fas fa-bell w-5 mr-3 text-gray-400"></i>
+                            <span>Pengingat</span>
+                            @if($memoReminderCount > 0)
+                                <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $memoReminderCount }}</span>
+                            @endif
+                        </a>
+                    </li>
+                    @endif
                 </ul>
 
                 <p class="mt-5 mb-1 px-3 text-[11px] font-semibold text-gray-400 uppercase nav-label">Pengaturan</p>
