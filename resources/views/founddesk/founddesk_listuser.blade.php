@@ -63,7 +63,7 @@
                     @foreach($items as $item)
                         @php $p = $panel[$item->id]; @endphp
                         <tr data-id="{{ $item->id }}" tabindex="0">
-                            <td><div class="fd-nm"><div class="fd-th">@if($p['photo'])<img src="{{ $p['photo'] }}" alt="" loading="lazy">@else<i class="fas fa-camera"></i>@endif</div>
+                            <td><div class="fd-nm"><div class="fd-th">@if($p['photo'])<img src="{{ $p['photo'] }}" alt="Foto {{ $item->name }}" loading="lazy" title="Klik untuk memperbesar" style="cursor:zoom-in" data-zoom="{{ $item->name }}">@else<i class="fas fa-camera"></i>@endif</div>
                                 <div><b>{{ $item->name }}</b><p class="fd-mt">{{ $item->item_code }}</p></div></div></td>
                             <td>{{ $p['location'] }}</td>
                             <td><span class="fd-chip {{ $item->status }}">{{ ucfirst($item->status) }}</span></td>
@@ -77,7 +77,7 @@
                 @foreach($items as $item)
                     @php $p = $panel[$item->id]; @endphp
                     <button type="button" class="fd-it" data-id="{{ $item->id }}">
-                        <div class="fd-th" style="width:54px;height:54px">@if($p['photo'])<img src="{{ $p['photo'] }}" alt="" loading="lazy">@else<i class="fas fa-camera"></i>@endif</div>
+                        <div class="fd-th" style="width:54px;height:54px">@if($p['photo'])<img src="{{ $p['photo'] }}" alt="Foto {{ $item->name }}" loading="lazy" title="Klik untuk memperbesar" style="cursor:zoom-in" data-zoom="{{ $item->name }}">@else<i class="fas fa-camera"></i>@endif</div>
                         <div style="flex:1;min-width:0"><b style="font-size:14.5px">{{ $item->name }}</b>
                             <p class="fd-mt">{{ $item->item_code }}, {{ $p['location'] }}</p>
                             <span class="fd-chip {{ $item->status }}" style="margin-top:6px">{{ ucfirst($item->status) }}</span>
@@ -134,7 +134,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const isMobile = () => window.matchMedia('(max-width:1023px)').matches;
 
-    const pic = (url, label) => url ? `<a href="#" data-img="${esc(url)}" data-title="${esc(label)}"><img src="${esc(url)}" alt="${esc(label)}"></a>` : `<a style="cursor:default">${esc(label)}</a>`;
+    const pic = (url, caption) => `<figure><img src="${esc(url)}" alt="Foto serah terima ${esc(caption)}" title="Klik untuk memperbesar" loading="lazy" data-img="${esc(url)}" data-title="Foto serah terima: ${esc(caption)}"><figcaption>${esc(caption)}</figcaption></figure>`;
 
     function render(id) {
         const p = DATA[id]; if (!p) return;
@@ -147,8 +147,8 @@
           <dl class="fd-dl"><dt>Kategori</dt><dd>${esc(p.category)}</dd><dt>Lokasi ditemukan</dt><dd>${esc(p.location)}${p.location_detail ? '<br><span class="fd-mt">' + esc(p.location_detail) + '</span>' : ''}</dd>
             <dt>Tanggal ditemukan</dt><dd>${esc(p.found_date)}</dd><dt>Ditemukan oleh</dt><dd>${esc(p.found_by)}</dd><dt>Kondisi</dt><dd>${esc(p.condition)}</dd>
             <dt>Jumlah tersedia</dt><dd>${esc(p.stock)}</dd><dt>Deskripsi</dt><dd>${esc(p.description)}</dd></dl>
-          ${r ? `<h3>Penerima</h3><dl class="fd-dl"><dt>Nama</dt><dd>${esc(r.name)}</dd><dt>No. identitas</dt><dd>${esc(r.id)}</dd><dt>Kontak</dt><dd>${esc(r.contact)}</dd><dt>Tanggal</dt><dd>${esc(r.date)}</dd></dl>
-            <div class="fd-ps">${pic(r.handover, 'Foto serah terima')}</div>` : ''}
+          ${r ? `<h3>Penerima</h3><dl class="fd-dl"><dt>Nama</dt><dd>${esc(r.name)}</dd><dt>No. identitas</dt><dd>${esc(r.id)}</dd><dt>Kontak</dt><dd>${esc(r.contact)}</dd><dt>Tanggal</dt><dd>${esc(r.date)}</dd></dl>` : ''}
+          ${p.handover_photos.length ? `<h3>Foto serah terima</h3><div class="fd-pics">${p.handover_photos.map(f => pic(f.url, f.caption)).join('')}</div>` : ''}
           <h3>Riwayat</h3>
           <ol class="fd-tl">${p.log.map(e => `<li class="${e.bad ? 'bad' : ''}">${esc(e.t)}<small>${esc(e.s)}</small></li>`).join('')}${p.pending ? '<li class="pend">Menunggu penyerahan</li>' : ''}</ol>
           ${p.can_handover ? `<a class="fd-btn block" href="${esc(p.handover_url)}">Serahkan barang</a>` : ''}
@@ -163,7 +163,11 @@
 
     document.querySelectorAll('[data-id]').forEach(el => {
         const go = () => { render(el.dataset.id); if (isMobile()) openSheet(); };
-        el.addEventListener('click', go);
+        el.addEventListener('click', e => {
+            const z = e.target.closest('[data-zoom]');
+            if (z) { showImage(z.src, z.dataset.zoom); return; }
+            go();
+        });
         el.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
     });
     panel.addEventListener('click', e => {

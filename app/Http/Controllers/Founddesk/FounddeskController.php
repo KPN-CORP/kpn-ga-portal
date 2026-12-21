@@ -486,9 +486,12 @@ class FounddeskController extends Controller
                 'id'         => $active->recipient_id ?: '-',
                 'contact'    => $active->recipient_contact ?: '-',
                 'date'       => $fmt($active->disposition_date),
-                'handover'   => $active->handover_photo ? route('founddesk.disposition.photo', [$active->id, 'handover']) : null,
                 'detail_url' => route('founddesk.disposition.show', $active->id),
             ] : null,
+            'handover_photos' => $disps->filter(fn ($d) => $d->handover_photo)->map(fn ($d) => [
+                'url'     => route('founddesk.disposition.photo', [$d->id, 'handover']),
+                'caption' => $d->recipient_name . ', ' . $fmt($d->disposition_date) . ($d->status === 'dibatalkan' ? ' (dibatalkan)' : ''),
+            ])->values(),
             'log'             => $log,
             'pending'         => $item->status === 'tersedia',
         ];
