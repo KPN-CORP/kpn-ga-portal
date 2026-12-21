@@ -10,9 +10,9 @@
         'abu'    => 'bg-gray-50 border-gray-200 text-gray-700',
     ][$status[0]];
     $label = [
-        'benar'  => ['AI Tepat', 'bg-green-100 text-green-700'],
-        'beda'   => ['AI Meleset', 'bg-red-100 text-red-700'],
-        'kosong' => ['AI Tidak Bisa Baca', 'bg-yellow-100 text-yellow-700'],
+        'benar'  => ['OCR AI Tepat', 'bg-green-100 text-green-700'],
+        'beda'   => ['OCR AI Meleset', 'bg-red-100 text-red-700'],
+        'kosong' => ['OCR AI Tidak Bisa Baca', 'bg-yellow-100 text-yellow-700'],
         'gagal'  => ['Gagal diproses', 'bg-red-100 text-red-700'],
         'cek'    => ['Tidak wajar', 'bg-yellow-100 text-yellow-700'],
         'belum'  => ['Belum Dinilai', 'bg-gray-100 text-gray-700'],
@@ -49,20 +49,20 @@
         <div>
             <label for="hasil" class="block text-xs font-medium text-gray-700 mb-1">Tampilkan</label>
             <select id="hasil" name="hasil" class="{{ $field }}" onchange="this.form.submit()">
-                @foreach(['' => 'Semua hasil', 'benar' => 'AI Tepat', 'beda' => 'AI Meleset', 'kosong' => 'AI Tidak Bisa Baca', 'belum' => 'Belum Dinilai'] as $k => $v)<option value="{{ $k }}" {{ $hasil === $k ? 'selected' : '' }}>{{ $v }}</option>@endforeach
+                @foreach(['' => 'Semua hasil', 'benar' => 'OCR AI Tepat', 'beda' => 'OCR AI Meleset', 'kosong' => 'OCR AI Tidak Bisa Baca', 'belum' => 'Belum Dinilai'] as $k => $v)<option value="{{ $k }}" {{ $hasil === $k ? 'selected' : '' }}>{{ $v }}</option>@endforeach
             </select>
         </div>
     </form>
 
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
         <div class="bg-white rounded-lg shadow p-4">
-            <p class="text-xs text-gray-500">Dibaca AI</p>
+            <p class="text-xs text-gray-500">Dibaca OCR AI</p>
             <p class="text-2xl font-bold">{{ $ringkas['total'] }}</p>
         </div>
         @foreach([
-            'benar'  => ['AI Tepat', 'text-green-600'],
-            'beda'   => ['AI Meleset', 'text-red-600'],
-            'kosong' => ['AI Tidak Bisa Baca', 'text-yellow-600'],
+            'benar'  => ['OCR AI Tepat', 'text-green-600'],
+            'beda'   => ['OCR AI Meleset', 'text-red-600'],
+            'kosong' => ['OCR AI Tidak Bisa Baca', 'text-yellow-600'],
             'belum'  => ['Belum Dinilai', 'text-gray-700'],
         ] as $k => [$judul, $teks])
             <a href="{{ route('drms.admin.ocr-monitor', ['dari' => $dari, 'sampai' => $sampai, 'jenis' => $jenis, 'hasil' => $k]) }}" class="block bg-white rounded-lg shadow p-4 hover:bg-gray-50">
@@ -155,7 +155,7 @@
     </div>
 
     <div class="mt-4">{{ $daftar->links() }}</div>
-    <p class="text-xs text-gray-500 mt-4">"AI Tepat" berarti angka yang dibaca sama dengan yang dikirim driver. Driver bisa saja tidak memeriksa saran AI, jadi cocokkan dengan fotonya bila ragu.</p>
+    <p class="text-xs text-gray-500 mt-4">"OCR AI Tepat" berarti angka yang dibaca sama dengan yang dikirim driver. Driver bisa saja tidak memeriksa saran OCR AI, jadi cocokkan dengan fotonya bila ragu.</p>
 </div>
 {{-- Periode: satu kalender, klik tanggal awal lalu tanggal akhir (flatpickr, sama dengan halaman messenger) --}}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
