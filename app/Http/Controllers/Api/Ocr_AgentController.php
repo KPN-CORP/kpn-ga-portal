@@ -102,6 +102,29 @@ class Ocr_AgentController extends Controller
         ]);
     }
 
+    /**
+     * Contoh untuk pembelajaran worker: teks struk + angka benar dari log BBM yang dikirim driver.
+     * Hanya teks dan angkanya; tanpa nama, kendaraan, atau foto.
+     */
+    public function contoh()
+    {
+        $jobs = Ocr_Job::where('origin', $this->origin())
+            ->where('kind', 'receipt')
+            ->where('status', 'done')
+            ->whereNotNull('context->isian')
+            ->latest('id')->limit(500)->get();
+        Ocr_Job::muatLog($jobs);
+
+        return response()->json($jobs
+            ->filter(fn ($j) => $j->logIsian && ! $j->logIsian->is_draft && ! empty($j->result['raw']))
+            ->map(function ($j) {
+                $isian = $j->penilaian()['isian']; // angka log saat ini, termasuk koreksi sesudah dikirim
+
+                return ['raw' => $j->result['raw'], 'total' => $isian['total'] ?? null, 'jumlah' => $isian['jumlah'] ?? null];
+            })
+            ->values());
+    }
+
     public function image($id)
     {
         $job = $this->mine((int) $id);

@@ -53,6 +53,7 @@ Route::prefix('agent')->middleware(['ga.agent', 'throttle:240,1'])->group(functi
 // OCR-BEGIN (worker OCR di Local Server; token & IP sama dengan GA Agent)
 Route::prefix('agent/ocr_jobs')->middleware(['ga.agent', 'throttle:240,1'])->group(function () {
     Route::get('next',         [Ocr_AgentController::class, 'next']);
+    Route::get('contoh',       [Ocr_AgentController::class, 'contoh']);   // bahan belajar worker
     Route::get('{id}/image',   [Ocr_AgentController::class, 'image']);
     Route::post('{id}/result', [Ocr_AgentController::class, 'result']);
     Route::post('{id}/fail',   [Ocr_AgentController::class, 'fail']);
