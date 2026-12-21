@@ -459,7 +459,9 @@
                        class="text-blue-600 hover:underline font-semibold">
                         {{ $data['plate_number'] }}
                     </a>
-                    <div class="text-xs text-gray-400">{{ $data['fuel_type'] ?? 'Bensin' }}</div>
+                    <span class="text-xs font-normal text-gray-400">({{ $data['fuel_type'] ?? 'Bensin' }})</span>
+                    <div class="text-xs font-bold text-gray-500 mt-0.5">- {{ $data['bu_name'] ?? '-' }}</div>
+                    <div class="text-xs font-normal text-gray-500 mt-0.5" title="Driver yang paling sering mengisi pada periode ini">- {{ $data['main_driver'] ?? '-' }}</div>
                 </div>
                 <div class="text-right shrink-0">
                     @if($data['actual_efficiency'] !== null)
@@ -561,7 +563,9 @@
                            class="text-blue-600 hover:underline">
                             {{ $data['plate_number'] }}
                         </a>
-                        <div class="text-xs text-gray-400 mt-0.5">{{ $data['fuel_type'] ?? 'Bensin' }}</div>
+                        <span class="text-xs font-normal text-gray-400">({{ $data['fuel_type'] ?? 'Bensin' }})</span>
+                        <div class="text-xs font-bold text-gray-500 mt-0.5">- {{ $data['bu_name'] ?? '-' }}</div>
+                        <div class="text-xs font-normal text-gray-500 mt-0.5" title="Driver yang paling sering mengisi pada periode ini">- {{ $data['main_driver'] ?? '-' }}</div>
                     </td>
                     <td class="px-6 py-4">
                         @if($data['actual_efficiency'] !== null)

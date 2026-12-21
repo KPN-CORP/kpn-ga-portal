@@ -626,7 +626,7 @@ class FuelLogController extends Controller
 
         // Semua log masuk analitik, termasuk yang BELUM diverifikasi (tidak ada filter is_verified).
         // Draft tidak ikut analitik (belum ada liter/harga; odometernya juga belum final).
-        $query = FuelLog::with(['vehicle', 'driver', 'user', 'verifier'])
+        $query = FuelLog::with(['vehicle.businessUnit', 'driver', 'user', 'verifier'])
             ->where('is_draft', 0)
             ->when($buId, fn($q) => $q->whereHas('vehicle', fn($sq) => $sq->where('business_unit_id', $buId)));
 
@@ -691,6 +691,10 @@ class FuelLogController extends Controller
                 'vehicle_id' => $vehicleId,
                 'plate_number' => $vehicle->plate_number,
                 'fuel_type' => $vehicle->fuel_type,
+                'bu_name' => $vehicle->businessUnit->nama_bisnis_unit ?? null,
+                // Driver yang PALING SERING mengisi pada periode ini (kalau seri: yang terakhir mengisi)
+                'main_driver' => collect($detail['rows'])->reverse()->pluck('drivers')->flatten()
+                    ->reject(fn ($name) => $name === '-')->countBy()->sortDesc()->keys()->first(),
                 'unit_label' => $detail['unit_label'],
                 'fuel_unit_label' => $detail['fuel_unit_label'],
                 'total_liters' => $totalLiters,
