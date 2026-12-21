@@ -180,7 +180,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">Attachment (PDF/JPG/PNG, max 5MB)</label>
                 @php
                     $mainPath = $cert->attachment_path;
-                    $mainExists = $mainPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($mainPath);
+                    $mainExists = $mainPath && app(\App\Services\FileCacheService::class)->tersedia('public', $mainPath);
                 @endphp
                 @if($mainExists)
                     <div class="mb-2 p-2 bg-gray-50 border rounded flex items-center gap-2">

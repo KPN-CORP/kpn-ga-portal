@@ -1,6 +1,6 @@
 {{-- Dipakai bersama halaman OCR driver (Log Perjalanan & BBM): kirim foto, tunggu hasil, beri kabar ke driver.
      window.OcrFoto.hint(anchor, teks, tone, {putar, ulang})  -> pesan di bawah kolom
-     window.OcrFoto.run(anchor, file, kind, dataTambahan)     -> {status: done|failed|timeout|batal, result, id, pesan}
+     window.OcrFoto.run(anchor, file, kind, dataTambahan, saatTerkirim(id)) -> {status: done|failed|timeout|batal, result, id, pesan}
      window.OcrFoto.alasan(hasil, kind)                       -> alasan + saran bila foto tidak terbaca --}}
 <style>
     .ocr-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -72,10 +72,11 @@ window.OcrFoto = (function () {
         return 'Server sedang bermasalah, foto belum bisa dibaca.';
     }
 
-    async function run(anchor, file, kind, data) {
+    async function run(anchor, file, kind, data, saatTerkirim) {
         var k = kunci(anchor), no = giliran[k] = (giliran[k] || 0) + 1;
         var batal = function () { return giliran[k] !== no; };
         var mulai = Date.now();
+        if (saatTerkirim) saatTerkirim('');      // foto baru: lupakan id foto sebelumnya
         hint(anchor, 'Mengirim foto…', '', { putar: true });
 
         var r;
@@ -88,6 +89,7 @@ window.OcrFoto = (function () {
             if (batal()) return { status: 'batal' };
             if (!r.ok) return { status: 'failed', pesan: pesanHttp(r.status) };
             var id = (await r.json()).id;
+            if (saatTerkirim) saatTerkirim(id);   // dicatat sekarang: driver bisa submit sebelum hasil baca selesai
         } catch (e) {
             return batal() ? { status: 'batal' } : { status: 'failed', pesan: 'Foto gagal terkirim. Periksa koneksi internet.' };
         }

@@ -172,6 +172,8 @@ class ImageController extends Controller
             abort(404);
         }
 
+        app(\App\Services\FileCacheService::class)->pastikanAda('private/' . $path);
+
         $base = realpath(storage_path('app/private'));
         $full = $base ? realpath($base . DIRECTORY_SEPARATOR . $path) : false;
 

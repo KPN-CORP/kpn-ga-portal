@@ -327,7 +327,7 @@ class HsrmCertificateController extends Controller
                 if ($cert->hasPendingUpdate() && $oldPath && $oldPath !== ($previousData['attachment_path'] ?? null)) {
                     Storage::disk('public')->delete($oldPath);
                 }
-            } elseif ($oldPath && Storage::disk('public')->exists($oldPath)) {
+            } elseif ($oldPath && app(\App\Services\FileCacheService::class)->tersedia('public', $oldPath)) {
                 $oldAttachments = $cert->old_attachments ?? [];
                 $oldAttachments = HsrmFileHelper::archiveOldAttachment($oldPath, 'certificates', $oldAttachments);
                 $data['old_attachments'] = $oldAttachments;
@@ -418,7 +418,7 @@ class HsrmCertificateController extends Controller
         // Update disetujui: arsipkan file lama (jika diganti) lalu buang snapshot.
         if ($cert->hasPendingUpdate()) {
             $prevPath = $cert->previous_data['attachment_path'] ?? null;
-            if ($prevPath && $prevPath !== $cert->attachment_path && Storage::disk('public')->exists($prevPath)) {
+            if ($prevPath && $prevPath !== $cert->attachment_path && app(\App\Services\FileCacheService::class)->tersedia('public', $prevPath)) {
                 $cert->old_attachments = HsrmFileHelper::archiveOldAttachment($prevPath, 'certificates', $cert->old_attachments ?? []);
             }
             $cert->previous_data = null;

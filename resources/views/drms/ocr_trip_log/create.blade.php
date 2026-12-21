@@ -185,7 +185,6 @@
 
     // Simpan id job di form (untuk pembelajaran nanti). Field tambahan diabaikan server (only()).
     function rememberJob(name, id) {
-        if (!id) return;
         var form = field('odometer_start').closest('form');
         var inp = form.querySelector('input[name="' + name + '"]');
         if (!inp) { inp = document.createElement('input'); inp.type = 'hidden'; inp.name = name; form.appendChild(inp); }
@@ -205,9 +204,8 @@
     async function onBefore(file) {
         var start = field('odometer_start');
         if (!start || start.disabled) return;
-        var s = await run(start, file, 'odometer', KONTEKS);
+        var s = await run(start, file, 'odometer', KONTEKS, function (id) { rememberJob('ocr_job_photo_before', id); });
         if (s.status === 'batal') return;
-        rememberJob('ocr_job_photo_before', s.id);
         var res = s.result || {};
         if (s.status !== 'done' || !res.value) { hint(start, alasan(s, 'odometer'), 'warn', { ulang: function () { onBefore(file); } }); return; }
 
@@ -225,9 +223,8 @@
     async function onAfter(file) {
         var finish = field('odometer_finish');
         if (!finish || finish.disabled) return;
-        var s = await run(finish, file, 'odometer', KONTEKS);
+        var s = await run(finish, file, 'odometer', KONTEKS, function (id) { rememberJob('ocr_job_photo_after', id); });
         if (s.status === 'batal') return;
-        rememberJob('ocr_job_photo_after', s.id);
         var res = s.result || {};
         if (s.status !== 'done' || !res.value) { hint(finish, alasan(s, 'odometer'), 'warn', { ulang: function () { onAfter(file); } }); return; }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\GaFile;
 use App\Models\GaFileAccessRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -119,10 +120,90 @@ class FileCacheService
             abort(404, 'File tidak ditemukan');
         }
 
-        if ($file->cloud_exists) {
-            $file->update(['cloud_exists' => false]); // flag basi
+        return $this->restoringResponse($request, $file);
+    }
+
+    /** File ada di Cloud, atau tidak ada tetapi bisa diambil lagi dari Local. */
+    public function tersedia(string $disk, ?string $path): bool
+    {
+        $path = $this->normalize((string) $path);
+
+        return $path !== ''
+            && (Storage::disk($disk)->exists($path) || (bool) GaFile::lookup($disk, $path)?->isLocalVerified());
+    }
+
+    /**
+     * Untuk modul yang membaca file langsung dari disk: panggil SETELAH cek hak akses, SEBELUM membaca file.
+     * $kandidat = beberapa kemungkinan lokasi SATU file (relatif storage/app, mis. 'private/x.jpg', atau absolut).
+     * Bila tidak satu pun ada di Cloud tetapi ada di Local, request dihentikan dengan respons "sedang diambil".
+     *
+     * @throws HttpResponseException
+     */
+    public function pastikanAda(string|array $kandidat): void
+    {
+        if ($file = $this->perluDiambil((array) $kandidat)) {
+            throw new HttpResponseException($this->restoringResponse(request(), $file));
+        }
+    }
+
+    /**
+     * Seperti pastikanAda(), untuk BANYAK file sekaligus (export Excel / PDF): semua yang hanya ada di Local
+     * diminta bersamaan, lalu halaman tunggu memuat ulang sampai semuanya tersedia.
+     *
+     * @throws HttpResponseException
+     */
+    public function pastikanSemuaAda(iterable $paths): void
+    {
+        $terakhir = null;
+        foreach ($paths as $path) {
+            if ($file = $this->perluDiambil([$path])) {
+                $this->requestRestore($file, auth()->id());
+                $terakhir = $file;
+            }
         }
 
+        if ($terakhir) {
+            throw new HttpResponseException($this->restoringResponse(request(), $terakhir));
+        }
+    }
+
+    /** null bila salah satu kandidat sudah ada di Cloud, atau tidak ada yang bisa diambil dari Local. */
+    private function perluDiambil(array $kandidat): ?GaFile
+    {
+        $root = $this->normalize(storage_path('app')) . '/';
+        $paths = [];
+        foreach ($kandidat as $p) {
+            $p = $this->normalize((string) $p);
+            $p = str_starts_with($p, $root) ? substr($p, strlen($root)) : $p;
+            if (preg_match('#^(public|private)/.#', $p) && ! str_contains($p, '..') && ! str_contains($p, "\0")) {
+                $paths[] = $p;
+            }
+        }
+
+        foreach ($paths as $p) {
+            if (is_file(storage_path('app/' . $p))) {
+                return null;
+            }
+        }
+
+        foreach (array_unique($paths) as $p) {
+            [$akar, $rel] = explode('/', $p, 2);
+            foreach ($akar === 'public' ? ['public'] : ['local', 'private'] as $disk) {
+                $file = GaFile::lookup($disk, $rel);
+                if ($file && $file->isLocalVerified()) {
+                    return $file;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Minta file ke agent Local dan kembalikan respons 202 sesuai jenis peminta. */
+    private function restoringResponse(Request $request, GaFile $file)
+    {
+        // cloud_exists sengaja tidak diubah: database dipakai bersama beberapa server, jadi file yang
+        // tidak ada di server INI belum tentu tidak ada di Cloud. completeRestore() yang membetulkannya.
         $req = $this->requestRestore($file, auth()->id());
         $statusUrl = route('files.request-status', $req->id);
 
@@ -130,6 +211,17 @@ class FileCacheService
         if (! $request->ajax() && ! $request->wantsJson() && str_contains($accept, 'text/html')) {
             return response()->view('files.restoring', ['statusUrl' => $statusUrl], 202)
                 ->header('Cache-Control', 'no-store');
+        }
+
+        // <img src="..."> biasa tidak bisa menunggu: tampilkan gambar keterangan, bukan ikon rusak
+        if (! $request->ajax() && str_starts_with($accept, 'image/')) {
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 150" width="300" height="150">'
+                . '<rect width="300" height="150" fill="#f3f4f6"/>'
+                . '<g font-family="sans-serif" fill="#374151" text-anchor="middle">'
+                . '<text x="150" y="70" font-size="14" font-weight="600">Mengambil foto dari server lokal</text>'
+                . '<text x="150" y="93" font-size="12">Muat ulang halaman sebentar lagi</text></g></svg>';
+
+            return response($svg, 202, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'no-store']);
         }
 
         return response()->json([

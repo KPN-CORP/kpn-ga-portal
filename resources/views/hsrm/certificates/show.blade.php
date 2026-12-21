@@ -95,7 +95,7 @@
             <label class="text-sm text-gray-500">Attachment</label>
             @php
                 $mainPath = $cert->attachment_path;
-                $mainExists = $mainPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($mainPath);
+                $mainExists = $mainPath && app(\App\Services\FileCacheService::class)->tersedia('public', $mainPath);
             @endphp
             @if($mainExists)
                 <a href="{{ route('hsrm.file.download', ['type' => 'certificate', 'id' => $cert->id]) }}" 
@@ -116,7 +116,7 @@
             }
             $showPrev = $prevPath
                 && $prevPath !== $cert->attachment_path
-                && \Illuminate\Support\Facades\Storage::disk('public')->exists($prevPath);
+                && app(\App\Services\FileCacheService::class)->tersedia('public', $prevPath);
         @endphp
         @if($showPrev)
         <div class="col-span-2">
@@ -137,7 +137,7 @@
                 @foreach($cert->old_attachments as $index => $old)
                     @php
                         $oldPath = $old['path'] ?? null;
-                        $oldExists = $oldPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath);
+                        $oldExists = $oldPath && app(\App\Services\FileCacheService::class)->tersedia('public', $oldPath);
                     @endphp
                     <li>
                         @if($oldExists)

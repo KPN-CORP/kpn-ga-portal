@@ -94,7 +94,7 @@
                 @endforeach
             </tbody>
         </table>
-        <p class="p-3 text-xs text-gray-500">"Backup saja": modulnya belum bisa mengambil file dari Local secara otomatis, jadi salinan Cloud dipertahankan supaya fotonya tetap bisa dibuka.</p>
+        <p class="p-3 text-xs text-gray-500">File yang dihapus dari Cloud diambil lagi dari Local saat dibuka, biasanya beberapa detik.</p>
     </div>
 
     {{-- Filter & aksi --}}

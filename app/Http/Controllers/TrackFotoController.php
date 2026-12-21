@@ -55,6 +55,8 @@ class TrackFotoController extends Controller
             Log::error('Foto TrackR tidak ditemukan untuk ID: ' . $id);
             return $this->getPlaceholderImage($foto->tipe);
 
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            throw $e; // file sedang diambil dari server Local
         } catch (\Exception $e) {
             Log::error('Error menampilkan foto TrackR: ' . $e->getMessage());
             return $this->getPlaceholderImage();
@@ -91,6 +93,8 @@ class TrackFotoController extends Controller
 
         // Filter path unik
         $pathsToTry = array_unique($pathsToTry);
+
+        app(\App\Services\FileCacheService::class)->pastikanAda($pathsToTry);
 
         // Coba setiap path
         foreach ($pathsToTry as $path) {
@@ -132,6 +136,8 @@ class TrackFotoController extends Controller
 
             abort(404, 'File tidak ditemukan');
 
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            throw $e; // file sedang diambil dari server Local
         } catch (\Exception $e) {
             Log::error('Error download foto: ' . $e->getMessage());
             abort(404, 'File tidak ditemukan');

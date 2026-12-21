@@ -112,6 +112,15 @@ class HsrmFileHelper
 
         $fullOldPath = storage_path('app/public/' . $oldPath);
         if (!file_exists($fullOldPath)) {
+            // Hanya ada di server Local: tidak bisa dipindah, jadi arsipkan dengan path aslinya
+            if (app(\App\Services\FileCacheService::class)->tersedia('public', $oldPath)) {
+                $existingOlds[] = [
+                    'path' => $oldPath,
+                    'archived_at' => now()->format('Y-m-d H:i:s'),
+                    'original_name' => basename($oldPath),
+                ];
+                return $existingOlds;
+            }
             \Log::warning('Archive old attachment: file not found at ' . $fullOldPath);
             return $existingOlds;
         }

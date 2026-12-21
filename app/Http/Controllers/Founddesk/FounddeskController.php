@@ -130,6 +130,9 @@ class FounddeskController extends Controller
     {
         $item = FounddeskItem::findOrFail($id);
 
+        if ($item->photo) {
+            app(\App\Services\FileCacheService::class)->pastikanAda('private/' . $item->photo);
+        }
         if (!$item->photo || !Storage::disk('private')->exists($item->photo)) {
             abort(404);
         }

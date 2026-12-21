@@ -102,6 +102,12 @@ class WorkReportHelpdeskSync
                 return $rel;
             }
         }
+        // Salinan Cloud sudah dihapus tetapi masih ada di Local: path tetap sah sebagai rujukan
+        foreach ($candidates as $rel) {
+            if ($rel && app(\App\Services\FileCacheService::class)->tersedia('local', $rel)) {
+                return $rel;
+            }
+        }
 
         return null;
     }

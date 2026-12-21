@@ -342,7 +342,7 @@ class HsrmEquipmentController extends Controller
                 if ($equipment->hasPendingUpdate() && $oldPath && $oldPath !== ($previousData['photo_path'] ?? null)) {
                     Storage::disk('public')->delete($oldPath);
                 }
-            } elseif ($oldPath && Storage::disk('public')->exists($oldPath)) {
+            } elseif ($oldPath && app(\App\Services\FileCacheService::class)->tersedia('public', $oldPath)) {
                 $oldAttachments = $equipment->old_attachments ?? [];
                 $oldAttachments = HsrmFileHelper::archiveOldAttachment($oldPath, 'equipments', $oldAttachments);
                 $data['old_attachments'] = $oldAttachments;
@@ -454,7 +454,7 @@ class HsrmEquipmentController extends Controller
         // Update disetujui: arsipkan file lama (jika diganti) lalu buang snapshot.
         if ($equipment->hasPendingUpdate()) {
             $prevPath = $equipment->previous_data['photo_path'] ?? null;
-            if ($prevPath && $prevPath !== $equipment->photo_path && Storage::disk('public')->exists($prevPath)) {
+            if ($prevPath && $prevPath !== $equipment->photo_path && app(\App\Services\FileCacheService::class)->tersedia('public', $prevPath)) {
                 $equipment->old_attachments = HsrmFileHelper::archiveOldAttachment($prevPath, 'equipments', $equipment->old_attachments ?? []);
             }
             $equipment->previous_data = null;

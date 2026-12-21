@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ocr_Job;
+use App\Services\FileCacheService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -13,8 +14,16 @@ use Illuminate\Support\Facades\Cache;
 /** Monitor OCR (hanya baca). Akses: kolom drms_ocr_monitor di tb_access_menu. */
 class Ocr_MonitorController extends Controller
 {
-    private const PERIODE = [1 => 'Hari ini', 7 => '7 hari terakhir', 30 => '30 hari terakhir'];
+    private const HARI_BAWAAN = 7;
+    private const MAKS_HARI = 366; // semua baris periode dinilai di memori
     private const PER_HALAMAN = 25;
+    /** Kelompok ringkasan & filter => kode dari Ocr_Job::penilaian(). Tiap foto masuk tepat satu kelompok. */
+    private const KELOMPOK = [
+        'benar'  => ['benar'],
+        'beda'   => ['beda'],
+        'kosong' => ['kosong', 'gagal'],
+        'belum'  => ['cek', 'belum', 'antre'],
+    ];
 
     public function __construct()
     {
@@ -27,50 +36,82 @@ class Ocr_MonitorController extends Controller
 
     public function index(Request $request)
     {
-        $hari  = array_key_exists((int) $request->get('hari', 7), self::PERIODE) ? (int) $request->get('hari', 7) : 7;
+        [$dari, $sampai] = $this->periode($request);
         $jenis = in_array($request->get('jenis'), ['odometer', 'receipt'], true) ? $request->get('jenis') : '';
-        $hasil = in_array($request->get('hasil'), ['cek', 'gagal'], true) ? $request->get('hasil') : '';
+        $hasil = array_key_exists($request->get('hasil'), self::KELOMPOK) ? $request->get('hasil') : '';
 
         // Job dilayani per server (origin), sama dengan API worker
         $jobs = Ocr_Job::with(['user', 'vehicle'])
             ->where('origin', config('ocr.origin', 'cloud'))
-            ->where('created_at', '>=', today()->subDays($hari - 1))
+            ->whereBetween('created_at', [$dari, $sampai->copy()->endOfDay()])
             ->when($jenis, fn ($q) => $q->where('kind', $jenis))
             ->orderByDesc('id')
-            ->get()
-            ->each(fn ($j) => $j->setAttribute('daftar_masalah', $j->masalah()));
+            ->get();
+        Ocr_Job::muatLog($jobs);
+        $jobs->each(fn ($j) => $j->setAttribute('nilai', $j->penilaian()));
 
-        $selesai = $jobs->where('status', 'done');
-        $ringkas = [
-            'total'   => $jobs->count(),
-            'baik'    => $selesai->filter(fn ($j) => !$j->daftar_masalah)->count(),
-            'cek'     => $selesai->filter(fn ($j) => $j->daftar_masalah)->count(),
-            'gagal'   => $jobs->where('status', 'failed')->count(),
-            'antre'   => $jobs->whereIn('status', ['pending', 'processing'])->count(),
-            'detik'   => $selesai->isEmpty() ? null : (int) round($selesai->median(fn ($j) => abs($j->created_at->diffInSeconds($j->updated_at)))),
+        $kelompok = fn (string $k) => $jobs->filter(fn ($j) => in_array($j->nilai['kode'], self::KELOMPOK[$k], true))->values();
+        $selesai  = $jobs->where('status', 'done');
+        $ringkas  = [
+            'total' => $jobs->count(),
+            'antre' => $jobs->whereIn('status', ['pending', 'processing'])->count(),
+            'detik' => $selesai->isEmpty() ? null : (int) round($selesai->median(fn ($j) => abs($j->created_at->diffInSeconds($j->updated_at)))),
         ];
+        foreach (array_keys(self::KELOMPOK) as $k) {
+            $ringkas[$k] = $kelompok($k)->count();
+        }
 
-        $baris = match ($hasil) {
-            'cek'   => $jobs->filter(fn ($j) => $j->daftar_masalah)->values(),
-            'gagal' => $jobs->where('status', 'failed')->values(),
-            default => $jobs,
-        };
+        $baris = $hasil ? $kelompok($hasil) : $jobs;
 
         $hal = LengthAwarePaginator::resolveCurrentPage();
         $daftar = new LengthAwarePaginator(
             $baris->forPage($hal, self::PER_HALAMAN), $baris->count(), self::PER_HALAMAN, $hal,
-            ['path' => $request->url(), 'query' => $request->only('hari', 'jenis', 'hasil')]
+            ['path' => $request->url(), 'query' => ['dari' => $dari->toDateString(), 'sampai' => $sampai->toDateString(), 'jenis' => $jenis, 'hasil' => $hasil]]
         );
 
         return view('drms.admin.ocr_monitor', [
             'daftar'  => $daftar,
             'ringkas' => $ringkas,
             'status'  => $this->status(),
-            'periode' => self::PERIODE,
-            'hari'    => $hari,
+            'dari'    => $dari->toDateString(),
+            'sampai'  => $sampai->toDateString(),
             'jenis'   => $jenis,
             'hasil'   => $hasil,
         ]);
+    }
+
+    /** Rentang tanggal dari kalender; tanpa pilihan = 7 hari terakhir. @return array{0:Carbon,1:Carbon} */
+    private function periode(Request $request): array
+    {
+        $baca = function (string $nama) use ($request) {
+            $v = $request->query($nama);
+
+            return is_string($v) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+                ? Carbon::parse($v)->startOfDay() : null;
+        };
+        $dari   = $baca('dari');
+        $sampai = $baca('sampai');
+        if (! $dari && ! $sampai) {
+            return [today()->subDays(self::HARI_BAWAAN - 1), today()];
+        }
+
+        $dari   ??= $sampai->copy();
+        $sampai ??= $dari->copy();
+        if ($dari->gt($sampai)) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
+
+        return [$dari->max($sampai->copy()->subDays(self::MAKS_HARI - 1)), $sampai];
+    }
+
+    /** Foto yang dibaca OCR. Bila salinan Cloud sudah dihapus, diambil lagi dari server Local. */
+    public function foto(Request $request, int $id)
+    {
+        $job = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))->findOrFail($id);
+        $foto = $job->lokasiFoto();
+        abort_unless($foto, 404);
+
+        return app(FileCacheService::class)->respond($request, $foto[0], $foto[1], ['Cache-Control' => 'private, max-age=3600']);
     }
 
     /** Kondisi OCR saat ini, tidak terpengaruh filter. @return array{0:string,1:string,2:string} [warna, judul, keterangan] */

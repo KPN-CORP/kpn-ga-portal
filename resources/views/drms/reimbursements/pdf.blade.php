@@ -21,7 +21,7 @@
         .summary td { padding: 3px 6px; }
         .summary .total td { border-top: 2px solid #111827; font-weight: bold; font-size: 12px; }
         .sign { margin-top: 28px; }
-        .sign td { width: 33%; text-align: center; vertical-align: top; padding: 0 8px; }
+        .sign td { width: 50%; text-align: center; vertical-align: top; padding: 0 40px; }
         .sign .line { margin-top: 52px; border-top: 1px solid #374151; padding-top: 3px; }
     </style>
 </head>
@@ -153,8 +153,7 @@
 <table class="sign">
     <tr>
         <td>Diajukan oleh,<div class="line">{{ optional($reimb->driver)->name ?? '-' }}<br><span class="muted">Driver</span></div></td>
-        <td>Disetujui oleh,<div class="line">{{ $reimb->status === 'approved' ? (optional($reimb->reviewer)->name ?? '-') : '' }}&nbsp;<br><span class="muted">Admin DRMS</span></div></td>
-        <td>Diketahui oleh,<div class="line">&nbsp;<br><span class="muted">Finance</span></div></td>
+        <td>Disetujui oleh,<div class="line">{{ $reimb->status === 'approved' ? (optional($reimb->reviewer)->name ?? '-') : '' }}&nbsp;<br><span class="muted">GA</span></div></td>
     </tr>
 </table>
 </body>

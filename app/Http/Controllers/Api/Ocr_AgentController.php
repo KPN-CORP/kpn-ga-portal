@@ -39,9 +39,22 @@ class Ocr_AgentController extends Controller
         }
     }
 
+    /** Sekali sehari, menumpang panggilan worker supaya tidak bergantung pada cron di Cloud. */
+    private function bersihkanFoto(): void
+    {
+        try {
+            if (Cache::add('ocr_bersih_foto:' . today()->toDateString(), 1, now()->addDay())) {
+                Ocr_Job::bersihkanFotoLama();
+            }
+        } catch (\Throwable $e) {
+            report($e); // pembersihan tidak boleh mengganggu proses OCR
+        }
+    }
+
     public function next()
     {
         $this->catatSinyal();
+        $this->bersihkanFoto();
 
         $lease  = (int) config('ocr.lease_seconds', 120);
         $max    = (int) config('ocr.max_attempts', 3);
@@ -92,10 +105,12 @@ class Ocr_AgentController extends Controller
     public function image($id)
     {
         $job = $this->mine((int) $id);
-        abort_unless($job->status === 'processing' && $job->image_path, 404);
-        abort_unless(Storage::disk($job->disk)->exists($job->image_path), 404, 'Foto tidak ada di server ini');
+        // Form bisa sudah dikirim sebelum foto ini dibaca; saat itu fotonya diambil dari log
+        $foto = $job->status === 'processing' ? $job->lokasiFoto() : null;
+        abort_unless($foto, 404);
+        abort_unless(Storage::disk($foto[0])->exists($foto[1]), 404, 'Foto tidak ada di server ini');
 
-        return Storage::disk($job->disk)->response($job->image_path);
+        return Storage::disk($foto[0])->response($foto[1]);
     }
 
     public function result(Request $request, $id)
@@ -110,7 +125,7 @@ class Ocr_AgentController extends Controller
             return response()->json(['ok' => false, 'reason' => 'not_processing'], 409);
         }
 
-        $this->dropImage($job);
+        // Foto belum dihapus: ditampilkan di Monitor OCR sampai form dikirim (lihat Ocr_Job::catatIsian)
         $job->update([
             'status'      => 'done',
             'result'      => $data['result'],
@@ -130,7 +145,6 @@ class Ocr_AgentController extends Controller
         }
 
         // foto buram/rusak tidak akan membaik kalau diulang -> langsung gagal
-        $this->dropImage($job);
         $job->update([
             'status'      => 'failed',
             'error'       => substr((string) $request->input('error'), 0, 500),
@@ -138,14 +152,5 @@ class Ocr_AgentController extends Controller
         ]);
 
         return response()->json(['ok' => true]);
-    }
-
-    /** Foto OCR tidak diperlukan lagi (foto asli ikut tersimpan lewat form fuel-log). */
-    private function dropImage(Ocr_Job $job): void
-    {
-        if ($job->image_path) {
-            Storage::disk($job->disk)->delete($job->image_path);
-            $job->image_path = null;
-        }
     }
 }
