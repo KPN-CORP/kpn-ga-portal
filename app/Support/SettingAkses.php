@@ -36,6 +36,7 @@ class SettingAkses
         'fingrab'   => 'FinGrab',
         'budgeting' => 'Budgeting',
         'kompres'   => 'Kompres File',
+        'ob'        => 'Monitoring OB',
         'lainnya'   => 'Sistem & lainnya',
     ];
 
@@ -60,6 +61,7 @@ class SettingAkses
         'fingrab'   => '/^fingrab_/',
         'budgeting' => '/^budgeting_/',
         'kompres'   => '/^kompres_/',
+        'ob'        => '/^OB_/',
     ];
 
     public static function modulKolom(string $kolom): string

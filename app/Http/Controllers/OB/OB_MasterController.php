@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\OB;
+
+use App\Http\Controllers\Controller;
+use App\Models\OB\OB_Lantai;
+use App\Models\OB\OB_Master;
+use App\Models\OB\OB_Setting;
+use App\Models\Work\WorkReportCategory;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** Data master (Superadmin OB): lantai, kategori, metode, alasan, area, jenis khusus, tujuan GA Report. */
+class OB_MasterController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tab = $request->query('tab');
+        $tab = is_string($tab) && ($tab === 'ga' || isset($this->semuaJenis()[$tab])) ? $tab : 'lantai';
+
+        return view('OB_monitoring.OB_master_index', [
+            'tab'        => $tab,
+            'jenis'      => $this->semuaJenis(),
+            'data'       => match ($tab) {
+                'ga'     => collect(),
+                'lantai' => OB_Lantai::orderBy('urutan')->orderBy('nomor')->get(),
+                default  => OB_Master::where('jenis', $tab)->orderBy('urutan')->orderBy('nama')->get(),
+            },
+            'kategoriGa' => $tab === 'ga' ? WorkReportCategory::where('input_angka', false)->orderBy('name')->get() : collect(),
+            'gaDipilih'  => OB_Setting::gaKategoriId(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $jenis = $request->validate(['jenis' => ['required', Rule::in(array_keys($this->semuaJenis()))]])['jenis'];
+        $data  = $this->data($request, $jenis);
+
+        $jenis === 'lantai' ? OB_Lantai::create($data) : OB_Master::create($data + ['jenis' => $jenis]);
+
+        return $this->selesai($jenis, 'Data ditambahkan.');
+    }
+
+    public function update(Request $request, string $jenis, int $id)
+    {
+        $baris = $this->cari($jenis, $id);
+        $baris->update($this->data($request, $jenis, $id) + ['aktif' => $request->boolean('aktif')]);
+
+        return $this->selesai($jenis, 'Data diperbarui.');
+    }
+
+    public function destroy(string $jenis, int $id)
+    {
+        try {
+            $this->cari($jenis, $id)->delete();
+        } catch (QueryException $e) {
+            return $this->selesai($jenis, 'Masih dipakai, jadi tidak bisa dihapus. Nonaktifkan saja.', 'error');
+        }
+
+        return $this->selesai($jenis, 'Data dihapus.');
+    }
+
+    public function gaKategori(Request $request)
+    {
+        $data = $request->validate([
+            'kategori' => ['required', Rule::exists('work_report_categories', 'id')->where('input_angka', 0)],
+        ], ['kategori.required' => 'Pilih kategori GA Report.']);
+        OB_Setting::updateOrCreate(['kunci' => 'ga_category_id'], ['nilai' => $data['kategori']]);
+
+        return $this->selesai('ga', 'Tujuan GA Report disimpan.');
+    }
+
+    private function semuaJenis(): array
+    {
+        return ['lantai' => 'Lantai'] + OB_Master::JENIS;
+    }
+
+    private function cari(string $jenis, int $id)
+    {
+        return $jenis === 'lantai' ? OB_Lantai::findOrFail($id) : OB_Master::where('jenis', $jenis)->findOrFail($id);
+    }
+
+    private function data(Request $request, string $jenis, ?int $id = null): array
+    {
+        $lantai = $jenis === 'lantai';
+        $unik   = $lantai
+            ? Rule::unique('OB_lantai', 'nomor')->ignore($id)
+            : Rule::unique('OB_master', 'nama')->where('jenis', $jenis)->ignore($id);
+
+        $data = $request->validate([
+            'nama'   => ['required', 'string', $lantai ? 'max:20' : 'max:100', $unik],
+            'urutan' => 'nullable|integer|min:0|max:9999',
+        ], ['nama.unique' => 'Sudah ada di daftar.', 'nama.required' => 'Nama wajib diisi.']);
+
+        $hasil = [$lantai ? 'nomor' : 'nama' => trim($data['nama']), 'urutan' => $data['urutan'] ?? (int) (is_numeric($data['nama']) ? $data['nama'] : 0)];
+
+        return $lantai ? $hasil + ['untuk_shift' => $request->boolean('untuk_shift')] : $hasil;
+    }
+
+    private function selesai(string $tab, string $pesan, string $tipe = 'success')
+    {
+        return redirect()->route('OB_master.index', ['tab' => $tab])->with($tipe, $pesan);
+    }
+}

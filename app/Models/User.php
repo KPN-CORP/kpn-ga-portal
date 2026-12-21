@@ -333,6 +333,22 @@ class User extends Authenticatable
         return $this->accessMenu && $this->accessMenu->work_tiket_lama == 1;
     }
 
+    // Monitoring OB (tb_access_menu). Superadmin OB juga bisa membuka semua menu supervisor.
+    public function isObUser(): bool
+    {
+        return $this->accessMenu && $this->accessMenu->OB_user == 1;
+    }
+
+    public function isObSupervisor(): bool
+    {
+        return $this->accessMenu && ($this->accessMenu->OB_supervisor == 1 || $this->isObSuperadmin());
+    }
+
+    public function isObSuperadmin(): bool
+    {
+        return $this->accessMenu && $this->accessMenu->OB_superadmin == 1;
+    }
+
     /** Boleh mengisi target tahunan Work Reports (kolom work_target di tb_access_menu). */
     public function canSetWorkTarget()
     {

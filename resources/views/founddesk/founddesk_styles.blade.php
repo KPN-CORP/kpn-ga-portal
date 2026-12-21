@@ -2,7 +2,7 @@
 <style>
 .fd{--bg:#F2F5F4;--sf:#fff;--ink:#0E1B18;--mut:#5B6B66;--ln:#E1E8E5;--pri:#0B6B57;--onp:#fff;--pt:#DDF1EB;--amb:#9A4A06;--at:#FDEFD2;--red:#B42318;--rt:#FDE8E6;--ind:#3A4BA0;--it:#E7EAFA;--blu:#1D4ED8;--bt:#DBEAFE;--ph:#E6ECEA;
  font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:16px}
-.fd *{box-sizing:border-box}.fd button,.fd input,.fd select{font:inherit;color:inherit}
+.fd *{box-sizing:border-box}:where(.fd) button,.fd input,.fd select{font:inherit;color:inherit}
 .fd :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .fd-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fd-hd h1{margin:0;flex:1;font-size:24px;font-weight:700;letter-spacing:-.02em;min-width:160px}
 .fd-btn{min-height:40px;border-radius:12px;border:1px solid transparent;background:var(--pri);color:var(--onp);font-weight:600;font-size:14px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;white-space:nowrap}

@@ -87,7 +87,7 @@
         bar.className = 'w11-bar';
         var label = document.createElement('span');
         label.setAttribute('aria-hidden', 'true');
-        // judul: @section('title') -> <h1> halaman -> menu sidebar yang aktif
+        // judul: section title -> <h1> halaman -> menu sidebar yang aktif
         var bersih = function (t) { return (t || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim(); };
         // nama aplikasi / modul saja bukan judul halaman
         var UMUM = /^(GA Portal|E-Memo System|HSR Management|ID Card|Apartemen|Driver|DRMS|Messenger|Supplies|Work Reports|E-FinGrab)$/i;

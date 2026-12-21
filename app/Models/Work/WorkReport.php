@@ -11,7 +11,8 @@ class WorkReport extends Model
 
     protected $fillable = [
         'category_id', 'help_tiket_id', 'photo_before', 'photo_after', 'floor', 'location',
-        'report_date', 'report_date_end', 'start_time', 'end_time', 'description', 'created_by'
+        'report_date', 'report_date_end', 'start_time', 'end_time', 'description', 'created_by',
+        'OB_pekerjaan_id', // ID sumber bila berasal dari Laporan Sabtu (Monitoring OB)
     ];
 
     protected $casts = [
@@ -93,6 +94,8 @@ class WorkReport extends Model
 
     public function canBeModifiedBy($user)
     {
+        // Berasal dari Monitoring OB: hanya diubah / dihapus dari Laporan Sabtu
+        if ($this->OB_pekerjaan_id) return false;
         if (!$this->isEditable()) return false;
         if ($user->isWorkAdmin()) return true;
         return $this->created_by == $user->id;
