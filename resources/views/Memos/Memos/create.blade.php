@@ -241,6 +241,19 @@
                         @endif
                     </label>
 
+                    @if(config('memo.reminder'))
+                    <div class="pt-2 border-t">
+                        <label class="lbl" for="remind_from">Ingatkan saya <span class="memo-opt">opsional</span></label>
+                        <div class="flex flex-wrap items-center gap-2 text-sm text-gray-700">
+                            <span>dari</span>
+                            <input type="date" id="remind_from" x-model="form.remind_from" class="inp" style="width:170px">
+                            <span>sampai</span>
+                            <input type="date" id="remind_until" x-model="form.remind_until" :min="form.remind_from" class="inp" style="width:170px" aria-label="Ingatkan sampai tanggal">
+                        </div>
+                        <p class="hint">Selama rentang ini, hanya Anda yang menerima email (tiap hari jam 08:00) dan notifikasi di sidebar. Kosongkan kalau tidak perlu. Berlaku setelah memo disubmit.</p>
+                    </div>
+                    @endif
+
                     <div class="pt-2 border-t">
                         <label class="lbl">Lampiran <span class="memo-opt">PDF / gambar</span></label>
                         <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" @change="handleAttachments" class="w-full text-sm">
@@ -395,6 +408,8 @@ function memoCreator() {
             kepada: @json(isset($memo) ? $memo->kepada : ''),
             dari: @json(isset($memo) ? $memo->dari : ''),
             perihal: @json(isset($memo) ? $memo->perihal : ''),
+            remind_from: @json($remindRange[0] ?? ''),
+            remind_until: @json($remindRange[1] ?? ''),
             instruksi: @json(isset($memo) ? $memo->instruksi : ''),
             bank: @json(isset($memo) ? $memo->bank : ''),
             atas_nama: @json(isset($memo) ? $memo->atas_nama : ''),
@@ -753,7 +768,7 @@ function memoCreator() {
             let res = await fetch(url, {
                 method: 'POST',
                 body: fd,
-                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
             });
             let data = await res.json();
             if (data.success) {

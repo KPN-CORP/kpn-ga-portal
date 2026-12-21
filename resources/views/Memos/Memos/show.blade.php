@@ -29,6 +29,21 @@
         </div>
     @endif
 
+    @if(config('memo.reminder'))
+        <form action="{{ route('memos.reminder', $memo) }}" method="POST"
+              class="mb-4 bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-3 text-sm text-gray-700">
+            @csrf
+            <label for="remind_from"><i class="fas fa-bell mr-1 text-gray-400"></i> Ingatkan saya dari</label>
+            <input type="date" id="remind_from" name="remind_from" value="{{ old('remind_from', $remindRange[0] ?? '') }}" class="border rounded-lg px-3 py-1">
+            <label for="remind_until">sampai</label>
+            <input type="date" id="remind_until" name="remind_until" value="{{ old('remind_until', $remindRange[1] ?? '') }}" class="border rounded-lg px-3 py-1">
+            <button type="submit" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg">Simpan</button>
+            <span class="text-xs text-gray-500">Kosongkan keduanya lalu simpan untuk mematikan.{{ $memo->status === 'draft' ? ' Berlaku setelah memo disubmit.' : '' }}</span>
+            @if(session('reminder_saved'))<span class="text-green-700">{{ session('reminder_saved') }}</span>@endif
+            @if($errors->hasAny(['remind_from', 'remind_until']))<span class="text-red-600">{{ $errors->first('remind_from') ?: $errors->first('remind_until') }}</span>@endif
+        </form>
+    @endif
+
     <!-- Kanvas A4 -->
     <div class="a4-canvas">
         <div id="printMemoArea" class="a4-page" style="font-family: Verdana, Geneva, sans-serif; font-size: 10pt;">

@@ -89,6 +89,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Jadwalkan perintah hapus draft expired setiap jam
         $schedule->command('memo:delete-expired-drafts')->hourly();
 
+        // Email pengingat memo: sekali sehari selama rentang pengingatnya.
+        $schedule->command('memo:send-reminders')->dailyAt('08:00')->withoutOverlapping();
+
         // DRMS: tutup trip driver yang lewat 10 hari tanpa diselesaikan (log kosong -> "tidak diisi")
         $schedule->command('drms:close-expired-trips')->dailyAt('01:00')->withoutOverlapping();
     })
