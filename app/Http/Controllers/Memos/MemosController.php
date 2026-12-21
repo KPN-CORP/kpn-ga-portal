@@ -244,6 +244,10 @@ class MemosController extends Controller
     {
         $this->authorize('view', $attachment->memo);
 
+        app(\App\Services\FileCacheService::class)->pastikanAda([
+            'private/' . $attachment->file_path,
+            'public/' . $attachment->file_path, // lampiran lama
+        ]);
         $disk = $attachment->disk();
         abort_if($disk === null, 404, 'File lampiran tidak ditemukan.');
 

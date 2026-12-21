@@ -1125,7 +1125,9 @@ class HelpTiketApprovalController extends Controller
             storage_path('app/help/tiket/' . $lampiran->tiket_id . '/' . basename($lampiran->path_file)),
             storage_path('app/private/help/tiket/' . $lampiran->tiket_id . '/' . $lampiran->nama_file),
         ];
-        
+
+        app(\App\Services\FileCacheService::class)->pastikanAda($possiblePaths);
+
         foreach ($possiblePaths as $path) {
             if (file_exists($path)) {
                 return $path;

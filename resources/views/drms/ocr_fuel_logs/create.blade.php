@@ -748,7 +748,6 @@
 
     // Simpan id job di form (untuk pembelajaran per kendaraan nanti). Field tambahan diabaikan server.
     function rememberJob(name, id) {
-        if (!id) return;
         var form = el('input[name="form_token"]').closest('form');
         var inp = form.querySelector('input[name="' + name + '"]');
         if (!inp) {
@@ -763,9 +762,8 @@
 
     async function onOdometerBefore(file) {
         var input = el('input[name="odometer_start"]');
-        var s = await run(input, file, 'odometer', konteks());
+        var s = await run(input, file, 'odometer', konteks(), function (id) { rememberJob('ocr_job_odometer_before', id); });
         if (s.status === 'batal') return;
-        rememberJob('ocr_job_odometer_before', s.id);
         var res = s.result || {};
         if (s.status !== 'done' || !res.value) { hint(input, alasan(s, 'odometer'), 'warn', { ulang: function () { onOdometerBefore(file); } }); return; }
 
@@ -785,9 +783,8 @@
 
     async function onOdometerAfter(file) {
         var anchor = document.getElementById('photo_dashboard_after_error');
-        var s = await run(anchor, file, 'odometer', konteks());
+        var s = await run(anchor, file, 'odometer', konteks(), function (id) { rememberJob('ocr_job_odometer_after', id); });
         if (s.status === 'batal') return;
-        rememberJob('ocr_job_odometer_after', s.id);
         var res = s.result || {};
         if (s.status !== 'done' || !res.value) { hint(anchor, alasan(s, 'odometer'), 'warn', { ulang: function () { onOdometerAfter(file); } }); return; }
         var start = parseInt((el('input[name="odometer_start"]') || {}).value || '', 10);
@@ -802,9 +799,8 @@
         var qtyInput = document.getElementById('fuel_liters');
         var priceInput = el('input[name="fuel_total_price"]');
         hint(qtyInput, '');
-        var s = await run(priceInput, file, 'receipt', konteks());
+        var s = await run(priceInput, file, 'receipt', konteks(), function (id) { rememberJob('ocr_job_receipt', id); });
         if (s.status === 'batal') return;
-        rememberJob('ocr_job_receipt', s.id);
         var res = s.result || {};
         var qty = isElectric() ? res.kwh : res.liters;
         if (s.status !== 'done' || (!qty && !res.total)) {

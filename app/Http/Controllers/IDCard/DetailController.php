@@ -307,6 +307,7 @@ class DetailController extends IDCardBaseController
             'idcard/foto/' . $filename,
             'idcard/bukti_bayar/' . $filename,
         ];
+        app(\App\Services\FileCacheService::class)->pastikanAda(array_map(fn ($p) => 'private/' . $p, $paths));
         $foundPath = null;
         foreach ($paths as $path) {
             if ($disk->exists($path)) {

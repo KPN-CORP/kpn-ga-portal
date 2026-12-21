@@ -185,7 +185,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">Photo (JPG/PNG, max 15MB)</label>
                 @php
                     $mainPath = $equipment->photo_path;
-                    $mainExists = $mainPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($mainPath);
+                    $mainExists = $mainPath && app(\App\Services\FileCacheService::class)->tersedia('public', $mainPath);
                 @endphp
                 @if($mainExists)
                     <div class="mb-2 p-2 bg-gray-50 border rounded flex items-center gap-2 soft-border">

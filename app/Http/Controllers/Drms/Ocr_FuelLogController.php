@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
-use App\Models\Drms\Vehicle;
+use App\Models\Drms\FuelLog;
 use App\Models\Ocr_Job;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,24 +25,30 @@ class Ocr_FuelLogController extends Controller
     public function store(Request $request)
     {
         $response = app(FuelLogController::class)->store($request);
-        $this->lengkapiKendaraan($request);
+        $this->catatIsian($request);
 
         return $response;
     }
 
-    /** Foto yang dikirim sebelum driver memilih kendaraan: isi kendaraannya dari form yang disimpan. */
-    private function lengkapiKendaraan(Request $request): void
+    /** Hubungkan foto OCR dengan log BBM yang baru disimpan (dipakai Monitor OCR). */
+    private function catatIsian(Request $request): void
     {
         try {
-            $ids = collect(['ocr_job_odometer_before', 'ocr_job_odometer_after', 'ocr_job_receipt'])
-                ->map(fn ($n) => (int) $request->input($n))->filter()->all();
-            $kendaraan = $ids ? Vehicle::find((int) $request->input('vehicle_id')) : null;
+            if (! session()->has('success')) {
+                return; // log tidak tersimpan
+            }
+            $log = FuelLog::where('user_id', Auth::id())
+                ->where('vehicle_id', (int) $request->input('vehicle_id'))
+                ->where('odometer_start', (int) $request->input('odometer_start'))
+                ->where('created_at', '>=', now()->subMinutes(10))
+                ->latest('id')->first();
 
-            if ($kendaraan) {
-                Ocr_Job::whereIn('id', $ids)
-                    ->where('user_id', Auth::id())
-                    ->whereNull('vehicle_id')
-                    ->toBase()->update(['vehicle_id' => $kendaraan->id]); // toBase: updated_at = waktu selesai OCR, jangan berubah
+            if ($log) {
+                Ocr_Job::catatIsian([
+                    'start'   => $request->hasFile('photo_dashboard_before') ? (int) $request->input('ocr_job_odometer_before') : 0,
+                    'sesudah' => $request->hasFile('photo_dashboard_after') ? (int) $request->input('ocr_job_odometer_after') : 0,
+                    'struk'   => $request->hasFile('receipt_file') ? (int) $request->input('ocr_job_receipt') : 0,
+                ], Auth::id(), $log, $log->vehicle_id);
             }
         } catch (\Throwable $e) {
             report($e); // hanya data pemantauan, log BBM sudah tersimpan

@@ -37,6 +37,14 @@ class HelpTiketPDFController extends Controller
             'lampiran.pengguna'
         ]);
 
+        // Foto yang salinan Cloud-nya sudah dihapus diambil dulu dari Local supaya ikut tercetak
+        app(\App\Services\FileCacheService::class)->pastikanSemuaAda(
+            $tiket->lampiran
+                ->filter(fn ($l) => str_contains((string) $l->tipe_file, 'image')
+                    || in_array(strtolower(pathinfo($l->nama_file, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp']))
+                ->map(fn ($l) => 'private/' . $l->path_file)
+        );
+
         // Encode gambar ke base64 dengan handling error yang lebih baik
         $lampiranBase64 = [];
         

@@ -69,6 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'kompres.access' => \App\Http\Middleware\EnsureKompresAccess::class,
             'mobile.only' => \App\Http\Middleware\MobileOnly::class,
             'ga.agent' => \App\Http\Middleware\GaAgentToken::class,
+            'OB_access' => \App\Http\Middleware\OB_AccessMiddleware::class,
         ]);
 
         // Middleware groups

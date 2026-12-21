@@ -34,6 +34,9 @@ class HsrmFileController extends Controller
             abort(404, 'Invalid type');
         }
 
+        if ($path) {
+            app(\App\Services\FileCacheService::class)->pastikanAda('public/' . $path);
+        }
         if (!$path || !Storage::disk('public')->exists($path)) {
             abort(404, 'File not found');
         }
@@ -120,6 +123,9 @@ class HsrmFileController extends Controller
         $this->authorizeView($item);
 
         $path = $this->getPath($item, null);
+        if ($path) {
+            app(\App\Services\FileCacheService::class)->pastikanAda('public/' . $path);
+        }
         if (!$path || !Storage::disk('public')->exists($path)) {
             abort(404, 'File not found');
         }

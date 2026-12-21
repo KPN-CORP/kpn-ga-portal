@@ -60,7 +60,7 @@ class GaFile extends Model
     }
 
     /**
-     * Hapus Cloud hanya untuk path yang filenya dilayani lewat FileCacheService::respond()
+     * Hapus Cloud hanya untuk path yang filenya bisa diambil lagi dari Local saat dibuka
      * (config gafiles.cloud_delete_prefixes). Modul lain cukup dicadangkan.
      */
     public static function isCloudDeleteAllowed(string $appPath): bool

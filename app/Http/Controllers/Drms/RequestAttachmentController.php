@@ -26,6 +26,7 @@ class RequestAttachmentController extends Controller
         $this->authorizeView($user, $driverRequest);
 
         $fullPath = storage_path('app/private/' . $attachment->file_path);
+        app(\App\Services\FileCacheService::class)->pastikanAda($fullPath);
         if (!is_file($fullPath)) {
             abort(404);
         }

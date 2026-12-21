@@ -3,11 +3,21 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Ocr_Job extends Model
 {
     /** Kunci cache: waktu terakhir worker menghubungi server ini. */
     public const SINYAL_WORKER = 'ocr_worker_terakhir';
+
+    /** Foto OCR yang tidak pernah dikirim (form batal / foto diganti) dihapus setelah sekian hari. */
+    public const HARI_SIMPAN = 30;
+
+    /** Kolom foto di log untuk tiap peran. */
+    private const KOLOM_FOTO = [
+        'fuel' => ['start' => 'photo_dashboard_before', 'sesudah' => 'photo_dashboard_after', 'struk' => 'receipt_file'],
+        'trip' => ['start' => 'photo_before', 'finish' => 'photo_after'],
+    ];
 
     protected $table = 'ocr_jobs';
 
@@ -76,6 +86,242 @@ class Ocr_Job extends Model
         }
 
         return $masalah;
+    }
+
+    /**
+     * Hubungkan foto OCR dengan log yang dikirim driver, supaya Monitor OCR bisa membandingkan hasil baca
+     * dengan isian driver. Disimpan di context.isian (tanpa kolom baru).
+     * Fotonya cukup satu: setelah foto log tersimpan, salinan OCR dihapus dan foto log yang dipakai.
+     *
+     * @param  array<string,int>  $peran  peran foto (start | finish | sesudah | struk) => id job
+     */
+    public static function catatIsian(array $peran, int $userId, Drms\FuelLog|Drms\TripLog $log, ?int $vehicleId): void
+    {
+        foreach (array_filter($peran) as $nama => $id) {
+            $job = static::where('user_id', $userId)->find($id);
+            if (! $job) {
+                continue;
+            }
+            $jenis = $log instanceof Drms\TripLog ? 'trip' : 'fuel';
+            $foto  = $log->{self::KOLOM_FOTO[$jenis][$nama]};
+            $isian = ['log' => $jenis, 'id' => $log->id, 'peran' => $nama, 'foto' => $foto];
+            $salinan = $foto && Storage::disk('local')->exists($foto) ? $job->image_path : null;
+            $ubah = ['context' => json_encode(array_merge($job->context ?? [], [
+                'isian' => $isian + ['awal' => self::angkaLog($log, $nama)],
+            ]))];
+            if (! $job->vehicle_id && $vehicleId) {
+                $ubah['vehicle_id'] = $vehicleId;
+            }
+            if ($salinan) {
+                $ubah['image_path'] = null;
+            }
+            // toBase: updated_at = waktu selesai OCR, jangan berubah
+            static::whereKey($job->id)->toBase()->update($ubah);
+            if ($salinan) {
+                Storage::disk($job->disk)->delete($salinan);
+            }
+        }
+    }
+
+    /**
+     * Lokasi foto [disk, path]: salinan OCR selama form belum dikirim, sesudahnya foto di log.
+     * null = tidak ada lagi (foto lama, sudah diganti driver, atau lognya dihapus).
+     *
+     * @return array{0:string,1:string}|null
+     */
+    public function lokasiFoto(): ?array
+    {
+        if ($this->image_path) {
+            return [$this->disk, $this->image_path];
+        }
+        $isian = $this->context['isian'] ?? [];
+        if (empty($isian['foto'])) {
+            return null;
+        }
+        if (! $this->relationLoaded('logIsian')) {
+            self::muatLog(collect([$this]));
+        }
+        // Foto di log sudah diganti = bukan lagi foto yang dibaca OCR
+        $kini = $this->logIsian?->{self::KOLOM_FOTO[$isian['log']][$isian['peran']]};
+
+        return $kini === $isian['foto'] ? ['local', $kini] : null;
+    }
+
+    /** Hapus foto OCR yang tidak pernah dikirim driver. Hanya file di server ini (sesuai origin). */
+    public static function bersihkanFotoLama(): void
+    {
+        static::where('origin', config('ocr.origin', 'cloud'))
+            ->whereNotNull('image_path')
+            ->where('image_path', 'like', 'ocr/%')
+            ->whereIn('status', ['done', 'failed'])
+            ->where('created_at', '<', now()->subDays(self::HARI_SIMPAN))
+            ->orderBy('id')->limit(200)->get()
+            ->each(function ($job) {
+                if (Storage::disk($job->disk)->exists($job->image_path)
+                    && ! Storage::disk($job->disk)->delete($job->image_path)) {
+                    return; // gagal dihapus: coba lagi besok
+                }
+                static::whereKey($job->id)->toBase()->update(['image_path' => null]);
+            });
+    }
+
+    /** Angka isian driver di log untuk satu peran foto. */
+    private static function angkaLog(Drms\FuelLog|Drms\TripLog $log, string $peran): array
+    {
+        $bulat = fn ($v) => $v === null ? null : (int) round((float) $v);
+
+        return match ($peran) {
+            'finish' => ['km' => $bulat($log->odometer_finish)],
+            'struk'  => ['total' => $bulat($log->total_cost), 'jumlah' => $log->fuel_liters === null ? null : (float) $log->fuel_liters],
+            default  => ['km' => $bulat($log->odometer_start)],
+        };
+    }
+
+    /**
+     * Isi relasi 'logIsian' untuk banyak job sekaligus (menghindari query per baris).
+     *
+     * @param  \Illuminate\Support\Collection<int, self>  $jobs
+     */
+    public static function muatLog($jobs): void
+    {
+        $id = fn (string $log) => $jobs->filter(fn ($j) => ($j->context['isian']['log'] ?? '') === $log)
+            ->map(fn ($j) => $j->context['isian']['id'])->unique()->values();
+        $log = [
+            'trip' => ($i = $id('trip'))->isEmpty() ? collect() : Drms\TripLog::whereIn('id', $i)->get()->keyBy('id'),
+            'fuel' => ($i = $id('fuel'))->isEmpty() ? collect() : Drms\FuelLog::whereIn('id', $i)->get()->keyBy('id'),
+        ];
+        foreach ($jobs as $j) {
+            $isian = $j->context['isian'] ?? null;
+            $j->setRelation('logIsian', $isian ? $log[$isian['log']]->get($isian['id']) : null);
+        }
+    }
+
+    /**
+     * Penilaian hasil baca untuk Monitor OCR. Satu foto hanya punya satu kode:
+     * antre | gagal | benar (sama dengan isian driver) | beda (driver mengisi angka lain) |
+     * kosong (ada yang tidak terbaca) | cek (tidak wajar, belum ada pembanding) | belum (wajar, belum ada pembanding).
+     *
+     * @return array{kode:string, isian:?array, awal:?array, catatan:string[]}
+     */
+    public function penilaian(): array
+    {
+        $isian = $this->context['isian'] ?? null;
+        $awal  = $isian['awal'] ?? null;
+        // Angka log saat ini (bisa sudah dikoreksi sesudah dikirim); log terhapus -> pakai angka saat dikirim
+        $kini  = $isian && $this->logIsian ? self::angkaLog($this->logIsian, $isian['peran']) : $awal;
+        $hasil = fn (string $kode, array $catatan) => ['kode' => $kode, 'isian' => $kini, 'awal' => $awal, 'catatan' => $catatan];
+
+        if ($this->status === 'failed') {
+            return $hasil('gagal', []);
+        }
+        if ($this->status !== 'done') {
+            return $hasil('antre', $this->masalah());
+        }
+
+        $r = $this->result ?? [];
+        $jumlah = array_values(array_filter([$r['liters'] ?? null, $r['kwh'] ?? null], fn ($v) => $v !== null));
+        // [nama, angka terbaca, angka driver, toleransi]
+        $bagian = $this->kind === 'odometer'
+            ? [['Km', array_filter([$r['value'] ?? null]), $kini['km'] ?? null, 0]]
+            : [
+                ['Total', array_filter([$r['total'] ?? null]), $kini['total'] ?? null, 1],
+                ['Liter/kWh', $jumlah, $kini['jumlah'] ?? null, 0.011],
+            ];
+
+        $beda = $kosong = $catatan = [];
+        $dibandingkan = false;
+        foreach ($bagian as [$nama, $terbaca, $driver, $toleransi]) {
+            if (! $terbaca) {
+                $kosong[] = $nama;
+                $catatan[] = $nama . ' tidak terbaca. ' . $this->sebab(null, $driver);
+                continue;
+            }
+            if ($driver === null) {
+                continue;
+            }
+            $dibandingkan = true;
+            $selisih = min(array_map(fn ($v) => abs($v - $driver), $terbaca));
+            // Foto sesudah isi BBM: mobil hampir tidak berpindah, km boleh naik sedikit
+            if (($isian['peran'] ?? '') === 'sesudah' && $terbaca[0] >= $driver && $selisih <= 5) {
+                $selisih = 0;
+            }
+            if ($selisih > $toleransi) {
+                $beda[] = $nama;
+                $catatan[] = $nama . ' berbeda. ' . $this->sebab($terbaca[0], $driver);
+            }
+        }
+
+        if ($beda) {
+            return $hasil('beda', $catatan);
+        }
+        if ($kosong) {
+            return $hasil('kosong', $catatan);
+        }
+        if ($dibandingkan) {
+            return $hasil('benar', []);
+        }
+
+        return $hasil(($m = $this->masalah()) ? 'cek' : 'belum', $m);
+    }
+
+    /** Perkiraan sebab hasil baca kosong / berbeda, dari teks mentah yang terbaca. */
+    private function sebab(int|float|null $terbaca, int|float|null $driver): string
+    {
+        $raw = $this->result['raw'] ?? [];
+        if ($terbaca === null && count($raw) < 3) {
+            return 'Hampir tidak ada tulisan terbaca: foto mungkin buram, gelap, atau terlalu jauh.';
+        }
+        if ($driver === null) {
+            return '';
+        }
+
+        // Bandingkan digitnya saja; 45.0 dan 45,00 dianggap sama
+        $digit = fn ($v) => preg_replace('/\D/', '', is_float($v) ? rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') : (string) $v);
+        $benar = $digit($driver);
+        foreach ($raw as $teks) {
+            preg_match_all('/\d[\d.,]*/', (string) $teks, $m);
+            foreach ($m[0] as $angka) {
+                $angka = rtrim($angka, '.,');
+                $tanpaDesimal = preg_replace('/[.,]0{1,2}$/', '', $angka);
+                if (in_array($benar, [$digit($angka), $digit($tanpaDesimal)], true)) {
+                    return $terbaca === null
+                        ? 'Angka driver ada di teks yang terbaca, tetapi tidak dikenali OCR.'
+                        : 'Angka driver ada di teks yang terbaca, tetapi OCR memilih angka lain.';
+                }
+            }
+        }
+        if ($terbaca === null) {
+            return 'Angka driver tidak ada di teks yang terbaca.';
+        }
+
+        $ocr = $digit($terbaca);
+        if (strlen($ocr) < strlen($benar) && $this->sisipan($ocr, $benar)) {
+            return 'Ada digit yang tidak terbaca.';
+        }
+        if (strlen($ocr) > strlen($benar) && $this->sisipan($benar, $ocr)) {
+            return 'Ada digit tambahan yang ikut terbaca.';
+        }
+        if (strlen($ocr) === strlen($benar)) {
+            $n = count(array_diff_assoc(str_split($ocr), str_split($benar)));
+            if ($n <= 2) {
+                return $n . ' digit berbeda: OCR salah baca atau driver salah ketik.';
+            }
+        }
+
+        return 'Angkanya jauh berbeda: cek foto, bisa salah foto, salah kendaraan, atau salah isi.';
+    }
+
+    /** Semua digit $pendek muncul berurutan di dalam $panjang (mis. 2086 di 208613). */
+    private function sisipan(string $pendek, string $panjang): bool
+    {
+        $i = 0;
+        foreach (str_split($panjang) as $c) {
+            if ($i < strlen($pendek) && $c === $pendek[$i]) {
+                $i++;
+            }
+        }
+
+        return $i === strlen($pendek);
     }
 
     // origin otomatis diisi dari OCR_ORIGIN di .env (local / cloud)

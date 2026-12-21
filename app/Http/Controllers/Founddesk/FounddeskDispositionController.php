@@ -109,6 +109,9 @@ class FounddeskDispositionController extends Controller
         }
         $field = 'handover_photo';
 
+        if ($disposition->$field) {
+            app(\App\Services\FileCacheService::class)->pastikanAda('private/' . $disposition->$field);
+        }
         if (!$disposition->$field || !Storage::disk('private')->exists($disposition->$field)) {
             abort(404);
         }

@@ -172,6 +172,7 @@ class TrackRController extends Controller
                          ->findOrFail($fotoId);
 
         $path = storage_path('app/private/' . $foto->path);
+        app(\App\Services\FileCacheService::class)->pastikanAda($path);
         if (!file_exists($path)) {
             abort(404);
         }

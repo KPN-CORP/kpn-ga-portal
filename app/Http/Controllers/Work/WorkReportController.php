@@ -501,7 +501,15 @@ class WorkReportController extends Controller
             $fileName = 'laporan_' . $month . '_lokasi_' . $location . '.xlsx';
         }
 
-        return Excel::download(new WorkReportsExport($month, $categoryId, $location), $fileName);
+        $export = new WorkReportsExport($month, $categoryId, $location);
+
+        // Foto yang salinan Cloud-nya sudah dihapus diambil dulu dari Local supaya ikut di Excel
+        app(\App\Services\FileCacheService::class)->pastikanSemuaAda(
+            $export->collection()->flatMap(fn ($r) => [$r->photo_before, $r->photo_after])
+                ->filter()->unique()->map(fn ($p) => 'private/' . $p)
+        );
+
+        return Excel::download($export, $fileName);
     }
 
     private function compressAndStoreImage($file)

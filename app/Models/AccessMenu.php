@@ -46,6 +46,9 @@ class AccessMenu extends Model
         'work_target',    // boleh mengisi target tahunan Work Reports
         'work_tiket_lama', // boleh memasukkan tiket helpdesk lama (DONE/CLOSED) ke Work Reports
         'drms_all_bu_access',
+        'OB_user',        // Monitoring OB: Laporan Shift & Log
+        'OB_supervisor',  // Monitoring OB: Monitor, Laporan Sabtu, Setting Kerjaan
+        'OB_superadmin',  // Monitoring OB: data master & akses
     ];
     
     protected $casts = [
@@ -85,5 +88,8 @@ class AccessMenu extends Model
         'work_tiket_lama' => 'boolean', // boleh memasukkan tiket lama ke Work Reports
         'is_superadmin' => 'boolean',
         'kompres_access' => 'boolean',
+        'OB_user' => 'boolean',
+        'OB_supervisor' => 'boolean',
+        'OB_superadmin' => 'boolean',
     ];
 }

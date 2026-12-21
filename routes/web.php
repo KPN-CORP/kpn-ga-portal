@@ -499,6 +499,8 @@ Route::middleware(['auth'])->group(function () {
             // Monitor OCR: hanya user dengan drms_ocr_monitor = 1 (tb_access_menu)
             Route::get('/ocr-monitor', [Ocr_MonitorController::class, 'index'])
                 ->name('admin.ocr-monitor');
+            Route::get('/ocr-monitor/{id}/foto', [Ocr_MonitorController::class, 'foto'])
+                ->whereNumber('id')->name('admin.ocr-monitor.foto');
         });
 
         
@@ -838,6 +840,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/private-storage/{path}', function ($path) {
         $fullPath = storage_path('app/private/' . $path);
+        app(\App\Services\FileCacheService::class)->pastikanAda('private/' . $path);
         if (!file_exists($fullPath)) {
             abort(404);
         }
@@ -1065,3 +1068,28 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__.'/budget_web.php';
+require __DIR__.'/OB_web.php';
+
+// File publik yang salinan Cloud-nya sudah dihapus. Selama filenya ada, /storage/... dilayani langsung
+// oleh Apache (symlink); route ini hanya kena saat file tidak ada, lalu mengambilnya dari server Local.
+Route::get('/storage/{path}', function (\Illuminate\Http\Request $request, string $path) {
+    $files = app(\App\Services\FileCacheService::class);
+    $response = $files->respond($request, 'public', $path);
+
+    // Pemuat non-<img> (mis. viewer 360) tidak mengenal status 202: tunggu sebentar sampai filenya tiba
+    $accept = (string) $request->header('Accept', '');
+    if ($response->getStatusCode() === 202 && ! $request->ajax()
+        && ! str_contains($accept, 'text/html') && ! str_starts_with($accept, 'image/')) {
+        $full = storage_path('app/public/' . $files->normalize($path));
+        for ($i = 0; $i < 20 && ! is_file($full); $i++) {
+            sleep(1);
+            clearstatcache(true, $full);
+        }
+        if (is_file($full)) {
+            return $files->respond($request, 'public', $path);
+        }
+        abort(503, 'File masih diambil dari server lokal, coba lagi sebentar.');
+    }
+
+    return $response;
+})->where('path', '.*')->name('storage.publik');

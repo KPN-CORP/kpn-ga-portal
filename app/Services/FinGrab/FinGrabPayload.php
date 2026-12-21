@@ -23,15 +23,56 @@ class FinGrabPayload
     /** Panggil setelah upload BCR atau koreksi ID karyawan supaya cache dibuat ulang. */
     public static function bust(): void
     {
-        Cache::forever(self::VER_KEY, (int) Cache::get(self::VER_KEY, 1) + 1);
+        Cache::forever(self::VER_KEY, self::newVersion());
+    }
+
+    /**
+     * Versi berupa waktu (mikrodetik), bukan hitungan 1, 2, 3: optimize:clear saat deploy menghapus versi di DB
+     * tetapi tidak menghapus file cache, dan hitungan yang mulai lagi dari 1 bisa cocok dengan file lama.
+     */
+    private static function version(): int
+    {
+        $ver = Cache::get(self::VER_KEY);
+        if ($ver === null) {
+            Cache::add(self::VER_KEY, self::newVersion(), now()->addYears(5));
+            $ver = Cache::get(self::VER_KEY);
+        }
+
+        return (int) $ver;
+    }
+
+    private static function newVersion(): int
+    {
+        return (int) (microtime(true) * 1000000);
     }
 
     public static function build(array $scope): array
     {
         $ids = $scope['all'] ? [] : collect($scope['ids'])->sort()->values()->all();
-        $key = 'fingrab:payload:v' . (int) Cache::get(self::VER_KEY, 1) . ':' . ($scope['all'] ? 'all' : implode(',', $ids));
+        // Isi cache (beberapa MB) disimpan di file lokal, bukan di store default (database): DB ada di server lain,
+        // membaca 3 MB lewat jaringan bisa lebih dari satu menit. Nomor versi tetap di store default supaya bust()
+        // dari server lain yang memakai DB yang sama ikut berlaku di sini.
+        $ver = self::version();
+        $key = 'fingrab:payload:' . ($scope['all'] ? 'all' : implode(',', $ids));
 
-        return Cache::remember($key, self::TTL, fn () => self::compute($scope));
+        try {
+            $hit = Cache::store('file')->get($key);
+            if (is_array($hit) && ($hit['ver'] ?? null) === $ver) {
+                return $hit['data'];
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $data = self::compute($scope);
+
+        try {
+            Cache::store('file')->put($key, ['ver' => $ver, 'data' => $data], self::TTL); // versi lama tertimpa
+        } catch (\Throwable $e) {
+            report($e); // folder cache tidak bisa ditulis: halaman tetap jalan tanpa cache
+        }
+
+        return $data;
     }
 
     private static function compute(array $scope): array

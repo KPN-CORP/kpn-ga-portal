@@ -133,10 +133,6 @@ class MessengerController extends Controller
         
         $path = "messenger/{$type}/{$filename}";
         
-        if (!Storage::disk('private')->exists($path)) {
-            abort(404, 'File tidak ditemukan');
-        }
-        
         $user = Auth::user();
         $access = DB::table('tb_access_menu')
             ->where('username', $user->username)
@@ -166,6 +162,11 @@ class MessengerController extends Controller
             }
         }
         
+        app(\App\Services\FileCacheService::class)->pastikanAda('private/' . $path);
+        if (!Storage::disk('private')->exists($path)) {
+            abort(404, 'File tidak ditemukan');
+        }
+
         $filePath = Storage::disk('private')->path($path);
         $mimeType = Storage::disk('private')->mimeType($path);
         

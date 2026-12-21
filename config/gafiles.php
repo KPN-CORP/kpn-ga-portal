@@ -28,10 +28,11 @@ return [
     // --- Cakupan pencadangan ----------------------------------------------------------
     // Nama folder yang TIDAK ikut dicadangkan oleh gafiles:backfill-all / discover (berlaku di folder mana pun,
     // mis. 'temp/' juga mengecualikan 'messenger/temp/'). File sementara tidak perlu dicadangkan.
-    'discover_exclude' => ['temp/', 'livewire-tmp/'],
+    // 'ocr/' = salinan sementara foto OCR; foto finalnya tersimpan (dan dicadangkan) di log BBM / perjalanan.
+    'discover_exclude' => ['temp/', 'livewire-tmp/', 'ocr/'],
 
     // Awalan path (format "disk/path", relatif terhadap storage/app) yang BOLEH dihapus dari Cloud lewat menu Kompres.
-    // Isi hanya untuk modul yang filenya dilayani lewat FileCacheService::respond() (restore otomatis saat diklik).
-    // Modul lain cukup dicadangkan; menghapusnya dari Cloud akan membuat file 404 karena modulnya tidak bisa restore.
-    'cloud_delete_prefixes' => array_values(array_filter(array_map('trim', explode(',', (string) env('GAFILES_CLOUD_DELETE_PREFIXES', 'public/mailing-foto/,private/mailing-foto/'))))),
+    // Semua modul sudah mengambil file dari Local secara otomatis (FileCacheService::respond() / pastikanAda()).
+    // Modul BARU yang membaca file langsung dari disk wajib memanggil pastikanAda() dulu, kalau tidak filenya 404.
+    'cloud_delete_prefixes' => array_values(array_filter(array_map('trim', explode(',', (string) env('GAFILES_CLOUD_DELETE_PREFIXES', 'public/,private/'))))),
 ];

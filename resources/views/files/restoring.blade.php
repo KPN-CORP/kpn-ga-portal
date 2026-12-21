@@ -32,7 +32,12 @@
                 fetch(statusUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(function (r) { return r.json(); })
                     .then(function (s) {
-                        if (s.status === 'COMPLETED') { return window.location.reload(); }
+                        if (s.status === 'COMPLETED') {
+                            // Untuk unduhan, halaman ini tetap terbuka setelah reload
+                            document.getElementById('spin').style.display = 'none';
+                            document.getElementById('msg').textContent = 'File siap. Bila unduhan sudah mulai, halaman ini boleh ditutup.';
+                            return window.location.reload();
+                        }
                         if (s.status === 'FAILED') { return fail(s.message || 'Gagal mengambil file.'); }
                         setTimeout(poll, 2000);
                     })
