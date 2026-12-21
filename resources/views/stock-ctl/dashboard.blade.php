@@ -27,21 +27,21 @@
                 Klik grafik, tabel, atau status untuk melihat datanya di panel kanan
             </p>
         </div>
-        <div class="flex items-center gap-2">
-            <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
-                <span class="px-2 text-slate-400">Hitung per</span>
-                <button type="button" @click="ukuran = 'item'" class="px-3 py-1 rounded-md transition"
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+            <div class="col-span-2 flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
+                <span class="px-2 text-slate-400 whitespace-nowrap">Hitung per</span>
+                <button type="button" @click="ukuran = 'item'" class="flex-1 px-3 py-1 rounded-md transition"
                         :class="ukuran === 'item' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:bg-slate-50'">Item</button>
-                <button type="button" @click="ukuran = 'baris'" class="px-3 py-1 rounded-md transition"
+                <button type="button" @click="ukuran = 'baris'" class="flex-1 px-3 py-1 rounded-md transition"
                         :class="ukuran === 'baris' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:bg-slate-50'">Permintaan</button>
             </div>
-            <a href="{{ route('stock-ctl.dashboard-drill') }}" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
+            <a href="{{ route('stock-ctl.dashboard-drill') }}" class="inline-flex items-center justify-center whitespace-nowrap text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
                 <i class="fas fa-chart-pie mr-1 text-[10px]"></i> Dashboard baru
             </a>
-            <button type="button" @click="resetFilter()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
+            <button type="button" @click="resetFilter()" class="inline-flex items-center justify-center whitespace-nowrap text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
                 <i class="fas fa-rotate-left mr-1 text-[10px]"></i> Reset
             </button>
-            <button type="button" @click="toggleSemuaKet()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
+            <button type="button" @click="toggleSemuaKet()" class="col-span-2 inline-flex items-center justify-center whitespace-nowrap text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300">
                 <i class="far fa-circle-question mr-1 text-[10px]"></i><span x-text="semuaKetTutup ? 'Tampilkan keterangan' : 'Sembunyikan keterangan'"></span>
             </button>
         </div>
@@ -128,7 +128,7 @@
     {{-- Tren + status --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="{{ $card }} p-4 lg:col-span-8">
-            <div class="flex items-baseline justify-between mb-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-2">
                 <h3 class="{{ $h }}"><span x-text="ukuran === 'item' ? 'Item diminta' : 'Permintaan'"></span> per <span x-text="gran === 'day' ? 'hari' : 'bulan'"></span><button type="button" @click="toggleKet('bulan')" class="ml-1 align-middle text-slate-300 hover:text-slate-500" :class="!ketTutup.bulan ? 'text-slate-500' : ''" title="Keterangan"><i class="far fa-circle-question text-[11px]"></i></button></h3>
                 <span class="{{ $hint }}" x-text="gran === 'month' ? 'klik batang untuk melihat data' : 'per hari'"></span>
             </div>
@@ -137,7 +137,7 @@
         </div>
 
         <div class="{{ $card }} p-4 lg:col-span-4">
-            <div class="flex items-baseline justify-between mb-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-3">
                 <h3 class="{{ $h }}">Komposisi status<button type="button" @click="toggleKet('status')" class="ml-1 align-middle text-slate-300 hover:text-slate-500" :class="!ketTutup.status ? 'text-slate-500' : ''" title="Keterangan"><i class="far fa-circle-question text-[11px]"></i></button></h3>
                 <span class="{{ $hint }}">klik untuk melihat data</span>
             </div>
@@ -171,7 +171,7 @@
     {{-- Bisnis Unit + unit (hanya Disetujui) --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="{{ $card }} p-4">
-            <div class="flex items-baseline justify-between mb-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-2">
                 <h3 class="{{ $h }}"><span x-text="judulGrup"></span><button type="button" @click="toggleKet('grup')" class="ml-1 align-middle text-slate-300 hover:text-slate-500" :class="!ketTutup.grup ? 'text-slate-500' : ''" title="Keterangan"><i class="far fa-circle-question text-[11px]"></i></button></h3>
                 <span class="{{ $hint }}">klik untuk melihat data</span>
             </div>
@@ -179,7 +179,7 @@
             <div class="relative" data-chart-wrap style="height:256px"><canvas id="chGrup"></canvas></div>
         </div>
         <div class="{{ $card }} p-4">
-            <div class="flex items-baseline justify-between mb-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-2">
                 <h3 class="{{ $h }}"><span x-text="(ukuran === 'item' ? 'Item diminta per unit' : 'Permintaan per unit') + ' (Bisnis Unit)'"></span><button type="button" @click="toggleKet('unit')" class="ml-1 align-middle text-slate-300 hover:text-slate-500" :class="!ketTutup.unit ? 'text-slate-500' : ''" title="Keterangan"><i class="far fa-circle-question text-[11px]"></i></button></h3>
                 <span class="{{ $hint }}">10 teratas, klik untuk melihat data</span>
             </div>
@@ -191,7 +191,7 @@
     {{-- Barang + pemohon (hanya Disetujui) --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="{{ $card }} p-4">
-            <div class="flex items-baseline justify-between mb-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-2">
                 <h3 class="{{ $h }}">Barang paling banyak diminta<button type="button" @click="toggleKet('barang')" class="ml-1 align-middle text-slate-300 hover:text-slate-500" :class="!ketTutup.barang ? 'text-slate-500' : ''" title="Keterangan"><i class="far fa-circle-question text-[11px]"></i></button></h3>
                 <span class="{{ $hint }}">klik baris untuk melihat data</span>
             </div>
@@ -209,7 +209,7 @@
                         <tr @click="bukaBarang(b)" class="border-t border-slate-100 cursor-pointer hover:bg-slate-50/70 transition-opacity"
                             :class="barang && +barang !== b.id ? 'opacity-40' : ''">
                             <td class="py-2 text-slate-400" x-text="i + 1"></td>
-                            <td class="py-2 pr-2 text-slate-700 max-w-[14rem] truncate" x-text="b.nama" :title="b.nama"></td>
+                            <td class="py-2 pr-2 text-slate-700 w-full truncate" style="max-width:0" x-text="b.nama" :title="b.nama"></td>
                             <td class="py-2 text-right font-medium text-slate-900" x-text="angka(b.v)"></td>
                         </tr>
                     </template>
@@ -219,7 +219,7 @@
         </div>
 
         <div class="{{ $card }} p-4">
-            <div class="flex items-baseline justify-between mb-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-2">
                 <h3 class="{{ $h }}">10 pemohon teratas<button type="button" @click="toggleKet('pemohon')" class="ml-1 align-middle text-slate-300 hover:text-slate-500" :class="!ketTutup.pemohon ? 'text-slate-500' : ''" title="Keterangan"><i class="far fa-circle-question text-[11px]"></i></button></h3>
                 <span class="{{ $hint }}">klik baris untuk melihat data</span>
             </div>
@@ -236,7 +236,7 @@
                     <template x-for="(p, i) in tabPemohon" :key="p.id">
                         <tr @click="bukaPemohon(p)" class="border-t border-slate-100 cursor-pointer hover:bg-slate-50/70">
                             <td class="py-2 text-slate-400" x-text="i + 1"></td>
-                            <td class="py-2 pr-2 max-w-[16rem] text-slate-700 truncate" x-text="p.nama" :title="p.nama"></td>
+                            <td class="py-2 pr-2 w-full text-slate-700 truncate" style="max-width:0" x-text="p.nama" :title="p.nama"></td>
                             <td class="py-2 text-right font-medium text-slate-900" x-text="angka(p.v)"></td>
                         </tr>
                     </template>
