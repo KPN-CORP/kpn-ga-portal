@@ -1070,6 +1070,7 @@ Route::middleware(['auth'])->group(function () {
 
 require __DIR__.'/budget_web.php';
 require __DIR__.'/OB_web.php';
+require __DIR__.'/tamu_web.php';
 
 // File publik yang salinan Cloud-nya sudah dihapus. Selama filenya ada, /storage/... dilayani langsung
 // oleh Apache (symlink); route ini hanya kena saat file tidak ada, lalu mengambilnya dari server Local.

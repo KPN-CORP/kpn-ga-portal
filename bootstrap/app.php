@@ -53,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             'ga.help.admin' => \App\Http\Middleware\CheckGAHelpAdmin::class,
             'founddesk.access' => \App\Http\Middleware\FounddeskAccess::class,
+            'bukutamu.access' => \App\Http\Middleware\BukuTamuAccess::class,
             'public.access' => \App\Http\Middleware\CheckPublicAccess::class,
             'stock.ctl' => \App\Http\Middleware\StockCtlAccess::class,
             'is_driver' => \App\Http\Middleware\IsDriver::class,
