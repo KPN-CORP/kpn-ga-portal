@@ -194,6 +194,12 @@
                                 <b class="text-slate-800" x-text="angka(c.tot.n)"></b> permintaan ·
                                 <b class="text-slate-800" x-text="angka(c.tot.qt)"></b> item
                             </p>
+                            {{-- keterangan warna status, agar tidak perlu scroll ke Komposisi status --}}
+                            <p class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
+                                <template x-for="l in legenda" :key="l.i">
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm" :style="`background:${l.warna}`"></span><span x-text="l.nama"></span></span>
+                                </template>
+                            </p>
                             <input type="search" x-show="c.items.length > 8" x-model="cq[i]" :placeholder="'Cari ' + JUDUL[c.level].toLowerCase()"
                                    class="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-slate-400/30 focus:border-slate-400" aria-label="Cari">
                         </div>
@@ -410,6 +416,7 @@ function drillPage(D) {
         // s = jumlah permintaan (baris) per status, q = jumlah barang (qty) per status
         sp: null, spAll: [], spSum: [],
         kolom: [], pilihan: [], cq: LV.map(() => ''), JUDUL,
+        legenda: URUT.map(i => ({ i, nama: STATUS_NAMA[i], warna: WARNA[i] })),
         cbOpenKey: '', cbQ: '', cbHi: 0, cbTyped: false, CB_SEMUA,
         filterDef: [['idBu', 'Bisnis Unit'], ['idArea', 'Area Kerja'], ['unit', 'Unit (Divisi Pemohon)'], ['status', 'Status'], ['barang', 'Barang']],
         ketTutup: Object.fromEntries(KET_KEYS.map(k => [k, false])),
