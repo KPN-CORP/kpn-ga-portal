@@ -40,10 +40,16 @@
         <div><dt class="text-sm text-gray-500">Diverifikasi Pada</dt><dd class="font-medium">{{ $log->verified_at ? $log->verified_at->format('d M Y H:i') : '-' }}</dd></div>
         @endif
         <div class="col-span-2"><dt class="text-sm text-gray-500">Catatan</dt><dd class="font-medium">{{ $log->notes ?? '-' }}</dd></div>
+        {{-- Foto/struk hanya untuk pemilik log, admin BU kendaraan/driver, dan superadmin. --}}
+        @php $canPhoto = $log->photosViewableBy(auth()->user()); @endphp
         <div><dt class="text-sm text-gray-500">Foto Km dan Indikator BBM/Baterai Sebelum Pengisian</dt>
             <dd>
                 @if($log->photo_dashboard_before)
-                    <a href="{{ route('drms.private.image.viewer', $log->photo_dashboard_before) }}" target="_blank" class="text-blue-600 hover:underline">Lihat Foto</a>
+                    @if($canPhoto)
+                        <a href="{{ route('drms.private.image.viewer', $log->photo_dashboard_before) }}" target="_blank" class="text-blue-600 hover:underline">Lihat Foto</a>
+                    @else
+                        <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                    @endif
                 @else
                     <span class="font-medium">-</span>
                 @endif
@@ -52,14 +58,18 @@
         <div><dt class="text-sm text-gray-500">Foto Km dan Indikator BBM/Baterai Setelah Pengisian</dt>
             <dd>
                 @if($log->photo_dashboard_after)
-                    <a href="{{ route('drms.private.image.viewer', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 hover:underline">Lihat Foto</a>
+                    @if($canPhoto)
+                        <a href="{{ route('drms.private.image.viewer', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 hover:underline">Lihat Foto</a>
+                    @else
+                        <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                    @endif
                 @else
                     <span class="font-medium">-</span>
                 @endif
             </dd>
         </div>
         @if($log->receipt_file)
-        <div class="col-span-2"><dt class="text-sm text-gray-500">Struk</dt><dd><a href="{{ route('drms.private.image.viewer', $log->receipt_file) }}" target="_blank" class="text-blue-600 hover:underline">Lihat Struk</a></dd></div>
+        <div class="col-span-2"><dt class="text-sm text-gray-500">Struk</dt><dd>@if($canPhoto)<a href="{{ route('drms.private.image.viewer', $log->receipt_file) }}" target="_blank" class="text-blue-600 hover:underline">Lihat Struk</a>@else<span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>@endif</dd></div>
         @endif
     </dl>
 

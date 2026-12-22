@@ -170,7 +170,7 @@
                         </td>
                         <td class="px-6 py-4 space-x-2 whitespace-nowrap">
                             <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
-                            @if(!$log->is_draft && !$log->is_verified && auth()->user()->isDrmsAdmin())
+                            @if(!$log->is_draft && !$log->is_verified && $log->verifiableBy(auth()->user()))
                                 <form action="{{ route('drms.fuel-logs.verify', $log->id) }}" method="POST" class="inline">
                                     @csrf @method('PATCH')
                                     <button type="submit" class="text-green-600 hover:text-green-800 text-sm">Verifikasi</button>
@@ -278,7 +278,7 @@
                     @elseif($log->canBeEditedBy(auth()->user()))
                         <a href="{{ route('drms.fuel-logs.edit', $log->id) }}" class="text-center {{ $log->is_draft ? 'bg-amber-500 hover:bg-amber-600' : 'bg-green-500 hover:bg-green-600' }} text-white px-3 py-2 rounded text-xs font-semibold">{{ $log->is_draft ? 'Lengkapi' : 'Edit' }}</a>
                     @endif
-                    @if(!$log->is_draft && !$log->is_verified && auth()->user()->isDrmsAdmin())
+                    @if(!$log->is_draft && !$log->is_verified && $log->verifiableBy(auth()->user()))
                         <form action="{{ route('drms.fuel-logs.verify', $log->id) }}" method="POST">
                             @csrf @method('PATCH')
                             <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded text-xs font-semibold">Verifikasi</button>

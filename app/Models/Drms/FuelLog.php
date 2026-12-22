@@ -105,31 +105,81 @@ class FuelLog extends Model
      */
     public function canBeEditedBy($user): bool
     {
-        if ($this->is_draft) return true;
+        if (!$user) return false;
         if ($user->isDrmsSuperAdmin()) return true;
+        // Draft: hanya pemilik log atau admin yang BU-nya terkait (BU kendaraan / BU driver).
+        if ($this->is_draft) return $this->isOwnedBy($user) || $this->inAdminScope($user);
         if (!$this->isEditUnlocked()) return false;
 
-        $driverId = $user->driver->id ?? null;
-        return $user->isDrmsAdmin()
-            || ($driverId && $driverId === $this->driver_id)
-            || (int) $user->id === (int) $this->user_id;
+        return $this->isOwnedBy($user) || $this->inAdminScope($user);
     }
 
     /**
      * Siapa yang boleh menghapus log (foto ikut terhapus permanen):
      *  - Superadmin DRMS: selalu.
-     *  - Draft yang belum terkunci: pemilik log (driver) atau admin DRMS, karena belum final.
+     *  - Draft yang belum terkunci: pemilik log atau admin DRMS yang BU-nya terkait.
      *  - Log final dan draft terkunci: hanya superadmin, supaya bukti foto tidak bisa dihilangkan.
      */
     public function canBeDeletedBy($user): bool
     {
+        if (!$user) return false;
         if ($user->isDrmsSuperAdmin()) return true;
         if (!$this->is_draft || $this->isDraftLocked()) return false;
 
+        return $this->isOwnedBy($user) || $this->inAdminScope($user);
+    }
+
+    /** Pemilik log: driver di log = dia, atau dia yang menginput (user_id). */
+    public function isOwnedBy($user): bool
+    {
+        if (!$user) return false;
         $driverId = $user->driver->id ?? null;
-        return $user->isDrmsAdmin()
-            || ($driverId && $driverId === $this->driver_id)
-            || (int) $user->id === (int) $this->user_id;
+        return ($driverId && $this->driver_id && (int) $driverId === (int) $this->driver_id)
+            || ($this->user_id && (int) $user->id === (int) $this->user_id);
+    }
+
+    /**
+     * Admin DRMS (bukan superadmin) yang BU-nya = BU kendaraan ATAU BU driver log ini.
+     * BU driver ikut dihitung karena reimburse driver masuk ke BU driver sendiri.
+     * BU kosong tidak pernah dianggap cocok.
+     */
+    public function inAdminScope($user): bool
+    {
+        if (!$user || !$user->isDrmsAdmin()) return false;
+        $buId = $user->drmsProfile->business_unit_id ?? null;
+        if (!$buId) return false;
+
+        $vehicleBu = $this->vehicle->business_unit_id ?? null;
+        $driverBu  = $this->driver->business_unit_id ?? null;
+        return ($vehicleBu && (int) $vehicleBu === (int) $buId)
+            || ($driverBu && (int) $driverBu === (int) $buId);
+    }
+
+    /** Boleh membuka foto/struk log ini: superadmin, pemilik log, atau admin yang BU-nya terkait. */
+    public function photosViewableBy($user): bool
+    {
+        if (!$user) return false;
+        return $user->isDrmsSuperAdmin() || $this->isOwnedBy($user) || $this->inAdminScope($user);
+    }
+
+    /**
+     * Boleh memverifikasi: superadmin, atau admin yang BU-nya terkait, atau admin dengan hak
+     * kendaraan khusus (DrmsLogVerifier). Driver tidak boleh, termasuk log sendiri.
+     */
+    public function verifiableBy($user): bool
+    {
+        if (!$user) return false;
+        if ($user->isDrmsSuperAdmin()) return true;
+        if (!$user->isDrmsAdmin()) return false;
+
+        return $this->inAdminScope($user)
+            || \App\Support\DrmsLogVerifier::canVerifyVehicle($user, $this->vehicle_id);
+    }
+
+    /** Boleh membuka halaman detail log (data teks): yang boleh lihat foto atau boleh verifikasi. */
+    public function viewableBy($user): bool
+    {
+        return $this->photosViewableBy($user) || $this->verifiableBy($user);
     }
 
     public function isDraftLocked(): bool

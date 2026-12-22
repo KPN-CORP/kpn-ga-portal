@@ -49,6 +49,8 @@ class DriverTripLogController extends Controller
         // driver tidak perlu input ulang (double input).
         $previousOdometerFinish = null;
         $previousPhotoAfter = null;
+        // true kalau foto otomatis itu dari trip driver yang sama (boleh ditampilkan).
+        $previousPhotoMine = false;
         if ($request->vehicle_id) {
             $previousLog = TripLog::whereHas('request', function ($q) use ($request, $requestId) {
                     $q->where('vehicle_id', $request->vehicle_id)
@@ -69,9 +71,11 @@ class DriverTripLogController extends Controller
                 ->orderByDesc('id')
                 ->first();
             $previousPhotoAfter = $previousPhotoLog->photo_after ?? null;
+            $previousPhotoMine = $previousPhotoLog
+                && (int) ($previousPhotoLog->request->driver_id ?? 0) === (int) $driver->id;
         }
 
-        return view('drms.drivers.trip_log_form', compact('request', 'log', 'previousOdometerFinish', 'previousPhotoAfter'));
+        return view('drms.drivers.trip_log_form', compact('request', 'log', 'previousOdometerFinish', 'previousPhotoAfter', 'previousPhotoMine'));
     }
 
     public function store(Request $request, $requestId)

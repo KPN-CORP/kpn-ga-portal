@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\AuthorizesDrmsVehicleBu;
 use App\Models\Drms\ServiceSchedule;
 use App\Models\Drms\Vehicle;
 use App\Helpers\ImageHelper;
@@ -14,6 +15,9 @@ use App\Exports\Drms\ServiceSchedulesExport;
 
 class ServiceScheduleController extends Controller
 {
+    // Hanya admin DRMS / superadmin; admin dibatasi kendaraan BU-nya.
+    use AuthorizesDrmsVehicleBu;
+
     private function getBusinessUnitId()
     {
         $user = Auth::user();
@@ -149,6 +153,7 @@ class ServiceScheduleController extends Controller
             'next_service_date' => 'nullable|date|after:service_date',
             'notes' => 'nullable|string',
         ]);
+        $this->authorizeVehicleBu($validated['vehicle_id']);
 
         if ($request->hasFile('invoice_file')) {
             $validated['invoice_file'] = ImageHelper::compressOrStoreFile($request->file('invoice_file'), 'service_invoices');
@@ -163,12 +168,14 @@ class ServiceScheduleController extends Controller
     public function show($id)
     {
         $service = ServiceSchedule::with('vehicle', 'creator')->findOrFail($id);
+        $this->authorizeVehicleBu($service->vehicle_id);
         return view('drms.service_schedules.show', compact('service'));
     }
 
     public function edit($id)
     {
         $service = ServiceSchedule::findOrFail($id);
+        $this->authorizeVehicleBu($service->vehicle_id);
         $buId = $this->getBusinessUnitId();
         $vehicles = Vehicle::when($buId, fn($q) => $q->where('business_unit_id', $buId))->get();
         return view('drms.service_schedules.edit', compact('service', 'vehicles'));
@@ -177,6 +184,7 @@ class ServiceScheduleController extends Controller
     public function update(Request $request, $id)
     {
         $service = ServiceSchedule::findOrFail($id);
+        $this->authorizeVehicleBu($service->vehicle_id);
         $validated = $request->validate([
             'vehicle_id' => 'required|exists:drms_vehicles,id',
             'service_date' => 'required|date',
@@ -190,6 +198,8 @@ class ServiceScheduleController extends Controller
             'next_service_date' => 'nullable|date|after:service_date',
             'notes' => 'nullable|string',
         ]);
+        // Kendaraan tujuan juga harus milik BU admin (data tidak bisa dipindah ke BU lain).
+        $this->authorizeVehicleBu($validated['vehicle_id']);
 
         if ($request->hasFile('invoice_file')) {
             if ($service->invoice_file) ImageHelper::deleteImage($service->invoice_file);
@@ -203,6 +213,7 @@ class ServiceScheduleController extends Controller
     public function destroy($id)
     {
         $service = ServiceSchedule::findOrFail($id);
+        $this->authorizeVehicleBu($service->vehicle_id);
         if ($service->invoice_file) ImageHelper::deleteImage($service->invoice_file);
         $service->delete();
         return redirect()->route('drms.service-schedules.index')
