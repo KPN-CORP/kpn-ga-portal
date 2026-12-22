@@ -8,6 +8,7 @@
         $shift = fn ($k) => $k->shift === 'keduanya' ? 'Pagi & Siang' : ucfirst($k->shift);
         $frek  = fn ($k) => $k->frekuensi === 'mingguan' ? 'Mingguan (Sabtu)' : 'Harian';
         $nomor = fn ($k) => $k->lantai->sortBy('urutan')->pluck('nomor')->implode(', ');
+        $orang = fn ($k) => $k->petugas->isEmpty() ? 'Semua OB' : $k->petugas->sortBy('name')->pluck('name')->implode(', ');
     @endphp
     <nav class="fd-seg" aria-label="Lantai">
         <a href="{{ route('OB_kerjaan.index') }}" class="{{ $lantaiId ? '' : 'on' }}">Semua</a>
@@ -30,12 +31,12 @@
     <div class="fd-lst">
         <div class="fd-dsk">
             <table class="fd-tbl">
-                <thead><tr><th>Kerjaan</th><th>Kategori</th><th>Metode</th><th>Lantai</th><th>Shift</th><th>Frekuensi</th><th>Aktif</th></tr></thead>
+                <thead><tr><th>Kerjaan</th><th>Kategori</th><th>Metode</th><th>Lantai</th><th>Petugas</th><th>Shift</th><th>Frekuensi</th><th>Aktif</th></tr></thead>
                 <tbody>
                 @foreach($kerjaan as $k)
                     <tr style="cursor:default">
                         <td><a href="{{ route('OB_kerjaan.edit', $k) }}" style="color:inherit"><b>{{ $k->nama }}</b></a>@if($k->jenis) <span class="fd-chip diserahkan">{{ $k->jenis->nama }}</span>@endif</td>
-                        <td>{{ $k->kategori->nama ?? '-' }}</td><td>{{ $k->metode->nama ?? '-' }}</td><td>{{ $nomor($k) }}</td><td>{{ $shift($k) }}</td><td>{{ $frek($k) }}</td>
+                        <td>{{ $k->kategori->nama ?? '-' }}</td><td>{{ $k->metode->nama ?? '-' }}</td><td>{{ $nomor($k) }}</td><td>@if($k->petugas->isEmpty())<span class="fd-mt">Semua OB</span>@else{{ $orang($k) }}@endif</td><td>{{ $shift($k) }}</td><td>{{ $frek($k) }}</td>
                         <td>@include('OB_monitoring.OB_kerjaan_saklar')</td>
                     </tr>
                 @endforeach
@@ -47,7 +48,7 @@
                 <div class="fd-it" style="cursor:default">
                     <a class="ob-grow" href="{{ route('OB_kerjaan.edit', $k) }}" style="color:inherit"><b style="font-size:14.5px">{{ $k->nama }}</b>
                         <p class="fd-mt">{{ collect([$k->kategori?->nama, $k->metode?->nama, $shift($k), $frek($k)])->filter()->implode(', ') }}</p>
-                        <p class="fd-mt">Lantai {{ $nomor($k) }}</p>
+                        <p class="fd-mt">Lantai {{ $nomor($k) }}, {{ $orang($k) }}</p>
                         @if($k->jenis)<span class="fd-chip diserahkan" style="margin-top:6px">{{ $k->jenis->nama }}</span>@endif
                     </a>
                     @include('OB_monitoring.OB_kerjaan_saklar')

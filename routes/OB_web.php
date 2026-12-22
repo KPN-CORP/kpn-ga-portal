@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\OB\OB_AksesController;
+use App\Http\Controllers\OB\OB_IzinController;
 use App\Http\Controllers\OB\OB_KerjaanController;
+use App\Http\Controllers\OB\OB_KpiController;
 use App\Http\Controllers\OB\OB_LogController;
 use App\Http\Controllers\OB\OB_MasterController;
 use App\Http\Controllers\OB\OB_MonitorController;
@@ -34,6 +36,15 @@ Route::middleware('auth')->group(function () {
     Route::middleware('OB_access:supervisor')->group(function () {
         Route::get('/OB_monitor', [OB_MonitorController::class, 'index'])->name('OB_monitor.index');
 
+        Route::prefix('OB_izin')->name('OB_izin.')->controller(OB_IzinController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/penempatan', 'penempatan')->name('penempatan');
+            Route::post('/libur', 'liburStore')->name('libur.store');
+            Route::delete('/libur/{tanggal}', 'liburDestroy')->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('libur.destroy');
+            Route::delete('/{izin}', 'destroy')->whereNumber('izin')->name('destroy');
+        });
+
         Route::prefix('OB_sabtu')->name('OB_sabtu.')->controller(OB_SabtuController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
@@ -64,10 +75,14 @@ Route::middleware('auth')->group(function () {
 
     // ---- Superadmin OB ----
     Route::middleware('OB_access:superadmin')->group(function () {
+        // KPI kinerja OB hanya untuk superadmin OB
+        Route::get('/OB_kpi', [OB_KpiController::class, 'index'])->name('OB_kpi.index');
+
         Route::prefix('OB_master')->name('OB_master.')->controller(OB_MasterController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
             Route::put('/ga-kategori', 'gaKategori')->name('ga-kategori');
+            Route::put('/kpi', 'kpi')->name('kpi');
             Route::put('/{jenis}/{id}', 'update')->whereNumber('id')->name('update');
             Route::delete('/{jenis}/{id}', 'destroy')->whereNumber('id')->name('destroy');
         });

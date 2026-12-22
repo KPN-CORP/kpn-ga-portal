@@ -29,11 +29,7 @@ class MemoTemplateController extends Controller
         $user = auth()->user();
         $isSuper = $user->isMemoSuperadmin();
 
-        $query = $isSuper
-            ? MemoTemplate::where(fn ($q) => $q->adminPool()->orWhere('created_by', $user->id))
-            : MemoTemplate::accessibleBy($user);
-
-        $templates = $query->with('team')->withCount('assignments')->orderBy('name')->get()
+        $templates = MemoTemplate::usableBy($user)->with('team')->withCount('assignments')->orderBy('name')->get()
             ->each(function (MemoTemplate $t) use ($user, $isSuper) {
                 $personal = !$t->team_id && !$t->is_global && (int) $t->assignments_count === 0;
                 $t->setAttribute('is_personal', $personal && (int) $t->created_by === (int) $user->id);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\AuthorizesDrmsVehicleBu;
 use App\Models\Drms\Repair;
 use App\Models\Drms\Vehicle;
 use App\Helpers\ImageHelper;
@@ -14,6 +15,9 @@ use App\Exports\Drms\RepairsExport;
 
 class RepairController extends Controller
 {
+    // Hanya admin DRMS / superadmin; admin dibatasi kendaraan BU-nya.
+    use AuthorizesDrmsVehicleBu;
+
     private function getBusinessUnitId()
     {
         $user = Auth::user();
@@ -150,6 +154,7 @@ class RepairController extends Controller
             'invoice_file' => 'nullable|mimes:jpg,jpeg,png,pdf|max:5120',
             'notes' => 'nullable|string',
         ]);
+        $this->authorizeVehicleBu($validated['vehicle_id']);
         $validated['reported_by'] = Auth::id();
         $validated['created_by'] = Auth::id();
 
@@ -165,12 +170,14 @@ class RepairController extends Controller
     public function show($id)
     {
         $repair = Repair::with('vehicle', 'reporter', 'creator')->findOrFail($id);
+        $this->authorizeVehicleBu($repair->vehicle_id);
         return view('drms.repairs.show', compact('repair'));
     }
 
     public function edit($id)
     {
         $repair = Repair::findOrFail($id);
+        $this->authorizeVehicleBu($repair->vehicle_id);
         $buId = $this->getBusinessUnitId();
         $vehicles = Vehicle::when($buId, fn($q) => $q->where('business_unit_id', $buId))->get();
         return view('drms.repairs.edit', compact('repair', 'vehicles'));
@@ -179,6 +186,7 @@ class RepairController extends Controller
     public function update(Request $request, $id)
     {
         $repair = Repair::findOrFail($id);
+        $this->authorizeVehicleBu($repair->vehicle_id);
         $validated = $request->validate([
             'vehicle_id' => 'required|exists:drms_vehicles,id',
             'report_date' => 'required|date',
@@ -191,6 +199,8 @@ class RepairController extends Controller
             'invoice_file' => 'nullable|mimes:jpg,jpeg,png,pdf|max:5120',
             'notes' => 'nullable|string',
         ]);
+        // Kendaraan tujuan juga harus milik BU admin (data tidak bisa dipindah ke BU lain).
+        $this->authorizeVehicleBu($validated['vehicle_id']);
         if ($validated['status'] === 'done' && $repair->status !== 'done') {
             $validated['completed_at'] = now();
         }
@@ -208,6 +218,7 @@ class RepairController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $repair = Repair::findOrFail($id);
+        $this->authorizeVehicleBu($repair->vehicle_id);
         $request->validate(['status' => 'required|in:open,progress,done']);
         $data = ['status' => $request->status];
         if ($request->status === 'done') $data['completed_at'] = now();
@@ -219,6 +230,7 @@ class RepairController extends Controller
     public function destroy($id)
     {
         $repair = Repair::findOrFail($id);
+        $this->authorizeVehicleBu($repair->vehicle_id);
         if ($repair->invoice_file) ImageHelper::deleteImage($repair->invoice_file);
         $repair->delete();
         return redirect()->route('drms.repairs.index')

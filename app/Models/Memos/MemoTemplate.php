@@ -86,6 +86,14 @@ class MemoTemplate extends Model
         });
     }
 
+    /** Template di dropdown form memo: superadmin melihat semua yang dikelola superadmin + miliknya. */
+    public function scopeUsableBy($query, User $user)
+    {
+        return $user->isMemoSuperadmin()
+            ? $query->where(fn ($q) => $q->adminPool()->orWhere('created_by', $user->id))
+            : $query->accessibleBy($user);
+    }
+
     public function isAccessibleBy(User $user): bool
     {
         return $user->isMemoSuperadmin()

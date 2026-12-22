@@ -1,0 +1,49 @@
+{{-- Tab Penempatan: matriks OB x lantai, centang Pagi / Siang --}}
+@php($SHIFT = \App\Models\OB\OB_Kerjaan::SHIFT)
+@php($punya = fn ($u, $l, $s) => $penempatan->contains(fn ($p) => $p['user_id'] === $u && $p['lantai_id'] === $l && $p['shift'] === $s))
+@if($daftarOb->isEmpty() || $lantai->isEmpty())
+    <div class="fd-sec"><p class="fd-mt">{{ $daftarOb->isEmpty() ? 'Belum ada akun OB. Superadmin menambahkannya di menu Akses.' : 'Belum ada lantai untuk Laporan Shift. Superadmin menambahkannya di menu Master.' }}</p></div>
+@else
+<form class="fd-sec" method="POST" action="{{ route('OB_izin.penempatan') }}" id="OB_penempatan">
+    @csrf @method('PUT')
+    <div class="ob-row" style="flex-wrap:wrap">
+        <div class="ob-grow" style="min-width:240px"><h2>Penempatan lantai &amp; shift</h2>
+            <p class="fd-mt">Centang <b class="ob-shtxt ob-sh-pagi">P</b> untuk shift Pagi dan <b class="ob-shtxt ob-sh-siang">S</b> untuk shift Siang. OB melihat lantainya di urutan teratas, tugas khususnya hanya ditagih di sini, dan kepatuhan per OB dihitung dari jadwal ini. OB tanpa centang dianggap bebas (semua lantai).</p></div>
+        <button class="fd-btn"><i class="fas fa-floppy-disk"></i>Simpan penempatan</button>
+    </div>
+    <div class="ob-matrix-wrap">
+        <table class="ob-tbl ob-place">
+            <thead>
+                <tr><th>OB</th>@foreach($lantai as $l)<th>{{ preg_replace('/^lantai\s*/i', 'Lt ', $l->nomor) }}</th>@endforeach<th>Total</th></tr>
+            </thead>
+            <tbody>
+            @foreach($daftarOb as $u)
+                @php($izinU = $izinHariIni->get($u->id))
+                <tr>
+                    <th scope="row"><input type="hidden" name="ob[]" value="{{ $u->id }}">{{ $u->name }}
+                        @if($izinU)<span class="fd-chip ob-izin-{{ $izinU->jenis }}" title="Hari ini">{{ \App\Models\OB\OB_Izin::JENIS[$izinU->jenis] }}</span>@endif</th>
+                    @foreach($lantai as $l)
+                        <td>
+                            <div class="ob-ps">
+                                @foreach($SHIFT as $s => $nama)
+                                    <label class="ob-sh-{{ $s }}" title="{{ $u->name }} - {{ $l->nama }} shift {{ $nama }}"><input type="checkbox" name="p[{{ $u->id }}][{{ $l->id }}][]" value="{{ $s }}" @checked($punya($u->id, $l->id, $s))><span>{{ mb_substr($nama, 0, 1) }}</span></label>
+                                @endforeach
+                            </div>
+                        </td>
+                    @endforeach
+                    <td class="fd-mt" data-total>{{ $penempatan->where('user_id', $u->id)->count() ?: '-' }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+            <tfoot>
+                <tr><th>Jumlah OB</th>
+                    @foreach($lantai as $l)
+                        <td class="fd-mt">@foreach($SHIFT as $s => $nama)<span class="ob-shtxt ob-sh-{{ $s }}">{{ mb_substr($nama, 0, 1) }} {{ $penempatan->where('lantai_id', $l->id)->where('shift', $s)->count() }}</span> @endforeach</td>
+                    @endforeach
+                    <td></td></tr>
+            </tfoot>
+        </table>
+    </div>
+    <p class="fd-mt">Penempatan berlaku sejak disimpan dan dipakai juga untuk menghitung KPI periode berjalan. Selama cuti, lantai OB otomatis diambil alih penggantinya (atur di tab Cuti &amp; Izin).</p>
+</form>
+@endif

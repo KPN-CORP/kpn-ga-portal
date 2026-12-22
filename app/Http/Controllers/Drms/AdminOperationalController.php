@@ -571,12 +571,18 @@ class AdminOperationalController extends Controller
         $user = Auth::user();
         if ($user->isDrmsSuperAdmin()) return;
 
+        // Verifikasi hanya untuk admin DRMS; driver tidak boleh, termasuk log sendiri.
+        if (!$user->isDrmsAdmin()) {
+            abort(403, 'Hanya admin DRMS yang boleh memverifikasi log.');
+        }
+
         // Kendaraan khusus yang diberikan ke user ini boleh diverifikasi walau beda BU.
         if (\App\Support\DrmsLogVerifier::canVerifyVehicle($user, $log->request->vehicle_id ?? null)) return;
 
-        $buId = $user->drmsProfile->business_unit_id;
-        $logBu = $log->request->current_business_unit_id ?? $log->request->requester->drmsProfile->business_unit_id;
-        if ($logBu != $buId) {
+        // BU kosong tidak pernah dianggap cocok.
+        $buId = $user->drmsProfile->business_unit_id ?? null;
+        $logBu = $log->request->current_business_unit_id ?? $log->request->requester->drmsProfile->business_unit_id ?? null;
+        if (!$buId || !$logBu || (int) $logBu !== (int) $buId) {
             abort(403, 'Anda tidak memiliki akses ke log ini.');
         }
     }

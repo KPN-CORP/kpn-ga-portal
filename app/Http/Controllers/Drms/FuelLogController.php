@@ -46,13 +46,32 @@ class FuelLogController extends Controller
     private function limitToScope($query, $buId)
     {
         if (!$buId) return $query;
-        $extra = $this->extraVehicleIds();
-        $userId = Auth::id();
-        $driverId = Auth::user()->driver->id ?? null;
-        return $query->where(function ($w) use ($buId, $extra, $userId, $driverId) {
+        $user = Auth::user();
+        $isSuper = $user->isDrmsSuperAdmin();
+        $isAdmin = !$isSuper && $user->isDrmsAdmin();
+        $userId = $user->id;
+        $driverId = $user->driver->id ?? null;
+
+        // Bukan admin (driver / user biasa): hanya log miliknya sendiri, tidak melihat log driver lain.
+        if (!$isSuper && !$isAdmin) {
+            return $query->where(function ($w) use ($userId, $driverId) {
+                $w->where('user_id', $userId);
+                if ($driverId) {
+                    $w->orWhere('driver_id', $driverId);
+                }
+            });
+        }
+
+        $extra = $isAdmin ? $this->extraVehicleIds() : [];
+        return $query->where(function ($w) use ($buId, $extra, $userId, $driverId, $isAdmin) {
             $w->whereHas('vehicle', fn($q) => $q->where('business_unit_id', $buId));
             if (!empty($extra)) {
                 $w->orWhereIn('vehicle_id', $extra);
+            }
+            // Admin: log driver BU-nya ikut tampil walau kendaraannya milik BU lain
+            // (reimburse driver masuk ke BU driver sendiri).
+            if ($isAdmin) {
+                $w->orWhereHas('driver', fn($q) => $q->where('business_unit_id', $buId));
             }
             // Log yang diinput user/driver ini sendiri selalu tampil di riwayatnya,
             // walau kendaraannya milik BU lain (driver boleh isi BBM kendaraan semua BU).
@@ -144,6 +163,12 @@ class FuelLogController extends Controller
         $extraVehicleIds = $this->extraVehicleIds();
         $ownVehicleIds = FuelLog::where('user_id', Auth::id())->distinct()->pluck('vehicle_id')->all();
         $extraVehicleIds = array_values(array_unique(array_merge($extraVehicleIds, $ownVehicleIds)));
+        // Admin: kendaraan BU lain yang pernah diisi driver BU-nya ikut muncul di filter.
+        if ($lockedBuId !== null && Auth::user()->isDrmsAdmin()) {
+            $driverVehicleIds = FuelLog::whereHas('driver', fn($q) => $q->where('business_unit_id', $lockedBuId))
+                ->distinct()->pluck('vehicle_id')->all();
+            $extraVehicleIds = array_values(array_unique(array_merge($extraVehicleIds, $driverVehicleIds)));
+        }
         $vehicles = Vehicle::when($buId, function ($q) use ($buId, $extraVehicleIds) {
             $q->where(function ($w) use ($buId, $extraVehicleIds) {
                 $w->where('business_unit_id', $buId);
@@ -286,7 +311,10 @@ class FuelLogController extends Controller
      */
     private function guardFinalLog(FuelLog $log)
     {
-        if ($log->canBeEditedBy(Auth::user())) return null;
+        $user = Auth::user();
+        if ($log->canBeEditedBy($user)) return null;
+        // Bukan pemilik log dan bukan admin BU terkait: tolak, termasuk untuk draft.
+        abort_unless($log->isOwnedBy($user) || $log->inAdminScope($user), 403, 'Anda tidak memiliki akses ke log ini.');
         return redirect()->route('drms.fuel-logs.index')
             ->with('error', 'Log yang sudah dikirim tidak bisa diedit. Hubungi superadmin DRMS untuk membuka akses jika darurat.');
     }
@@ -389,6 +417,7 @@ class FuelLogController extends Controller
     public function show(Request $request, $id)
     {
         $log = FuelLog::with('vehicle', 'driver', 'user', 'verifier', 'unlocker')->findOrFail($id);
+        abort_unless($log->viewableBy(Auth::user()), 403, 'Anda tidak memiliki akses ke log ini.');
 
         // Tombol "Kembali" mengembalikan ke daftar dengan filter yang sama (bulan, kendaraan, status, halaman).
         // Hanya URL daftar log BBM yang diterima, supaya tidak bisa dipakai untuk redirect ke situs lain.
@@ -403,9 +432,10 @@ class FuelLogController extends Controller
 
     public function edit($id)
     {
-        $log = FuelLog::with('driver')->findOrFail($id);
-        if ($locked = $this->guardLockedDraft($log)) return $locked;
+        $log = FuelLog::with('vehicle', 'driver')->findOrFail($id);
+        // Cek hak akses dulu (403 untuk yang bukan pemilik/admin terkait), baru status kunci draft.
         if ($final = $this->guardFinalLog($log)) return $final;
+        if ($locked = $this->guardLockedDraft($log)) return $locked;
         // Driver boleh pilih kendaraan semua BU (sama seperti create()), jadi tidak dibatasi BU.
         $buId = Auth::user()->driver ? null : $this->getBusinessUnitId();
         // Sama seperti create(): kendaraan "available" atau "in_use" ditampilkan,
@@ -426,9 +456,10 @@ class FuelLogController extends Controller
 
     public function update(Request $request, $id)
     {
-        $log = FuelLog::findOrFail($id);
-        if ($locked = $this->guardLockedDraft($log)) return $locked;
+        $log = FuelLog::with('vehicle', 'driver')->findOrFail($id);
+        // Cek hak akses dulu (403 untuk yang bukan pemilik/admin terkait), baru status kunci draft.
         if ($final = $this->guardFinalLog($log)) return $final;
+        if ($locked = $this->guardLockedDraft($log)) return $locked;
 
         // Log yang masih DRAFT: boleh disimpan sebagai draft lagi (save_mode=draft) atau
         // diselesaikan (save_mode=submit -> semua data + foto sesudah + struk wajib).
@@ -510,7 +541,10 @@ class FuelLogController extends Controller
 
     public function verify(Request $request, $id)
     {
-        $log = FuelLog::with('vehicle')->findOrFail($id);
+        $log = FuelLog::with('vehicle', 'driver')->findOrFail($id);
+
+        // Superadmin, admin BU kendaraan / BU driver, atau admin dengan hak kendaraan khusus.
+        abort_unless($log->verifiableBy(Auth::user()), 403, 'Anda tidak memiliki akses untuk memverifikasi log ini.');
 
         // Draft belum lengkap (liter, harga, foto sesudah, struk) -> belum boleh diverifikasi.
         if ($log->is_draft) {
@@ -518,19 +552,17 @@ class FuelLogController extends Controller
                 ->with('error', 'Log masih berstatus draft, belum bisa diverifikasi.');
         }
 
-        // null = superadmin. Admin biasa hanya boleh log kendaraan BU-nya,
-        // atau kendaraan khusus yang diberikan lewat drms_log_verifier_vehicles.
-        $buId = $this->getBusinessUnitId();
-        if ($buId !== null
-            && ($log->vehicle->business_unit_id ?? null) != $buId
-            && !\App\Support\DrmsLogVerifier::canVerifyVehicle(Auth::user(), $log->vehicle_id)) {
-            abort(403, 'Anda tidak memiliki akses ke log ini.');
+        // Cukup satu admin: yang pertama tercatat, tidak ditimpa. Update bersyarat supaya
+        // dua admin yang klik bersamaan tidak saling menimpa.
+        $updated = FuelLog::whereKey($log->id)->where('is_verified', 0)->update([
+            'is_verified' => 1,
+            'verified_by' => Auth::id(),
+            'verified_at' => now(),
+            'updated_at'  => now(),
+        ]);
+        if (!$updated) {
+            return redirect()->route('drms.fuel-logs.index')->with('success', 'Log BBM ini sudah diverifikasi.');
         }
-
-        $log->is_verified = 1;
-        $log->verified_by = Auth::id();
-        $log->verified_at = now();
-        $log->save();
         return redirect()->route('drms.fuel-logs.index')->with('success', 'Log BBM diverifikasi.');
     }
 
@@ -591,11 +623,14 @@ class FuelLogController extends Controller
 
     public function destroy($id)
     {
-        $log = FuelLog::findOrFail($id);
+        $log = FuelLog::with('vehicle', 'driver')->findOrFail($id);
+        $user = Auth::user();
         abort_unless(
-            $log->canBeDeletedBy(Auth::user()),
+            $log->canBeDeletedBy($user),
             403,
-            'Log yang sudah dikirim tidak bisa dihapus. Hubungi superadmin DRMS jika perlu.'
+            ($log->isOwnedBy($user) || $log->inAdminScope($user))
+                ? 'Log yang sudah dikirim tidak bisa dihapus. Hubungi superadmin DRMS jika perlu.'
+                : 'Anda tidak memiliki akses ke log ini.'
         );
 
         Log::warning('DRMS fuel log dihapus', [

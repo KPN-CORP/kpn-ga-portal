@@ -3,56 +3,63 @@
 namespace App\Http\Controllers\Memos;
 
 use App\Http\Controllers\Controller;
-use App\Models\Memos\MemoReminder;
 use App\Models\Memos\Memos;
+use App\Models\Memos\MemoTemplate;
+use App\Models\Memos\MemoTemplateReminder;
 use Illuminate\Http\Request;
 
-/** Pengingat memo milik user yang sedang login. */
+/** Pengingat bulanan per template, milik user yang sedang login. */
 class MemoReminderController extends Controller
 {
     public function index()
     {
-        $this->authorize('viewAny', Memos::class);
-        abort_unless(MemoReminder::enabled(), 404);
-
+        $this->guard();
         $user = auth()->user();
-        $with = ['memo:id,memo_number,perihal,status,team_id,created_by', 'memo.creator:id,name'];
 
-        $due = MemoReminder::forUser($user)->active()->with($with)->orderBy('remind_until')->get();
-        $upcoming = MemoReminder::forUser($user)->with($with)
-            ->whereNull('done_at')->where('remind_from', '>', today()->toDateString())
-            ->orderBy('remind_from')->limit(100)->get();
-
-        return view('Memos.Reminders.index', compact('due', 'upcoming'));
+        return view('Memos.Reminders.index', [
+            'active' => MemoTemplateReminder::activeFor($user),
+            'templates' => MemoTemplate::usableBy($user)->orderBy('name')->get(['id', 'name']),
+            'reminders' => MemoTemplateReminder::where('user_id', $user->id)->get()->keyBy('template_id'),
+        ]);
     }
 
-    /** Pasang / ubah / hapus (kosong) pengingat sendiri dari halaman detail memo. */
-    public function save(Request $request, Memos $memo)
+    /** Pasang / ubah / matikan (kosong) pengingat sendiri untuk satu template. */
+    public function save(Request $request, MemoTemplate $memoTemplate)
     {
-        abort_unless(MemoReminder::enabled(), 404);
-        $this->authorize('view', $memo);
-        $request->validate(MemoReminder::rules(), MemoReminder::messages());
+        $this->guard($memoTemplate);
 
-        $range = MemoReminder::rangeFrom($request->input('remind_from'), $request->input('remind_until'));
-        if ($error = MemoReminder::rangeError($range, MemoReminder::rangeFor($memo, auth()->id()))) {
-            return back()->withInput()->withErrors(['remind_from' => $error]);
-        }
+        $data = $request->validate([
+            'day_from'  => 'nullable|integer|between:1,31|required_with:day_until',
+            'day_until' => 'nullable|integer|between:1,31',
+        ], [
+            'day_from.required_with' => 'Isi tanggal mulai pengingat.',
+            '*.between' => 'Tanggal harus antara 1 dan 31.',
+            '*.integer' => 'Tanggal harus berupa angka 1 sampai 31.',
+        ]);
 
-        MemoReminder::setFor($memo, auth()->id(), $range);
+        $from = (int) ($data['day_from'] ?? 0) ?: null;
+        MemoTemplateReminder::setFor($memoTemplate, auth()->id(), $from, (int) ($data['day_until'] ?? 0) ?: null);
 
-        return redirect()->route('memos.show', $memo)
-            ->with('reminder_saved', $range ? 'Pengingat dipasang.' : 'Pengingat dihapus.');
+        return redirect()->route('memo-reminders.index')->with('success', $from
+            ? "Pengingat \"{$memoTemplate->name}\" disimpan."
+            : "Pengingat \"{$memoTemplate->name}\" dimatikan.");
     }
 
-    /** Berhenti diingatkan sebelum rentangnya habis. */
-    public function done(int $reminder)
+    /** Selesai untuk bulan ini; bulan berikutnya diingatkan lagi. */
+    public function done(MemoTemplate $memoTemplate)
+    {
+        $this->guard($memoTemplate);
+
+        MemoTemplateReminder::where('user_id', auth()->id())->where('template_id', $memoTemplate->id)
+            ->first()?->finishCurrentPeriod();
+
+        return redirect()->route('memo-reminders.index')->with('success', "\"{$memoTemplate->name}\" selesai untuk bulan ini.");
+    }
+
+    private function guard(?MemoTemplate $template = null): void
     {
         $this->authorize('viewAny', Memos::class);
-        abort_unless(MemoReminder::enabled(), 404);
-
-        MemoReminder::whereKey($reminder)->where('user_id', auth()->id())
-            ->whereNull('done_at')->update(['done_at' => now()]);
-
-        return redirect()->route('memo-reminders.index')->with('success', 'Pengingat ditandai selesai');
+        abort_unless(MemoTemplateReminder::enabled(), 404);
+        abort_unless(!$template || $template->isAccessibleBy(auth()->user()), 403, 'Template ini tidak diberikan kepada Anda');
     }
 }

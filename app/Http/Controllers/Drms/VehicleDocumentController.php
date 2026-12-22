@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\AuthorizesDrmsVehicleBu;
 use App\Models\Drms\VehicleDocument;
 use App\Models\Drms\Vehicle;
 use App\Helpers\ImageHelper;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 class VehicleDocumentController extends Controller
 {
+    // Hanya admin DRMS / superadmin; admin dibatasi kendaraan BU-nya.
+    use AuthorizesDrmsVehicleBu;
+
     private function getBusinessUnitId()
     {
         $user = Auth::user();
@@ -94,6 +98,7 @@ class VehicleDocumentController extends Controller
             'insurance_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'notes' => 'nullable|string',
         ]);
+        $this->authorizeVehicleBu($validated['vehicle_id']);
 
         foreach (['stnk_file', 'tax_file', 'insurance_file'] as $field) {
             if ($request->hasFile($field)) {
@@ -108,6 +113,7 @@ class VehicleDocumentController extends Controller
     public function edit($id)
     {
         $document = VehicleDocument::findOrFail($id);
+        $this->authorizeVehicleBu($document->vehicle_id);
         $buId = $this->getBusinessUnitId();
         $vehicles = Vehicle::when($buId, fn($q) => $q->where('business_unit_id', $buId))->get();
         return view('drms.vehicle_documents.edit', compact('document', 'vehicles'));
@@ -116,6 +122,7 @@ class VehicleDocumentController extends Controller
     public function update(Request $request, $id)
     {
         $document = VehicleDocument::findOrFail($id);
+        $this->authorizeVehicleBu($document->vehicle_id);
         $validated = $request->validate([
             'vehicle_id' => 'required|exists:drms_vehicles,id|unique:drms_vehicle_documents,vehicle_id,'.$id,
             'stnk_expiry' => 'nullable|date',
@@ -127,6 +134,8 @@ class VehicleDocumentController extends Controller
             'insurance_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'notes' => 'nullable|string',
         ]);
+        // Kendaraan tujuan juga harus milik BU admin (data tidak bisa dipindah ke BU lain).
+        $this->authorizeVehicleBu($validated['vehicle_id']);
 
         foreach (['stnk_file', 'tax_file', 'insurance_file'] as $field) {
             if ($request->hasFile($field)) {
@@ -142,11 +151,13 @@ class VehicleDocumentController extends Controller
     public function show($id)
     {
         $document = VehicleDocument::with('vehicle')->findOrFail($id);
+        $this->authorizeVehicleBu($document->vehicle_id);
         return view('drms.vehicle_documents.show', compact('document'));
     }
     public function destroy($id)
     {
         $doc = VehicleDocument::findOrFail($id);
+        $this->authorizeVehicleBu($doc->vehicle_id);
         foreach (['stnk_file', 'tax_file', 'insurance_file'] as $field) {
             if ($doc->$field) ImageHelper::deleteImage($doc->$field);
         }

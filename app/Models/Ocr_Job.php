@@ -10,9 +10,6 @@ class Ocr_Job extends Model
     /** Kunci cache: waktu terakhir worker menghubungi server ini. */
     public const SINYAL_WORKER = 'ocr_worker_terakhir';
 
-    /** Foto OCR yang tidak pernah dikirim (form batal / foto diganti) dihapus setelah sekian hari. */
-    public const HARI_SIMPAN = 30;
-
     /** Kolom foto di log untuk tiap peran. */
     private const KOLOM_FOTO = [
         'fuel' => ['start' => 'photo_dashboard_before', 'sesudah' => 'photo_dashboard_after', 'struk' => 'receipt_file'],
@@ -51,19 +48,19 @@ class Ocr_Job extends Model
     public function masalah(): array
     {
         if ($this->status === 'failed') {
-            return ['Gagal diproses'];
+            return ['Gagal dibaca karena kendala teknis'];
         }
         if ($this->status !== 'done') {
-            return $this->created_at->lt(now()->subMinutes(2)) ? ['Belum selesai lebih dari 2 menit'] : [];
+            return $this->created_at->lt(now()->subMinutes(2)) ? ['Belum selesai dibaca lebih dari 2 menit'] : [];
         }
 
         $r = $this->result ?? [];
 
         if ($this->kind === 'odometer') {
             if (($r['value'] ?? null) === null) {
-                return ['Angka km tidak terbaca'];
+                return ['Angka km tidak terbaca oleh OCR'];
             }
-            return ($r['plausible'] ?? true) === false ? ['Km tidak sesuai km terakhir'] : [];
+            return ($r['plausible'] ?? true) === false ? ['Km tidak wajar dibanding km terakhir kendaraan'] : [];
         }
 
         $masalah = [];
@@ -72,10 +69,10 @@ class Ocr_Job extends Model
         $kwh   = $r['kwh'] ?? null;
 
         if ($total === null) {
-            $masalah[] = 'Total tidak terbaca';
+            $masalah[] = 'Total harga tidak terbaca oleh OCR';
         }
         if ($liter === null && $kwh === null) {
-            $masalah[] = 'Liter/kWh tidak terbaca';
+            $masalah[] = 'Jumlah liter/kWh tidak terbaca oleh OCR';
         }
         // Harga satuan di luar kisaran umum = kemungkinan salah baca liter, kWh, atau total
         if ($total && $liter && ($total / $liter < 5000 || $total / $liter > 40000)) {
@@ -147,14 +144,22 @@ class Ocr_Job extends Model
         return $kini === $isian['foto'] ? ['local', $kini] : null;
     }
 
-    /** Hapus foto OCR yang tidak pernah dikirim driver. Hanya file di server ini (sesuai origin). */
+    /**
+     * Hapus foto OCR yang tidak pernah dikirim driver, setelah config ocr.hari_simpan hari
+     * (0 = simpan terus). Hanya file di server ini (sesuai origin).
+     */
     public static function bersihkanFotoLama(): void
     {
+        $hari = (int) config('ocr.hari_simpan', 90);
+        if ($hari <= 0) {
+            return;
+        }
+
         static::where('origin', config('ocr.origin', 'cloud'))
             ->whereNotNull('image_path')
             ->where('image_path', 'like', 'ocr/%')
             ->whereIn('status', ['done', 'failed'])
-            ->where('created_at', '<', now()->subDays(self::HARI_SIMPAN))
+            ->where('created_at', '<', now()->subDays($hari))
             ->orderBy('id')->limit(200)->get()
             ->each(function ($job) {
                 if (Storage::disk($job->disk)->exists($job->image_path)
@@ -233,7 +238,7 @@ class Ocr_Job extends Model
         foreach ($bagian as [$nama, $terbaca, $driver, $toleransi]) {
             if (! $terbaca) {
                 $kosong[] = $nama;
-                $catatan[] = $nama . ' tidak terbaca. ' . $this->sebab(null, $driver);
+                $catatan[] = trim($nama . ' tidak terbaca oleh OCR. ' . $this->sebab(null, $driver));
                 continue;
             }
             if ($driver === null) {
@@ -247,7 +252,7 @@ class Ocr_Job extends Model
             }
             if ($selisih > $toleransi) {
                 $beda[] = $nama;
-                $catatan[] = $nama . ' berbeda. ' . $this->sebab($terbaca[0], $driver);
+                $catatan[] = trim($nama . ' berbeda dari input driver. ' . $this->sebab($terbaca[0], $driver));
             }
         }
 
@@ -269,7 +274,7 @@ class Ocr_Job extends Model
     {
         $raw = $this->result['raw'] ?? [];
         if ($terbaca === null && count($raw) < 3) {
-            return 'Hampir tidak ada tulisan terbaca: foto mungkin buram, gelap, atau terlalu jauh.';
+            return 'Hampir tidak ada tulisan yang terbaca. Kemungkinan foto buram, gelap, atau diambil terlalu jauh.';
         }
         if ($driver === null) {
             return '';
@@ -285,30 +290,30 @@ class Ocr_Job extends Model
                 $tanpaDesimal = preg_replace('/[.,]0{1,2}$/', '', $angka);
                 if (in_array($benar, [$digit($angka), $digit($tanpaDesimal)], true)) {
                     return $terbaca === null
-                        ? 'Angka driver ada di teks yang terbaca, tetapi tidak dikenali OCR.'
-                        : 'Angka driver ada di teks yang terbaca, tetapi OCR memilih angka lain.';
+                        ? 'Angka input driver terlihat di foto, tetapi OCR tidak mengenalinya. Kemungkinan besar input driver benar.'
+                        : 'Angka input driver terlihat di foto, tetapi OCR memilih angka lain. Kemungkinan besar input driver benar.';
                 }
             }
         }
         if ($terbaca === null) {
-            return 'Angka driver tidak ada di teks yang terbaca.';
+            return 'Angka input driver tidak ditemukan di foto.';
         }
 
         $ocr = $digit($terbaca);
         if (strlen($ocr) < strlen($benar) && $this->sisipan($ocr, $benar)) {
-            return 'Ada digit yang tidak terbaca.';
+            return 'Ada digit yang terlewat dibaca OCR.';
         }
         if (strlen($ocr) > strlen($benar) && $this->sisipan($benar, $ocr)) {
-            return 'Ada digit tambahan yang ikut terbaca.';
+            return 'OCR membaca digit tambahan yang bukan bagian dari angka.';
         }
         if (strlen($ocr) === strlen($benar)) {
             $n = count(array_diff_assoc(str_split($ocr), str_split($benar)));
             if ($n <= 2) {
-                return $n . ' digit berbeda: OCR salah baca atau driver salah ketik.';
+                return 'Berbeda ' . $n . ' digit: OCR salah baca atau driver salah ketik. Cocokkan dengan foto.';
             }
         }
 
-        return 'Angkanya jauh berbeda: cek foto, bisa salah foto, salah kendaraan, atau salah isi.';
+        return 'Selisihnya besar. Periksa foto: kemungkinan salah foto, salah kendaraan, atau salah input.';
     }
 
     /** Semua digit $pendek muncul berurutan di dalam $panjang (mis. 2086 di 208613). */

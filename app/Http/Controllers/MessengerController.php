@@ -144,21 +144,31 @@ class MessengerController extends Controller
         }
         
         if (!$hasAccessAll) {
-            $transaksi = DB::table('tb_transaksi')
+            // Satu nama file bisa saja tercatat di lebih dari satu transaksi: cek semuanya.
+            $transaksiList = DB::table('tb_transaksi')
                 ->where($type, $filename)
-                ->first();
-            
-            if ($transaksi) {
-                $pelanggan = DB::table('tb_pelanggan')
-                    ->where('id_login', Auth::id())
-                    ->first();
-                
-                if ($pelanggan && $transaksi->pengirim != $pelanggan->id_pelanggan
-                    && !$this->canViewInBu($transaksi->pengirim)) {
-                    abort(403, 'Anda tidak memiliki akses ke file ini');
-                }
-            } else {
+                ->get();
+
+            if ($transaksiList->isEmpty()) {
                 abort(404, 'Transaksi tidak ditemukan');
+            }
+
+            // Tanpa data pelanggan tidak bisa dicek siapa dia -> tolak.
+            $pelanggan = DB::table('tb_pelanggan')
+                ->where('id_login', Auth::id())
+                ->first();
+            if (!$pelanggan) {
+                abort(403, 'Anda tidak memiliki akses ke file ini');
+            }
+
+            $boleh = $transaksiList->contains(function ($trx) use ($pelanggan, $access) {
+                return (int) $trx->pengirim === (int) $pelanggan->id_pelanggan   // pengirim
+                    || $this->canViewInBu($trx->pengirim)                         // admin BU pengirim
+                    || (int) $trx->kurir === (int) $pelanggan->id_pelanggan       // kurir transaksi
+                    || $this->tampilDiHalamanTugasKurir($trx, $access);           // belum diambil kurir
+            });
+            if (!$boleh) {
+                abort(403, 'Anda tidak memiliki akses ke file ini');
             }
         }
         
@@ -174,6 +184,24 @@ class MessengerController extends Controller
             'Content-Type' => $mimeType,
             'Content-Disposition' => 'inline; filename="' . $filename . '"'
         ]);
+    }
+
+    /**
+     * Transaksi yang belum diambil kurir (kurir = 0) tampil di halaman tugas kurir:
+     *  - Messenger (messenger.proses): butuh proses_messenger, status selain Terkirim/Ditolak/Batal;
+     *  - Antaran (antaran.proses): terbuka untuk user yang punya data pelanggan, status selain
+     *    Terkirim/Ditolak/Batal/Dokumen Belum Tersedia.
+     * Syarat ini harus sama dengan query di kedua halaman itu.
+     */
+    private function tampilDiHalamanTugasKurir($trx, $access): bool
+    {
+        if ((int) $trx->kurir !== 0 || in_array($trx->status, ['Terkirim', 'Ditolak', 'Batal'], true)) {
+            return false;
+        }
+        if ($access && (int) ($access->proses_messenger ?? 0) === 1) {
+            return true;
+        }
+        return $trx->status !== 'Dokumen Belum Tersedia';
     }
 
     /* =====================================================

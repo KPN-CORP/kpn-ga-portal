@@ -88,6 +88,8 @@
                 $photoBeforeExisting = $log->photo_before ?? null;
                 $photoBeforeIsAuto = !$photoBeforeExisting && $previousPhotoAfter;
                 $photoBeforeDisplay = $photoBeforeExisting ?: $previousPhotoAfter;
+                // Foto otomatis dari trip driver lain tidak ditampilkan (hanya keterangan).
+                $photoBeforeHidden = $photoBeforeIsAuto && !($previousPhotoMine ?? false);
             @endphp
             <div class="grid grid-cols-2 gap-4">
                 <div class="camera-card" onclick="{{ $isLocked ? '' : "document.getElementById('photo_before').click()" }}">
@@ -101,7 +103,9 @@
                         </p>
                         <input type="file" name="photo_before" id="photo_before" accept="image/*" capture="environment" class="hidden" onchange="handleFile(this, 'preview_before')" {{ $isLocked ? 'disabled' : '' }}>
                         <div id="preview_before" class="mt-2">
-                            @if($photoBeforeDisplay)
+                            @if($photoBeforeHidden)
+                                <p class="text-xs text-gray-500 py-2">Foto dari trip driver lain</p>
+                            @elseif($photoBeforeDisplay)
                                 <img src="{{ route('drms.private.image', $photoBeforeDisplay) }}" class="w-full h-20 object-cover rounded-lg">
                             @endif
                         </div>

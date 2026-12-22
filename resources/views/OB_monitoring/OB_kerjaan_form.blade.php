@@ -4,6 +4,7 @@
 @section('content')
 <div class="fd-wide">
     @php($pilih = array_map('intval', (array) old('lantai', $dipilih)))
+    @php($pilihOb = array_map('intval', (array) (old('_token') ? old('petugas', []) : $petugas)))
     <form class="fd-sec" method="POST" action="{{ $kerjaan->exists ? route('OB_kerjaan.update', $kerjaan) : route('OB_kerjaan.store') }}">
         @csrf
         @if($kerjaan->exists) @method('PUT') @endif
@@ -20,6 +21,14 @@
             <div class="ob-cek">
                 @forelse($lantai as $l)<label><input type="checkbox" name="lantai[]" value="{{ $l->id }}" @checked(in_array($l->id, $pilih, true))>{{ $l->nomor }}</label>
                 @empty<span class="fd-mt">Belum ada lantai. Superadmin menambahkannya di menu Master.</span>@endforelse
+            </div>
+        </div>
+        <div>
+            <label class="fd-l">Petugas khusus</label>
+            <p class="fd-mt" style="margin:-2px 0 8px">Kosongkan bila kerjaan ini untuk semua OB di lantai tersebut. Bila dipilih, hanya OB yang dicentang yang melihatnya di Laporan Shift.</p>
+            <div class="ob-cek">
+                @forelse($ob as $u)<label><input type="checkbox" name="petugas[]" value="{{ $u->id }}" @checked(in_array($u->id, $pilihOb, true))>{{ $u->name }}</label>
+                @empty<span class="fd-mt">Belum ada akun OB. Tambahkan di menu Akses.</span>@endforelse
             </div>
         </div>
         <div class="ob-g2">

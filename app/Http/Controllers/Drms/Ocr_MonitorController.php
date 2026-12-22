@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
+use App\Models\Drms\Vehicle;
 use App\Models\Ocr_Job;
+use App\Models\User;
 use App\Services\FileCacheService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -21,8 +23,11 @@ class Ocr_MonitorController extends Controller
     private const KELOMPOK = [
         'benar'  => ['benar'],
         'beda'   => ['beda'],
-        'kosong' => ['kosong', 'gagal'],
-        'belum'  => ['cek', 'belum', 'antre'],
+        'kosong' => ['kosong'],
+        'cek'    => ['cek'],
+        'gagal'  => ['gagal'],
+        'belum'  => ['belum'],
+        'antre'  => ['antre'],
     ];
 
     public function __construct()
@@ -38,17 +43,36 @@ class Ocr_MonitorController extends Controller
     {
         [$dari, $sampai] = $this->periode($request);
         $jenis = in_array($request->get('jenis'), ['odometer', 'receipt'], true) ? $request->get('jenis') : '';
-        $hasil = array_key_exists($request->get('hasil'), self::KELOMPOK) ? $request->get('hasil') : '';
+        $hasil = array_key_exists($request->get('hasil'), self::KELOMPOK) || $request->get('hasil') === 'lama'
+            ? $request->get('hasil') : '';
+        $driver    = ctype_digit((string) $request->get('driver')) ? (int) $request->get('driver') : null;
+        $kendaraan = ctype_digit((string) $request->get('kendaraan')) ? (int) $request->get('kendaraan') : null;
+
+        // Filter yang ikut dibawa di semua tautan (kartu, halaman, pembatas uji coba)
+        $param = array_filter([
+            'dari' => $dari->toDateString(), 'sampai' => $sampai->toDateString(),
+            'jenis' => $jenis, 'driver' => $driver, 'kendaraan' => $kendaraan,
+        ]);
 
         // Job dilayani per server (origin), sama dengan API worker
         $jobs = Ocr_Job::with(['user', 'vehicle'])
             ->where('origin', config('ocr.origin', 'cloud'))
             ->whereBetween('created_at', [$dari, $sampai->copy()->endOfDay()])
             ->when($jenis, fn ($q) => $q->where('kind', $jenis))
+            ->when($driver, fn ($q) => $q->where('user_id', $driver))
+            ->when($kendaraan, fn ($q) => $q->where('vehicle_id', $kendaraan))
             ->orderByDesc('id')
             ->get();
         Ocr_Job::muatLog($jobs);
         $jobs->each(fn ($j) => $j->setAttribute('nilai', $j->penilaian()));
+
+        // Pembatas uji coba: foto sebelum input driver dicatat tidak punya pembanding,
+        // jadi dipisah dan tidak ikut dihitung di ringkasan.
+        $mulai = $this->mulaiPembanding();
+        $lama  = $mulai ? $jobs->filter(fn ($j) => $j->created_at->lt($mulai))->values() : collect();
+        $jobs  = $mulai ? $jobs->filter(fn ($j) => $j->created_at->gte($mulai))->values() : $jobs;
+
+        $this->tandaiFotoDiganti($jobs->where('nilai.kode', 'belum'));
 
         $kelompok = fn (string $k) => $jobs->filter(fn ($j) => in_array($j->nilai['kode'], self::KELOMPOK[$k], true))->values();
         $selesai  = $jobs->where('status', 'done');
@@ -56,17 +80,22 @@ class Ocr_MonitorController extends Controller
             'total' => $jobs->count(),
             'antre' => $jobs->whereIn('status', ['pending', 'processing'])->count(),
             'detik' => $selesai->isEmpty() ? null : (int) round($selesai->median(fn ($j) => abs($j->created_at->diffInSeconds($j->updated_at)))),
+            'lama'  => $lama->count(),
         ];
         foreach (array_keys(self::KELOMPOK) as $k) {
             $ringkas[$k] = $kelompok($k)->count();
         }
 
-        $baris = $hasil ? $kelompok($hasil) : $jobs;
+        $baris = match ($hasil) {
+            ''      => $jobs,
+            'lama'  => $lama,
+            default => $kelompok($hasil),
+        };
 
         $hal = LengthAwarePaginator::resolveCurrentPage();
         $daftar = new LengthAwarePaginator(
             $baris->forPage($hal, self::PER_HALAMAN), $baris->count(), self::PER_HALAMAN, $hal,
-            ['path' => $request->url(), 'query' => ['dari' => $dari->toDateString(), 'sampai' => $sampai->toDateString(), 'jenis' => $jenis, 'hasil' => $hasil]]
+            ['path' => $request->url(), 'query' => $param + array_filter(['hasil' => $hasil])]
         );
 
         return view('drms.admin.ocr_monitor', [
@@ -77,7 +106,64 @@ class Ocr_MonitorController extends Controller
             'sampai'  => $sampai->toDateString(),
             'jenis'   => $jenis,
             'hasil'   => $hasil,
+            'mulai'   => $mulai,
+            'driver'    => $driver,
+            'kendaraan' => $kendaraan,
+            'param'     => $param,
+            'opsiDriver'    => $this->opsiDriver(),
+            'opsiKendaraan' => $this->opsiKendaraan(),
         ]);
+    }
+
+    /**
+     * Foto yang terbaca OCR tetapi tidak dikirim driver: tandai "diganti" bila driver yang sama
+     * mengirim foto lain berjenis sama dalam 2 jam sesudahnya (driver mengambil ulang foto).
+     */
+    private function tandaiFotoDiganti($belum): void
+    {
+        if ($belum->isEmpty()) {
+            return;
+        }
+        $dikirim = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
+            ->whereIn('user_id', $belum->pluck('user_id')->unique()->all())
+            ->where('context', 'like', '%"isian"%')
+            ->whereBetween('created_at', [$belum->min('created_at'), $belum->max('created_at')->copy()->addHours(2)])
+            ->get(['id', 'user_id', 'kind', 'created_at']);
+
+        foreach ($belum as $j) {
+            $j->setAttribute('diganti', $dikirim->contains(fn ($d) => $d->user_id === $j->user_id
+                && $d->kind === $j->kind && $d->id > $j->id
+                && $d->created_at->lte($j->created_at->copy()->addHours(2))));
+        }
+    }
+
+    /** Pilihan filter driver: hanya user yang pernah mengirim foto OCR di server ini. */
+    private function opsiDriver()
+    {
+        return User::whereIn('id', Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
+                ->whereNotNull('user_id')->select('user_id'))
+            ->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** Pilihan filter plat mobil: hanya kendaraan yang pernah tercatat di foto OCR server ini. */
+    private function opsiKendaraan()
+    {
+        return Vehicle::whereIn('id', Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
+                ->whereNotNull('vehicle_id')->select('vehicle_id'))
+            ->orderBy('plate_number')->get(['id', 'plate_number', 'type']);
+    }
+
+    /**
+     * Awal uji coba dengan pembanding: waktu foto pertama yang mencatat input driver
+     * (context.isian). Null = belum ada pembanding sama sekali, semua foto ditampilkan seperti biasa.
+     */
+    private function mulaiPembanding(): ?Carbon
+    {
+        $awal = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
+            ->where('context', 'like', '%"isian"%')
+            ->min('created_at');
+
+        return $awal ? Carbon::parse($awal) : null;
     }
 
     /** Rentang tanggal dari kalender; tanpa pilihan = 7 hari terakhir. @return array{0:Carbon,1:Carbon} */
@@ -123,21 +209,21 @@ class Ocr_MonitorController extends Controller
         $kapan  = $sinyal ? Carbon::createFromTimestamp($sinyal, config('app.timezone')) : null;
 
         if ($macet) {
-            return ['merah', 'Antrean macet', $macet . ' foto belum selesai lebih dari 2 menit. Periksa layanan ocr_worker di server kantor.'];
+            return ['merah', 'Antrean Tertahan', $macet . ' foto belum selesai dibaca lebih dari 2 menit. Periksa layanan ocr_worker di server kantor.'];
         }
         if ($kapan && $kapan->lt(now()->subMinutes(3))) {
-            return ['merah', 'Worker tidak terhubung', 'Terakhir terhubung ' . $kapan->isoFormat('D MMM Y HH:mm') . '. Periksa layanan ocr_worker di server kantor.'];
+            return ['merah', 'Worker OCR Tidak Terhubung', 'Terakhir terhubung ' . $kapan->isoFormat('D MMM Y HH:mm') . '. Periksa layanan ocr_worker di server kantor.'];
         }
 
         $akhir = $asal()->whereIn('status', ['done', 'failed'])->orderByDesc('id')->limit(5)->get(['status', 'updated_at']);
         if ($akhir->where('status', 'failed')->count() >= 3) {
-            return ['kuning', 'Banyak foto gagal', $akhir->where('status', 'failed')->count() . ' dari ' . $akhir->count() . ' foto terakhir gagal diproses.'];
+            return ['kuning', 'Banyak Foto Gagal Dibaca', $akhir->where('status', 'failed')->count() . ' dari ' . $akhir->count() . ' foto terakhir gagal dibaca karena kendala teknis.'];
         }
 
-        $ket = $akhir->isEmpty() ? 'Belum ada foto yang diproses.' : 'Foto terakhir diproses ' . $akhir->first()->updated_at->isoFormat('D MMM Y HH:mm') . '.';
+        $ket = $akhir->isEmpty() ? 'Belum ada foto yang dibaca.' : 'Foto terakhir dibaca ' . $akhir->first()->updated_at->isoFormat('D MMM Y HH:mm') . '.';
 
         return $kapan
-            ? ['hijau', 'Normal', 'Worker terhubung. ' . $ket]
-            : ['abu', 'Tidak ada antrean macet', 'Sinyal worker belum tercatat di server ini. ' . $ket];
+            ? ['hijau', 'Berjalan Normal', 'Worker OCR terhubung. ' . $ket]
+            : ['abu', 'Tidak Ada Antrean Tertahan', 'Sinyal worker OCR belum tercatat di server ini. ' . $ket];
     }
 }

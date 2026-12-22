@@ -84,11 +84,16 @@
         {{-- Foto km + indikator BBM/baterai SEBELUM & SETELAH pengisian.
              Log lama (sebelum fitur ini ada) belum punya foto ini, jadi saat edit log final tidak
              dipaksa. Draft yang sedang dilengkapi: foto sesudah + struk wajib (dikunci server). --}}
+        @php $canPhoto = $log->photosViewableBy(auth()->user()); @endphp
         {{-- Foto SEBELUM pengisian: hanya bisa dilihat, tidak bisa diganti setelah tersimpan. --}}
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700">Foto Km dan Indikator BBM/Baterai Sebelum Pengisian</label>
             @if($log->photo_dashboard_before)
-                <a href="{{ route('drms.private.image', $log->photo_dashboard_before) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto</a>
+                @if($canPhoto)
+                    <a href="{{ route('drms.private.image', $log->photo_dashboard_before) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto</a>
+                @else
+                    <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                @endif
                 <p class="text-xs text-gray-400 mt-1">Foto ini terkunci dan tidak bisa diganti.</p>
             @else
                 <p class="text-xs text-gray-400 mt-1">Log ini tidak punya foto sebelum pengisian.</p>
@@ -100,7 +105,11 @@
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700">Foto Km dan Indikator BBM/Baterai Setelah Pengisian</label>
                 @if($log->photo_dashboard_after)
-                    <a href="{{ route('drms.private.image', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto</a>
+                    @if($canPhoto)
+                        <a href="{{ route('drms.private.image', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto</a>
+                    @else
+                        <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                    @endif
                 @else
                     <p class="text-xs text-gray-400 mt-1">Log ini tidak punya foto ini.</p>
                 @endif
@@ -109,7 +118,11 @@
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700">Struk</label>
                 @if($log->receipt_file)
-                    <a href="{{ route('drms.private.image', $log->receipt_file) }}" target="_blank" class="text-blue-600 text-sm">Lihat struk</a>
+                    @if($canPhoto)
+                        <a href="{{ route('drms.private.image', $log->receipt_file) }}" target="_blank" class="text-blue-600 text-sm">Lihat struk</a>
+                    @else
+                        <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                    @endif
                 @else
                     <p class="text-xs text-gray-400 mt-1">Log ini tidak punya foto struk.</p>
                 @endif
@@ -131,7 +144,11 @@
                    @if($mustFill) required @endif
                    class="w-full border rounded px-3 py-2 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
             @if($log->photo_dashboard_after)
-                <a href="{{ route('drms.private.image', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto saat ini</a>
+                @if($canPhoto)
+                    <a href="{{ route('drms.private.image', $log->photo_dashboard_after) }}" target="_blank" class="text-blue-600 text-sm">Lihat foto saat ini</a>
+                @else
+                    <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                @endif
             @elseif($mustFill)
                 <p class="text-xs text-red-500 mt-1">Foto ini wajib diisi untuk menyelesaikan pengisian.</p>
             @else
@@ -158,7 +175,11 @@
                    @if(!$log->receipt_file) required @endif
                    class="w-full border rounded px-3 py-2 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
             @if($log->receipt_file)
-                <a href="{{ route('drms.private.image', $log->receipt_file) }}" target="_blank" class="text-blue-600 text-sm">Lihat struk saat ini</a>
+                @if($canPhoto)
+                    <a href="{{ route('drms.private.image', $log->receipt_file) }}" target="_blank" class="text-blue-600 text-sm">Lihat struk saat ini</a>
+                @else
+                    <span class="text-sm text-gray-400">Hanya bisa dibuka pemilik log</span>
+                @endif
             @else
                 <p class="text-xs text-red-500 mt-1">Log ini belum punya foto struk, wajib diupload.</p>
             @endif

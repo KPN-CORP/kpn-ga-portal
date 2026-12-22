@@ -9,7 +9,7 @@ class OB_Master extends Model
 {
     protected $table = 'OB_master';
 
-    protected $fillable = ['jenis', 'nama', 'urutan', 'aktif'];
+    protected $fillable = ['jenis', 'nama', 'urutan', 'aktif', 'sifat'];
 
     protected $casts = ['aktif' => 'boolean'];
 
@@ -19,6 +19,13 @@ class OB_Master extends Model
         'alasan'       => 'Alasan',
         'area'         => 'Area',
         'jenis_khusus' => 'Jenis khusus',
+    ];
+
+    /** Sifat alasan terlewat terhadap nilai KPI OB. Kosong = kurangi. */
+    public const SIFAT = [
+        'kurangi' => 'Mengurangi nilai',
+        'abaikan' => 'Tidak dihitung',
+        'vendor'  => 'Temuan vendor',
     ];
 
     /** Pilihan aktif satu jenis; $sertakan = id yang sedang dipakai data lama walau sudah nonaktif. */

@@ -165,7 +165,8 @@ Route::middleware(['auth'])->group(function () {
         Route::middleware('messenger.access:detail_messenger')->get('/{no_transaksi}/print', [App\Http\Controllers\MessengerController::class, 'print'])->name('messenger.print');
         Route::middleware('messenger.access:detail_messenger')->post('/{no_transaksi}/cancel', [App\Http\Controllers\MessengerController::class, 'cancel'])->name('messenger.cancel');
         Route::middleware('messenger.access:detail_messenger')->post('/{no_transaksi}/kirim-ulang', [App\Http\Controllers\MessengerController::class, 'kirimUlang'])->name('messenger.kirimUlang');
-        Route::middleware('messenger.access:detail_messenger')->get('/file/{type}/{filename}', [App\Http\Controllers\MessengerController::class, 'getFile'])->name('messenger.file');
+        // File foto dipakai Messenger dan Antaran (pengirim, kurir, admin BU): izin per transaksi dicek di controller.
+        Route::get('/file/{type}/{filename}', [App\Http\Controllers\MessengerController::class, 'getFile'])->name('messenger.file');
         Route::middleware('messenger.access:detail_messenger')->get('/{id}', [App\Http\Controllers\MessengerController::class, 'detail'])->name('messenger.detail');
     });
 
@@ -838,14 +839,9 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{workReport}', [WorkReportController::class, 'destroy'])->name('destroy');
     });
 
-    Route::get('/private-storage/{path}', function ($path) {
-        $fullPath = storage_path('app/private/' . $path);
-        app(\App\Services\FileCacheService::class)->pastikanAda('private/' . $path);
-        if (!file_exists($fullPath)) {
-            abort(404);
-        }
-        return response()->file($fullPath);
-    })->where('path', '.*')->name('private.storage')->middleware('auth');
+    // File privat Work Report: hak akses per file dicek di controller (bukan sekadar login).
+    Route::get('/private-storage/{path}', [\App\Http\Controllers\Work\PrivateStorageController::class, 'show'])
+        ->where('path', '.*')->name('private.storage')->middleware('auth');
 
     Route::middleware(['auth'])->prefix('work-reports-categories')->name('work-reports.categories.')->group(function () {
         Route::get('/', [WorkReportCategoryController::class, 'index'])->name('index');
@@ -917,11 +913,10 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/memo-settings/users', [MemoTemplateController::class, 'searchUsers'])->name('memo-settings.users');
             });
 
-            // Pengingat memo: tiap user mengatur miliknya sendiri.
-            Route::post('/memos/{memo}/reminder', [\App\Http\Controllers\Memos\MemoReminderController::class, 'save'])->name('memos.reminder');
+            // Pengingat bulanan per template: tiap user mengatur miliknya sendiri.
             Route::get('/memo-reminders', [\App\Http\Controllers\Memos\MemoReminderController::class, 'index'])->name('memo-reminders.index');
-            Route::post('/memo-reminders/{reminder}/done', [\App\Http\Controllers\Memos\MemoReminderController::class, 'done'])
-                ->whereNumber('reminder')->name('memo-reminders.done');
+            Route::post('/memo-templates/{memoTemplate}/reminder', [\App\Http\Controllers\Memos\MemoReminderController::class, 'save'])->name('memo-templates.reminder');
+            Route::post('/memo-templates/{memoTemplate}/reminder/done', [\App\Http\Controllers\Memos\MemoReminderController::class, 'done'])->name('memo-templates.reminder.done');
 
             // Set tanda tangan: tiap user mengatur miliknya sendiri.
             Route::get('/memo-settings/signatures', [\App\Http\Controllers\Memos\MemoSignaturePresetController::class, 'index'])->name('memo-settings.signatures');
@@ -1075,6 +1070,7 @@ Route::middleware(['auth'])->group(function () {
 
 require __DIR__.'/budget_web.php';
 require __DIR__.'/OB_web.php';
+require __DIR__.'/tamu_web.php';
 
 // File publik yang salinan Cloud-nya sudah dihapus. Selama filenya ada, /storage/... dilayani langsung
 // oleh Apache (symlink); route ini hanya kena saat file tidak ada, lalu mengambilnya dari server Local.

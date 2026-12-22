@@ -10,7 +10,7 @@
     });
     window.addEventListener('pageshow', () => document.querySelectorAll('button[disabled]').forEach(b => { b.disabled = false; }));
 
-    // ---- Laporan shift: saklar & alasan ----
+    // ---- Laporan shift: saklar, alasan, ringkasan sebelum kirim ----
     const formShift = document.getElementById('OB_form_shift');
     if (formShift) {
         const saklar = [...formShift.querySelectorAll('[data-saklar]')];
@@ -20,11 +20,31 @@
                 a.hidden = s.checked;
                 a.querySelector('select').required = !s.checked;
             });
-            document.getElementById('OB_jumlah').textContent = saklar.filter(s => s.checked).length + '/' + saklar.length;
+            const n = saklar.filter(s => s.checked).length;
+            document.getElementById('OB_jumlah').textContent = n + '/' + saklar.length;
+            document.getElementById('OB_prog').style.width = (saklar.length ? n / saklar.length * 100 : 0) + '%';
         };
         formShift.addEventListener('change', segarkan);
         document.getElementById('OB_semua').addEventListener('click', () => { saklar.forEach(s => { s.checked = true; }); segarkan(); });
         segarkan();
+
+        const dlg = document.getElementById('OB_dlg');
+        document.getElementById('OB_kirim').addEventListener('click', () => {
+            if (!formShift.reportValidity()) return;
+            const lewat = saklar.filter(s => !s.checked);
+            document.getElementById('OB_d_ok').textContent = saklar.length - lewat.length;
+            document.getElementById('OB_d_ng').textContent = lewat.length;
+            const ul = document.getElementById('OB_d_list');
+            ul.replaceChildren(...lewat.map(s => {
+                const li = document.createElement('li');
+                li.textContent = s.dataset.nama + ' - ' + document.querySelector('#alasan-' + s.dataset.saklar + ' select').value;
+                return li;
+            }));
+            if (dlg.showModal) dlg.showModal();
+            else if (confirm('Kirim laporan ' + formShift.dataset.lantai + ' shift ' + formShift.dataset.shift + '?')) formShift.submit();
+        });
+        document.getElementById('OB_batal').addEventListener('click', () => dlg.close());
+        document.getElementById('OB_ya').addEventListener('click', e => { e.target.disabled = true; formShift.submit(); });
     }
 
     // ---- Laporan Sabtu ----

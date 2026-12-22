@@ -3,6 +3,13 @@
 namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
+use App\Models\Drms\ExpenseReport;
+use App\Models\Drms\FuelLog;
+use App\Models\Drms\ReimbursementItem;
+use App\Models\Drms\Repair;
+use App\Models\Drms\ServiceSchedule;
+use App\Models\Drms\TripLog;
+use App\Models\Drms\VehicleDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -184,85 +191,95 @@ class ImageController extends Controller
         return $full;
     }
 
+    /**
+     * Aturan akses foto/file DRMS. User dengan dua peran (admin sekaligus driver) cukup lolos
+     * salah satu aturan. Selain yang diatur di sini -> 403.
+     */
     private function authorizeImageAccess($user, $path)
     {
         if ($user->isDrmsSuperAdmin()) {
             return;
         }
 
-        if ($user->isDrmsAdmin()) {
-            $buId = $user->drmsProfile->business_unit_id;
-            $this->checkImageInSameBu($path, $buId);
+        $path = (string) $path;
+        if ($path === '') {
+            abort(403);
+        }
+
+        // Log BBM: pemilik log, atau admin BU kendaraan / BU driver (aturan ada di model).
+        // Ambil semua log yang memakai path ini, bukan first().
+        $fuelLogs = FuelLog::with('vehicle', 'driver')
+            ->where(function ($q) use ($path) {
+                $q->where('receipt_file', $path)
+                  ->orWhere('photo_dashboard_before', $path)
+                  ->orWhere('photo_dashboard_after', $path);
+            })->get();
+        foreach ($fuelLogs as $log) {
+            if ($log->photosViewableBy($user)) return;
+        }
+
+        // Satu foto log perjalanan bisa dipakai beberapa log (photo_after trip lama
+        // dipinjam jadi photo_before trip berikutnya), jadi semua log dicek.
+        $tripLogs = TripLog::with('request.requester.drmsProfile')
+            ->where(function ($q) use ($path) {
+                $q->where('photo_before', $path)
+                  ->orWhere('photo_after', $path)
+                  ->orWhere('photo_fuel_receipt', $path);
+            })->get();
+
+        $buId = $user->drmsProfile->business_unit_id ?? null;
+        if ($user->isDrmsAdmin() && $buId && $this->adminCanView($user, $path, $buId, $tripLogs)) {
             return;
         }
 
-        if ($user->driver) {
-            $driverId = $user->driver->id;
-            $this->checkImageBelongsToDriver($path, $driverId);
+        $driverId = $user->driver->id ?? null;
+        if ($driverId && $this->driverCanView($path, $driverId, $tripLogs)) {
             return;
         }
 
         abort(403);
     }
 
-    private function checkImageInSameBu($path, $buId)
+    /** Admin DRMS (bukan superadmin): file yang terkait BU-nya. */
+    private function adminCanView($user, string $path, $buId, $tripLogs): bool
     {
-        // Pakai get() bukan first(): satu path foto sekarang bisa direferensikan oleh
-        // lebih dari satu TripLog (photo_after trip lama dipinjam jadi photo_before
-        // trip baru untuk driver berikutnya), jadi semua kemungkinan log harus dicek.
-        $logs = \App\Models\Drms\TripLog::where('photo_before', $path)
-            ->orWhere('photo_after', $path)
-            ->orWhere('photo_fuel_receipt', $path)
-            ->get();
-        foreach ($logs as $log) {
-            $requestBu = $log->request->current_business_unit_id ?? $log->request->requester->drmsProfile->business_unit_id ?? null;
-            if ($requestBu == $buId) return;
+        // a. Log perjalanan: BU permintaan (kalau kosong, BU requester).
+        foreach ($tripLogs as $log) {
+            $requestBu = $log->request->current_business_unit_id
+                ?? $log->request->requester->drmsProfile->business_unit_id
+                ?? null;
+            if ($requestBu && (int) $requestBu === (int) $buId) return true;
         }
 
-        // Struk + foto dashboard speedometer (sebelum & setelah pengisian) pada log BBM
-        $fuelLog = \App\Models\Drms\FuelLog::where(function ($q) use ($path) {
-            $q->where('receipt_file', $path)
-              ->orWhere('photo_dashboard_before', $path)
-              ->orWhere('photo_dashboard_after', $path);
-        })->first();
-        if ($fuelLog && $fuelLog->vehicle && $fuelLog->vehicle->business_unit_id == $buId) return;
+        $byVehicleBu = fn($q) => $q->where('business_unit_id', $buId);
 
-        // Foto struk pengeluaran driver (tol/parkir/dll): BU driver pemilik entri.
-        $expense = \App\Models\Drms\ExpenseReport::where('receipt_file', $path)->first();
-        if ($expense && $expense->driver && $expense->driver->business_unit_id == $buId) return;
+        // b. Struk pengeluaran driver (tol/parkir/dll): BU driver pemilik entri.
+        if (ExpenseReport::where('receipt_file', $path)
+            ->whereHas('driver', fn($q) => $q->where('business_unit_id', $buId))->exists()) return true;
 
-        $service = \App\Models\Drms\ServiceSchedule::where('invoice_file', $path)->first();
-        if ($service && $service->vehicle && $service->vehicle->business_unit_id == $buId) return;
+        // c. Struk di pengajuan reimburse: BU pengajuan.
+        if (ReimbursementItem::where('receipt_file', $path)
+            ->whereHas('reimbursement', fn($q) => $q->visibleTo($user))->exists()) return true;
 
-        $repair = \App\Models\Drms\Repair::where('invoice_file', $path)->first();
-        if ($repair && $repair->vehicle && $repair->vehicle->business_unit_id == $buId) return;
+        // d. Invoice servis / perbaikan kendaraan BU-nya.
+        if (ServiceSchedule::where('invoice_file', $path)->whereHas('vehicle', $byVehicleBu)->exists()) return true;
+        if (Repair::where('invoice_file', $path)->whereHas('vehicle', $byVehicleBu)->exists()) return true;
 
-        abort(403);
+        // e. STNK / pajak / asuransi kendaraan BU-nya.
+        return VehicleDocument::where(function ($q) use ($path) {
+                $q->where('stnk_file', $path)
+                  ->orWhere('tax_file', $path)
+                  ->orWhere('insurance_file', $path);
+            })->whereHas('vehicle', $byVehicleBu)->exists();
     }
 
-    private function checkImageBelongsToDriver($path, $driverId)
+    /** Driver: hanya file miliknya sendiri (log BBM sudah dicek lewat FuelLog::photosViewableBy). */
+    private function driverCanView(string $path, $driverId, $tripLogs): bool
     {
-        // Sama seperti di atas: cek semua log yang mereferensikan path ini, karena
-        // foto "sesudah" trip sebelumnya bisa dipakai/dipinjam sebagai foto "sebelum"
-        // oleh driver lain di trip berikutnya untuk kendaraan yang sama.
-        $logs = \App\Models\Drms\TripLog::where('photo_before', $path)
-            ->orWhere('photo_after', $path)
-            ->orWhere('photo_fuel_receipt', $path)
-            ->get();
-        foreach ($logs as $log) {
-            if ($log->request && $log->request->driver_id == $driverId) return;
+        foreach ($tripLogs as $log) {
+            if ($log->request && (int) $log->request->driver_id === (int) $driverId) return true;
         }
 
-        $fuelLog = \App\Models\Drms\FuelLog::where(function ($q) use ($path) {
-            $q->where('receipt_file', $path)
-              ->orWhere('photo_dashboard_before', $path)
-              ->orWhere('photo_dashboard_after', $path);
-        })->first();
-        if ($fuelLog && $fuelLog->driver_id == $driverId) return;
-
-        // Foto struk pengeluaran milik driver ini.
-        if (\App\Models\Drms\ExpenseReport::where('receipt_file', $path)->where('driver_id', $driverId)->exists()) return;
-
-        abort(403);
+        return ExpenseReport::where('receipt_file', $path)->where('driver_id', $driverId)->exists();
     }
 }

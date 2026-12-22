@@ -12,6 +12,10 @@ return [
     // Odometer di luar rentang (km terakhir .. km terakhir + nilai ini) hanya diberi peringatan.
     'max_km_jump' => (int) env('OCR_MAX_KM_JUMP', 5000),
 
+    // Salinan foto OCR yang tidak pernah dikirim driver (form batal / foto diambil ulang) disimpan
+    // sekian hari untuk bahan evaluasi di Monitor OCR, lalu dihapus otomatis. 0 = tidak dihapus.
+    'hari_simpan' => (int) env('OCR_HARI_SIMPAN', 90),
+
     // true = driver diarahkan ke halaman OCR (Log Perjalanan & BBM). false = halaman lama.
     // Halaman lama tetap ada dan bisa diakses lewat URL-nya.
     'driver_default' => (bool) env('OCR_DRIVER_DEFAULT', true),
