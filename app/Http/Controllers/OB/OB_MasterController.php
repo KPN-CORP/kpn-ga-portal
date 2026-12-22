@@ -11,24 +11,25 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Data master (Superadmin OB): lantai, kategori, metode, alasan, area, jenis khusus, tujuan GA Report. */
+/** Data master (Superadmin OB): lantai, kategori, metode, alasan, area, jenis khusus, tujuan GA Report, pengaturan KPI. */
 class OB_MasterController extends Controller
 {
     public function index(Request $request)
     {
         $tab = $request->query('tab');
-        $tab = is_string($tab) && ($tab === 'ga' || isset($this->semuaJenis()[$tab])) ? $tab : 'lantai';
+        $tab = is_string($tab) && (in_array($tab, ['ga', 'kpi'], true) || isset($this->semuaJenis()[$tab])) ? $tab : 'lantai';
 
         return view('OB_monitoring.OB_master_index', [
             'tab'        => $tab,
             'jenis'      => $this->semuaJenis(),
             'data'       => match ($tab) {
-                'ga'     => collect(),
+                'ga', 'kpi' => collect(),
                 'lantai' => OB_Lantai::orderBy('urutan')->orderBy('nomor')->get(),
                 default  => OB_Master::where('jenis', $tab)->orderBy('urutan')->orderBy('nama')->get(),
             },
             'kategoriGa' => $tab === 'ga' ? WorkReportCategory::where('input_angka', false)->orderBy('name')->get() : collect(),
             'gaDipilih'  => OB_Setting::gaKategoriId(),
+            'kpi'        => OB_Setting::kpi(),
         ]);
     }
 
@@ -71,6 +72,44 @@ class OB_MasterController extends Controller
         return $this->selesai('ga', 'Tujuan GA Report disimpan.');
     }
 
+    /** Bobot & target KPI, hari kerja, jam shift. */
+    public function kpi(Request $request)
+    {
+        $jam   = ['nullable', 'date_format:H:i'];
+        $bobot = 'required|integer|min:0|max:100';
+        $data  = $request->validate([
+            'kpi_bobot_kepatuhan' => $bobot, 'kpi_bobot_selesai' => $bobot, 'kpi_bobot_waktu' => $bobot, 'kpi_bobot_sabtu' => $bobot,
+            'kpi_target'      => 'required|integer|min:1|max:100',
+            'kpi_cukup'       => 'required|integer|min:0|lte:kpi_target',
+            'kpi_hari'        => 'required|array|min:1',
+            'kpi_hari.*'      => 'integer|between:1,7',
+            'jam_pagi_mulai'  => 'required|date_format:H:i',
+            'jam_siang_mulai' => 'required|date_format:H:i|after:jam_pagi_mulai',
+            'jam_pagi_batas'  => $jam,
+            'jam_siang_batas' => $jam,
+            'jam_siang_akhir' => 'required|date_format:H:i',
+        ], [
+            'kpi_cukup.lte'         => 'Batas "perlu perhatian" tidak boleh lebih tinggi dari target.',
+            'kpi_hari.required'     => 'Pilih minimal satu hari kerja.',
+            'jam_siang_mulai.after' => 'Jam mulai shift Siang harus setelah jam mulai shift Pagi.',
+        ]);
+
+        if (!array_sum(array_map('intval', array_intersect_key($data, array_flip(['kpi_bobot_kepatuhan', 'kpi_bobot_selesai', 'kpi_bobot_waktu', 'kpi_bobot_sabtu']))))) {
+            return back()->withInput()->withErrors(['kpi_bobot_selesai' => 'Minimal satu indikator harus punya bobot.']);
+        }
+
+        if ($data['jam_siang_akhir'] > $data['jam_pagi_mulai']) {
+            return back()->withInput()->withErrors(['jam_siang_akhir' => 'Akhir lembur shift Siang tidak boleh melewati jam mulai shift Pagi.']);
+        }
+
+        $hari = array_values(array_unique(array_map('intval', $data['kpi_hari'])));
+        sort($hari);
+        $data['kpi_hari'] = implode(',', $hari);
+        OB_Setting::simpanKpi($data);
+
+        return $this->selesai('kpi', 'Pengaturan KPI disimpan.');
+    }
+
     private function semuaJenis(): array
     {
         return ['lantai' => 'Lantai'] + OB_Master::JENIS;
@@ -94,6 +133,9 @@ class OB_MasterController extends Controller
         ], ['nama.unique' => 'Sudah ada di daftar.', 'nama.required' => 'Nama wajib diisi.']);
 
         $hasil = [$lantai ? 'nomor' : 'nama' => trim($data['nama']), 'urutan' => $data['urutan'] ?? (int) (is_numeric($data['nama']) ? $data['nama'] : 0)];
+        if ($jenis === 'alasan') {
+            $hasil['sifat'] = $request->validate(['sifat' => ['nullable', Rule::in(array_keys(OB_Master::SIFAT))]])['sifat'] ?? 'kurangi';
+        }
 
         return $lantai ? $hasil + ['untuk_shift' => $request->boolean('untuk_shift')] : $hasil;
     }

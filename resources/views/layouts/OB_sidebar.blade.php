@@ -6,11 +6,13 @@
             ['OB_log', 'Log Suruhan', 'fa-comment-dots'],
         ] : [],
         'Supervisor' => $obUser->isObSupervisor() ? [
-            ['OB_monitor', 'Monitor', 'fa-chart-column'],
+            ['OB_monitor', 'Monitor Harian', 'fa-table-cells'],
+            ['OB_izin', 'Jadwal OB', 'fa-calendar-days'],
             ['OB_sabtu', 'Laporan Sabtu', 'fa-calendar-check'],
             ['OB_kerjaan', 'Setting Kerjaan', 'fa-broom'],
         ] : [],
         'Superadmin' => $obUser->isObSuperadmin() ? [
+            ['OB_kpi', 'KPI Kinerja', 'fa-chart-line'],
             ['OB_master', 'Data Master', 'fa-sliders'],
             ['OB_akses', 'Akses', 'fa-user-shield'],
         ] : [],

@@ -22,11 +22,17 @@ class OB_Log extends Model
     /** OB hanya boleh mengubah log miliknya pada hari log itu dibuat. */
     public function bisaDiubah($user): bool
     {
-        return (int) $this->user_id === (int) $user->id && $this->created_at?->isToday();
+        // Masih tanggal kerja yang sama (lembur lewat tengah malam tetap boleh mengubah log semalam)
+        return (int) $this->user_id === (int) $user->id && $this->created_at
+            && OB_Setting::tanggalKerja($this->created_at)->isSameDay(OB_Setting::tanggalKerja());
     }
 
     public function getJamAttribute(): string
     {
-        return substr($this->jam_mulai, 0, 5) . ($this->jam_selesai ? ' - ' . substr($this->jam_selesai, 0, 5) : '');
+        $mulai   = substr($this->jam_mulai, 0, 5);
+        $selesai = $this->jam_selesai ? substr($this->jam_selesai, 0, 5) : null;
+
+        // Selesai lebih kecil dari mulai = lewat tengah malam
+        return $mulai . ($selesai ? ' - ' . $selesai . ($selesai < $mulai ? ' (+1 hari)' : '') : '');
     }
 }

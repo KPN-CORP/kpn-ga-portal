@@ -19,7 +19,7 @@ class OB_KerjaanController extends Controller
         $lantai   = OB_Lantai::pilihan();
         $lantaiId = (int) $request->query('lantai');
 
-        $kerjaan = OB_Kerjaan::with(['lantai', 'kategori', 'metode', 'jenis'])
+        $kerjaan = OB_Kerjaan::with(['lantai', 'kategori', 'metode', 'jenis', 'petugas'])
             ->when($lantaiId, fn ($q) => $q->whereHas('lantai', fn ($l) => $l->where('OB_lantai.id', $lantaiId)))
             ->orderByDesc('aktif')->orderBy('nama')->get();
 
@@ -28,12 +28,12 @@ class OB_KerjaanController extends Controller
 
     public function create(Request $request)
     {
-        return $this->form(new OB_Kerjaan(['shift' => 'keduanya', 'frekuensi' => 'harian', 'aktif' => true]), [(int) $request->query('lantai')]);
+        return $this->form(new OB_Kerjaan(['shift' => 'keduanya', 'frekuensi' => 'harian', 'aktif' => true]), [(int) $request->query('lantai')], []);
     }
 
     public function edit(OB_Kerjaan $kerjaan)
     {
-        return $this->form($kerjaan, $kerjaan->lantai->pluck('id')->all());
+        return $this->form($kerjaan, $kerjaan->lantai->pluck('id')->all(), $kerjaan->petugas->pluck('id')->all());
     }
 
     public function store(Request $request)
@@ -75,11 +75,13 @@ class OB_KerjaanController extends Controller
             ->with('success', count($baru) . ' kerjaan disalin.');
     }
 
-    private function form(OB_Kerjaan $kerjaan, array $dipilih)
+    private function form(OB_Kerjaan $kerjaan, array $dipilih, array $petugas)
     {
         return view('OB_monitoring.OB_kerjaan_form', [
             'kerjaan'  => $kerjaan,
             'dipilih'  => $dipilih,
+            'petugas'  => $petugas,
+            'ob'       => OB_Kerjaan::daftarOb($petugas),
             'lantai'   => OB_Lantai::pilihan($dipilih),
             'kategori' => OB_Master::pilihan('kategori', [$kerjaan->kategori_id]),
             'metode'   => OB_Master::pilihan('metode', [$kerjaan->metode_id]),
@@ -100,14 +102,19 @@ class OB_KerjaanController extends Controller
             'frekuensi'   => 'required|in:harian,mingguan',
             'lantai'      => 'required|array|min:1',
             'lantai.*'    => 'integer|exists:OB_lantai,id',
-        ], ['nama.required' => 'Nama kerjaan wajib diisi.', 'lantai.required' => 'Pilih minimal satu lantai.']);
+            // Petugas lama tetap sah walau akses OB-nya sudah dicabut, supaya form bisa disimpan ulang
+            'petugas'     => 'nullable|array',
+            'petugas.*'   => ['integer', Rule::in(OB_Kerjaan::daftarOb($kerjaan->exists ? $kerjaan->petugas()->pluck('users.id')->all() : [])->pluck('id'))],
+        ], ['nama.required' => 'Nama kerjaan wajib diisi.', 'lantai.required' => 'Pilih minimal satu lantai.', 'petugas.*.in' => 'Petugas harus akun yang punya akses OB.']);
 
-        $lantai = $data['lantai'];
-        unset($data['lantai']);
+        $lantai  = $data['lantai'];
+        $petugas = $data['petugas'] ?? [];
+        unset($data['lantai'], $data['petugas']);
 
-        DB::transaction(function () use ($kerjaan, $data, $lantai, $request) {
+        DB::transaction(function () use ($kerjaan, $data, $lantai, $petugas, $request) {
             $kerjaan->fill($data + ['aktif' => $request->boolean('aktif')])->save();
             $kerjaan->lantai()->sync($lantai);
+            $kerjaan->petugas()->sync($petugas);
         });
 
         // "Simpan & tambah lagi" mempercepat input banyak kerjaan di lantai yang sama
