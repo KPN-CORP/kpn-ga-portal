@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Memos;
 
 use App\Http\Controllers\Controller;
 use App\Models\Memos\MemoNumberSetting;
-use App\Models\Memos\MemoReminder;
 use App\Models\Memos\MemoRevision;
 use App\Models\Memos\MemoSignaturePreset;
 use App\Models\Memos\MemoTeam;
+use App\Models\Memos\MemoTemplateReminder;
 use App\Models\Memos\Memos;
 use App\Models\Memos\MemosAttachments;
 use App\Models\Memos\MemosItems;
@@ -73,18 +73,15 @@ class MemosController extends Controller
 
         $signaturePresets = $this->signaturePresetsForUser();
 
-        return view('Memos.Memos.create', compact('memo', 'signer', 'teamLetterhead', 'signaturePresets') + [
-            'remindRange' => MemoReminder::rangeFor($memo, auth()->id()),
-        ]);
+        return view('Memos.Memos.create', compact('memo', 'signer', 'teamLetterhead', 'signaturePresets'));
     }
 
     public function show(Memos $memo)
     {
         $memo->load('items', 'attachments', 'creator', 'revisions.revisedBy');
 
-        $remindRange = MemoReminder::rangeFor($memo, auth()->id());
 
-        return view('Memos.Memos.show', compact('memo', 'remindRange'));
+        return view('Memos.Memos.show', compact('memo'));
     }
 
     // ========== SIMPAN / REVISI / HAPUS ==========
@@ -100,10 +97,6 @@ class MemosController extends Controller
 
         $status = $request->input('status', 'draft');
 
-        if ($error = $this->reminderError($request)) {
-            return $this->jsonError($error, 422);
-        }
-
         try {
             $memo = DB::transaction(function () use ($request, $payload, $status) {
                 // Penandatangan & Jabatan diambil otomatis dari data admin tim, bukan input manual.
@@ -118,12 +111,15 @@ class MemosController extends Controller
 
                 $this->syncItems($memo, $payload['items']);
                 $this->storeAttachments($request, $memo);
-                $this->syncReminder($request, $memo);
 
                 return $memo;
             });
         } catch (\Throwable $e) {
             return $this->failure($e);
+        }
+
+        if ($status === 'submitted') {
+            MemoTemplateReminder::finishAfterSubmit(auth()->id(), $request->integer('template_id'));
         }
 
         return response()->json(['success' => true, 'memo_id' => $memo->id, 'message' => 'Memo tersimpan']);
@@ -154,10 +150,6 @@ class MemosController extends Controller
         $isRevision = $memo->status === 'submitted';
         $targetStatus = $isRevision ? 'submitted' : $request->input('status', 'draft');
 
-        if ($error = $this->reminderError($request, $memo)) {
-            return $this->jsonError($error, 422);
-        }
-
         try {
             DB::transaction(function () use ($request, $memo, $payload, $targetStatus) {
                 // Penandatangan mengikuti PEMBUAT memo (bukan siapa yang sedang merevisi),
@@ -179,10 +171,13 @@ class MemosController extends Controller
                 $memo->items()->delete();
                 $this->syncItems($memo, $payload['items']);
                 $this->storeAttachments($request, $memo);
-                $this->syncReminder($request, $memo);
             });
         } catch (\Throwable $e) {
             return $this->failure($e);
+        }
+
+        if (!$isRevision && $targetStatus === 'submitted') {
+            MemoTemplateReminder::finishAfterSubmit(auth()->id(), $request->integer('template_id'));
         }
 
         return response()->json([
@@ -434,7 +429,8 @@ class MemosController extends Controller
             'status'        => 'in:draft,submitted',
             'attachments'   => 'nullable|array|max:10',
             'attachments.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx|max:5120', // maks 5 MB / file
-        ] + MemoReminder::rules(), MemoReminder::messages());
+            'template_id'   => 'nullable|integer',
+        ]);
     }
 
     /**
@@ -506,30 +502,6 @@ class MemosController extends Controller
             'dynamic_columns_definition' => $payload['dynamic_columns'],
             'keterangan_label'           => $request->keteranganLabel,
         ];
-    }
-
-    /** Pengingat pribadi milik user yang sedang menyimpan memo. */
-    private function reminderError(Request $request, ?Memos $memo = null): ?string
-    {
-        $range = MemoReminder::rangeFrom($request->input('remind_from'), $request->input('remind_until'));
-        if (!MemoReminder::enabled() || !$range) {
-            return null;
-        }
-
-        return MemoReminder::rangeError(
-            $range,
-            $memo?->status === 'submitted' ? MemoReminder::rangeFor($memo, auth()->id()) : null
-        );
-    }
-
-    private function syncReminder(Request $request, Memos $memo): void
-    {
-        if (MemoReminder::enabled() && $request->has('remind_from')) {
-            MemoReminder::setFor($memo, auth()->id(), MemoReminder::rangeFrom(
-                $request->input('remind_from'),
-                $request->input('remind_until')
-            ));
-        }
     }
 
     private function jsonError(string $message, int $status): JsonResponse

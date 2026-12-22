@@ -150,7 +150,7 @@
                     </li>
                     @if(config('memo.reminder'))
                     @php
-                        $memoReminderCount = \App\Models\Memos\MemoReminder::activeCount(auth()->user());
+                        $memoReminderCount = \App\Models\Memos\MemoTemplateReminder::activeCount(auth()->user());
                     @endphp
                     <li>
                         <a href="{{ route('memo-reminders.index') }}" title="Pengingat"

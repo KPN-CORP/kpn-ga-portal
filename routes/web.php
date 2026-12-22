@@ -917,11 +917,10 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/memo-settings/users', [MemoTemplateController::class, 'searchUsers'])->name('memo-settings.users');
             });
 
-            // Pengingat memo: tiap user mengatur miliknya sendiri.
-            Route::post('/memos/{memo}/reminder', [\App\Http\Controllers\Memos\MemoReminderController::class, 'save'])->name('memos.reminder');
+            // Pengingat bulanan per template: tiap user mengatur miliknya sendiri.
             Route::get('/memo-reminders', [\App\Http\Controllers\Memos\MemoReminderController::class, 'index'])->name('memo-reminders.index');
-            Route::post('/memo-reminders/{reminder}/done', [\App\Http\Controllers\Memos\MemoReminderController::class, 'done'])
-                ->whereNumber('reminder')->name('memo-reminders.done');
+            Route::post('/memo-templates/{memoTemplate}/reminder', [\App\Http\Controllers\Memos\MemoReminderController::class, 'save'])->name('memo-templates.reminder');
+            Route::post('/memo-templates/{memoTemplate}/reminder/done', [\App\Http\Controllers\Memos\MemoReminderController::class, 'done'])->name('memo-templates.reminder.done');
 
             // Set tanda tangan: tiap user mengatur miliknya sendiri.
             Route::get('/memo-settings/signatures', [\App\Http\Controllers\Memos\MemoSignaturePresetController::class, 'index'])->name('memo-settings.signatures');

@@ -31,6 +31,9 @@
                         <button type="button" @click="loadTemplate" :disabled="!selectedTemplateId" class="btn-primary disabled:opacity-40">Pakai</button>
                     </div>
                     <p class="text-xs text-amber-600 mt-2" x-show="selectedTemplateId" x-cloak>Menekan “Pakai” akan mengganti isian di bawah dengan isi template.</p>
+                    @if(config('memo.reminder'))
+                    <p class="text-xs text-gray-500 mt-2">Memo rutin tiap bulan? <a href="{{ route('memo-reminders.index') }}" class="text-blue-600 hover:underline">Atur pengingat per template</a></p>
+                    @endif
                     @php $memoSuper = auth()->user()->isMemoSuperadmin(); @endphp
                     <button type="button" @click="tools = !tools" class="mt-3 text-xs text-gray-500 hover:text-gray-700">
                         <i class="fas" :class="tools ? 'fa-chevron-down' : 'fa-chevron-right'"></i> {{ $memoSuper ? 'Kelola template (superadmin)' : 'Kelola template saya' }}
@@ -241,19 +244,6 @@
                         @endif
                     </label>
 
-                    @if(config('memo.reminder'))
-                    <div class="pt-2 border-t">
-                        <label class="lbl" for="remind_from">Ingatkan saya <span class="memo-opt">opsional</span></label>
-                        <div class="flex flex-wrap items-center gap-2 text-sm text-gray-700">
-                            <span>dari</span>
-                            <input type="date" id="remind_from" x-model="form.remind_from" class="inp" style="width:170px">
-                            <span>sampai</span>
-                            <input type="date" id="remind_until" x-model="form.remind_until" :min="form.remind_from" class="inp" style="width:170px" aria-label="Ingatkan sampai tanggal">
-                        </div>
-                        <p class="hint">Selama rentang ini, hanya Anda yang menerima email (tiap hari jam 08:00) dan notifikasi di sidebar. Kosongkan kalau tidak perlu. Berlaku setelah memo disubmit.</p>
-                    </div>
-                    @endif
-
                     <div class="pt-2 border-t">
                         <label class="lbl">Lampiran <span class="memo-opt">PDF / gambar</span></label>
                         <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" @change="handleAttachments" class="w-full text-sm">
@@ -408,8 +398,6 @@ function memoCreator() {
             kepada: @json(isset($memo) ? $memo->kepada : ''),
             dari: @json(isset($memo) ? $memo->dari : ''),
             perihal: @json(isset($memo) ? $memo->perihal : ''),
-            remind_from: @json($remindRange[0] ?? ''),
-            remind_until: @json($remindRange[1] ?? ''),
             instruksi: @json(isset($memo) ? $memo->instruksi : ''),
             bank: @json(isset($memo) ? $memo->bank : ''),
             atas_nama: @json(isset($memo) ? $memo->atas_nama : ''),
@@ -428,6 +416,7 @@ function memoCreator() {
         previewHtml: '',
         templates: [],
         selectedTemplateId: '',
+        appliedTemplateId: '',
         personalCount: 0,
         personalMax: {{ \App\Models\Memos\MemoTemplate::MAX_PER_USER }},
         get selectedTemplate() {
@@ -447,7 +436,13 @@ function memoCreator() {
             this.generatePreview();
             // Tanda tangan default = Admin Tim (signers kosong). Set tanda tangan hanya dipakai kalau dipilih manual.
             this.setupPrint();
-            this.fetchTemplates();
+            this.fetchTemplates().then(() => this.loadTemplateFromUrl());
+        },
+        // Link "Buat memo" dari pengingat: /memos/create?template=ID
+        loadTemplateFromUrl() {
+            const id = new URLSearchParams(window.location.search).get('template');
+            if (this.memoId || !id || !this.templates.some(t => t.id == id)) return;
+            this.$nextTick(() => { this.selectedTemplateId = id; this.loadTemplate(); });
         },
         async fetchTemplates() {
             try {
@@ -463,6 +458,7 @@ function memoCreator() {
         loadTemplate() {
             const t = this.templates.find(t => t.id == this.selectedTemplateId);
             if (!t) return;
+            this.appliedTemplateId = t.id;
             this.form.kepada = t.kepada || '';
             this.form.dari = t.dari || '';
             this.form.perihal = t.perihal || '';
@@ -742,6 +738,7 @@ function memoCreator() {
             let payload = {
                 ...this.form,
                 status: status,
+                template_id: this.appliedTemplateId,
                 keteranganLabel: this.keteranganLabel,
                 dynamicColumns: this.dynamicCols.map(c => c.name),
                 tagihan_source_column: this.tagihanSourceIndices.map(i => this.dynamicCols[i].name),

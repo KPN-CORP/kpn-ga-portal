@@ -2,103 +2,105 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Memos\MemoReminder;
+use App\Models\Memos\MemoTemplateReminder;
+use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Email pengingat memo: 1 email per hari selama rentangnya, hanya ke user yang memasangnya.
- * Dijadwalkan sekali sehari. Email yang gagal tidak ditandai terkirim, jadi aman dijalankan ulang manual.
+ * Email pengingat template memo: 1 email per user per hari, berisi semua template yang sedang
+ * masuk rentang pengingatnya. Dijadwalkan sekali sehari. Email yang gagal tidak ditandai
+ * terkirim, jadi aman dijalankan ulang manual.
  */
 class SendMemoReminders extends Command
 {
     protected $signature = 'memo:send-reminders {--dry-run : Tampilkan penerima tanpa mengirim}';
-    protected $description = 'Kirim email pengingat memo hari ini ke user yang memasangnya';
+    protected $description = 'Kirim email pengingat bulanan template memo ke user yang memasangnya';
 
     public function handle(): int
     {
-        if (!MemoReminder::enabled()) {
+        if (!MemoTemplateReminder::enabled()) {
             $this->info('Pengingat memo tidak aktif.');
             return self::SUCCESS;
         }
 
-        $dry = (bool) $this->option('dry-run');
-
-        // User yang aksesnya ke memo sudah dicabut tidak diemail.
-        $reminders = MemoReminder::with('memo.creator:id,name', 'user')
-            ->active()->notEmailedToday()
-            ->whereHas('memo', fn ($m) => $m->where('status', 'submitted'))
-            ->get()
-            ->filter(fn ($r) => filled($r->user?->email) && $r->user->can('view', $r->memo));
-
-        if (!$dry && $reminders->isNotEmpty() && !$this->loadMailer()) {
-            $this->error('Pengirim email tidak ditemukan di server ini.');
-            return self::FAILURE;
-        }
-
+        $today = today()->toDateString();
+        $userIds = MemoTemplateReminder::all()->filter->isActive()->pluck('user_id')->unique();
         $sent = $failed = 0;
 
-        foreach ($reminders as $reminder) {
-            $user = $reminder->user;
+        foreach (User::whereIn('id', $userIds)->get() as $user) {
+            // Akses e-Memo atau templatenya sudah dicabut: tidak diemail.
+            if (blank($user->email) || $user->cannot('viewAny', \App\Models\Memos\Memos::class)) {
+                continue;
+            }
 
-            if ($dry) {
-                $this->line("{$reminder->memo->memo_number} -> {$user->email}");
+            $reminders = MemoTemplateReminder::activeFor($user)
+                ->filter(fn ($r) => $r->last_emailed_on?->toDateString() !== $today);
+
+            if ($this->option('dry-run')) {
+                $reminders->each(fn ($r) => $this->line("{$user->email} <- {$r->template->name}"));
                 continue;
             }
 
             // Tandai sebelum mengirim, supaya dua proses tidak mengirim email ganda.
-            $claimed = MemoReminder::whereKey($reminder->id)->active()->notEmailedToday()
-                ->update(['last_emailed_on' => today()->toDateString()]);
-            if (!$claimed) {
+            $claimed = $reminders->filter(fn ($r) => MemoTemplateReminder::whereKey($r->id)
+                ->where(fn ($q) => $q->whereNull('last_emailed_on')->orWhere('last_emailed_on', '<', $today))
+                ->update(['last_emailed_on' => $today]) === 1);
+
+            if ($claimed->isEmpty()) {
                 continue;
             }
 
-            try {
-                $ok = (bool) kirimEmail($user->email, $user->name, $this->subject($reminder), $this->body($reminder, $user->name));
-            } catch (\Throwable $e) {
-                $ok = false;
-                Log::error('Email pengingat memo gagal: ' . $e->getMessage());
-            }
-
-            if ($ok) {
+            if ($this->send($user, $claimed)) {
                 $sent++;
             } else {
                 $failed++;
-                MemoReminder::whereKey($reminder->id)->update(['last_emailed_on' => null]);
+                MemoTemplateReminder::whereKey($claimed->pluck('id')->all())->update(['last_emailed_on' => null]);
             }
         }
 
         if ($sent || $failed) {
             Log::info('Pengingat memo', compact('sent', 'failed'));
         }
-        $this->info("Pengingat belum terkirim hari ini: {$reminders->count()}, terkirim: {$sent}, gagal: {$failed}");
+        $this->info("Email pengingat memo terkirim: {$sent}, gagal: {$failed}");
 
         return $failed ? self::FAILURE : self::SUCCESS;
     }
 
-    private function loadMailer(): bool
+    /** BCC dari config; tidak dikirim kalau penerimanya alamat yang sama (supaya tidak dobel). */
+    private function bcc(string $to): string
     {
-        if (!function_exists('kirimEmail') && is_file(config('memo.email_helper'))) {
-            require_once config('memo.email_helper');
+        $bcc = trim((string) config('memo.reminder_bcc'));
+
+        return strcasecmp($bcc, trim($to)) === 0 ? '' : $bcc;
+    }
+
+    private function send(User $user, Collection $reminders): bool
+    {
+        try {
+            if (!function_exists('kirimEmail')) {
+                require_once config('memo.email_helper');
+            }
+
+            $subject = $reminders->count() === 1
+                ? 'Pengingat: ' . $reminders->first()->template->name
+                : "Pengingat: {$reminders->count()} memo rutin";
+
+            return (bool) kirimEmail(
+                $user->email,
+                $user->name,
+                mb_substr('[E-Memo] ' . preg_replace('/\s+/', ' ', $subject), 0, 200),
+                view('Memos.Reminders.email', [
+                    'name' => $user->name,
+                    'reminders' => $reminders,
+                    'url' => rtrim(config('app.url'), '/'),
+                ])->render(),
+                $this->bcc($user->email)
+            );
+        } catch (\Throwable $e) {
+            Log::error('Email pengingat memo gagal: ' . $e->getMessage());
+            return false;
         }
-
-        return function_exists('kirimEmail');
-    }
-
-    private function subject(MemoReminder $reminder): string
-    {
-        $perihal = preg_replace('/\s+/', ' ', $reminder->memo->perihal);
-
-        return mb_substr("[E-Memo] Pengingat: {$reminder->memo->memo_number} - {$perihal}", 0, 200);
-    }
-
-    private function body(MemoReminder $reminder, ?string $name): string
-    {
-        return view('Memos.Reminders.email', [
-            'reminder' => $reminder,
-            'memo' => $reminder->memo,
-            'name' => $name,
-            'url' => rtrim(config('app.url'), '/') . '/memo-reminders',
-        ])->render();
     }
 }
