@@ -32,7 +32,29 @@ class OB_Setting extends Model
         'jam_siang_akhir'     => '06:00', // lembur shift Siang sampai jam ini (esok hari) tetap tercatat di tanggal kerja kemarin
     ];
 
+    /** Identitas vendor outsourcing untuk sampul & tanda tangan PDF Laporan Sabtu. Kosong = baris tidak dicetak. */
+    public const VENDOR = [
+        'vendor_nama'       => '', // judul sampul, dicetak apa adanya
+        'vendor_gm'         => '',
+        'vendor_om'         => '',
+        'vendor_supervisor' => '', // nama supervisor bawaan saat membuat laporan baru
+        'vendor_pelapor'    => '', // "Dilaporkan Oleh" & nama tanda tangan; kosong = nama supervisor laporan
+        'vendor_jabatan'    => '', // jabatan di bawah tanda tangan; kosong = "Supervisor - {nama vendor}"
+    ];
+
     private static ?array $cache = null;
+
+    public static function vendor(): array
+    {
+        return array_merge(self::VENDOR, static::whereIn('kunci', array_keys(self::VENDOR))->pluck('nilai', 'kunci')->map(fn ($v) => $v ?? '')->all());
+    }
+
+    public static function simpanVendor(array $data): void
+    {
+        foreach (array_intersect_key($data, self::VENDOR) as $k => $v) {
+            static::updateOrCreate(['kunci' => $k], ['nilai' => trim((string) $v)]);
+        }
+    }
 
     /** Kategori GA Report tujuan sinkron, null bila belum dipilih. */
     public static function gaKategoriId(): ?int

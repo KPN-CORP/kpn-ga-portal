@@ -70,6 +70,8 @@
 .ob-ctx small{display:block;font-size:12.5px;opacity:.85;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .ob-ctx b{display:block;font-size:22px;line-height:1.2}
 .ob-ctx a{color:#fff;font-weight:600;font-size:13px;border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:7px 12px;text-decoration:none}
+.ob-ident summary{cursor:pointer;list-style:revert}.ob-ident summary .fd-mt{margin-left:6px}
+.ob-vprev{background:var(--bg,#f4f6f5);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .ob-sticky{position:sticky;top:8px;z-index:5;box-shadow:0 4px 14px rgba(14,27,24,.06)}
 .ob-kirim{min-height:52px!important;font-size:15px}
 @media(min-width:768px){.ob-kirim{width:100%!important;align-self:stretch!important}}

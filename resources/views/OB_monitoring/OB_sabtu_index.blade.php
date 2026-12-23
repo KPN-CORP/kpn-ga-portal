@@ -10,6 +10,31 @@
         </div>
         <button class="fd-btn block">Mulai isi</button>
     </form>
+    <details class="fd-sec ob-ident" @if(!$vendor['vendor_nama'] || $errors->hasAny(array_keys($vendor))) open @endif>
+        <summary><b>Identitas di PDF</b> <span class="fd-mt">{{ $vendor['vendor_nama'] ?: 'belum diisi' }}{{ $vendor['vendor_gm'] ? ' · GM ' . $vendor['vendor_gm'] : '' }}</span></summary>
+        <form class="ob-stack" method="POST" action="{{ route('OB_sabtu.identitas') }}" style="margin-top:12px">
+            @csrf @method('PUT')
+            <p class="fd-mt" style="margin:0">Dicetak di sampul dan tanda tangan PDF. Area dan tanggal diambil dari tiap laporan.</p>
+            @php($vv = fn ($k) => old($k, $vendor[$k]))
+            <label class="fd-l">Judul sampul (nama perusahaan)<input class="fd-in" name="vendor_nama" maxlength="100" placeholder="PT MAHA SAMAGATA LESTARI" value="{{ $vv('vendor_nama') }}"></label>
+            <div class="ob-g2">
+                <label class="fd-l">General Manager<input class="fd-in" name="vendor_gm" maxlength="100" placeholder="kosong = tidak dicetak" value="{{ $vv('vendor_gm') }}"></label>
+                <label class="fd-l">Operation Manager<input class="fd-in" name="vendor_om" maxlength="100" placeholder="kosong = tidak dicetak" value="{{ $vv('vendor_om') }}"></label>
+            </div>
+            <label class="fd-l"><span>Supervisor <small class="fd-mt">nama bawaan saat membuat laporan baru; tetap bisa diubah per laporan</small></span><input class="fd-in" name="vendor_supervisor" maxlength="100" placeholder="kosong = nama akun yang membuat" value="{{ $vv('vendor_supervisor') }}"></label>
+            <label class="fd-l"><span>Dilaporkan oleh <small class="fd-mt">juga nama di tanda tangan</small></span><input class="fd-in" name="vendor_pelapor" maxlength="100" placeholder="kosong = sama dengan supervisor laporan" value="{{ $vv('vendor_pelapor') }}"></label>
+            <label class="fd-l">Jabatan di tanda tangan<input class="fd-in" name="vendor_jabatan" maxlength="150" placeholder="kosong = Supervisor - {judul sampul}" value="{{ $vv('vendor_jabatan') }}"></label>
+
+            <div class="ob-vprev">
+                <b>Contoh di PDF</b>
+                <div>{{ $vv('vendor_nama') ?: '(judul sampul kosong)' }}</div>
+                <div>General Manager : {{ $vv('vendor_gm') ?: '-' }} &nbsp;·&nbsp; Operation Manager : {{ $vv('vendor_om') ?: '-' }}</div>
+                <div>Supervisor : {{ $vv('vendor_supervisor') ?: auth()->user()->name }} &nbsp;·&nbsp; Dilaporkan Oleh : {{ $vv('vendor_pelapor') ?: ($vv('vendor_supervisor') ?: auth()->user()->name) }}</div>
+                <div>Tanda tangan: {{ $vv('vendor_pelapor') ?: ($vv('vendor_supervisor') ?: auth()->user()->name) }} / {{ $vv('vendor_jabatan') ?: 'Supervisor' . ($vv('vendor_nama') ? ' - ' . $vv('vendor_nama') : '') }}</div>
+            </div>
+            <button class="fd-btn block">Simpan identitas</button>
+        </form>
+    </details>
     <div class="fd-lst">
         <div class="fd-dsk">
             <table class="fd-tbl">
