@@ -105,7 +105,7 @@
                     </div>
                     <div class="min-w-0">
                         <h1 class="text-lg font-bold text-gray-800 leading-tight truncate">GA Portal</h1>
-                        <p class="text-xs text-gray-500 tracking-wide">Messenger</p>
+                        <p class="text-xs text-gray-500 tracking-wide">General Affairs</p>
                     </div>
                 </div>
             </div>
