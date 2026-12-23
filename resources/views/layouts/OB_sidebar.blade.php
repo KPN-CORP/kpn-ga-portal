@@ -266,7 +266,7 @@
     });
 </script>
 
-<script src="{{ asset('OB_assets/OB_script.js') }}?v={{ @filemtime(public_path('OB_assets/OB_script.js')) }}"></script>
+@include('OB_monitoring.OB_script')
 @stack('scripts')
 </body>
 </html>
