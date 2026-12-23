@@ -34,18 +34,24 @@
         -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
         border-bottom-color: #dcdcdc; box-shadow: 0 2px 8px rgba(0,0,0,.05);
     }
-    .w11-bar span { font-size: .95rem; font-weight: 600; color: #1b1b1b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(6px); transition: opacity .15s ease, transform .15s ease; }
-    .w11-bar.is-scrolled span, .w11-bar.is-titled span { opacity: 1; transform: none; }
+    .w11-bar > span { font-size: .95rem; font-weight: 600; color: #1b1b1b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(6px); transition: opacity .15s ease, transform .15s ease; }
+    .w11-bar.is-scrolled > span, .w11-bar.is-titled > span { opacity: 1; transform: none; }
+    /* [BARU] judul kepanjangan: tulisan berjalan bolak-balik (jeda di ujung), bukan terpotong "..." */
+    .w11-bar .w11-jalan { display: inline-block; }
+    .w11-bar > span.is-jalan { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
+    .w11-bar > span.is-jalan .w11-jalan { animation: w11-jalan var(--w11-durasi, 8s) ease-in-out infinite alternate; }
+    @keyframes w11-jalan { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--w11-geser, 0)); } }
     .w11-bar span .w11-modul { font-weight: 400; color: #5f5f5f; }          /* [BARU] nama modul sebelum judul */
     /* [BARU] tanggal hari ini: hanya tampil saat di-scroll */
     .w11-bar .w11-date { margin-left: auto; padding-left: 1rem; flex: none; font-size: .8125rem; font-weight: 400; color: #5f5f5f; }
     .w11-bar.is-titled:not(.is-scrolled) .w11-date { opacity: 0; transform: translateY(6px); }
-    html.w11 main { padding-top: 1.5rem !important; }                      /* [UBAH] bar tidak lagi memakan tempat */
+    html.w11 main:not(main main) { padding-top: 1.5rem !important; }                    /* [UBAH] bar tidak lagi memakan tempat */
     @media (max-width: 1023px) {
         html.w11 { --w11-bar-h: 4rem; }
         .w11-bar { padding-left: 4.5rem; padding-right: 1rem; }
         html.w11 .mobile-toggle, html.w11 #sidebar-toggle { top: .625rem; }
-        html.w11 main { padding-top: 4.5rem !important; }                   /* [BARU] konten tidak tertutup tombol menu HP */
+        html.w11 main:not(main main) { padding-top: 4.5rem !important; }                /* [BARU] konten tidak tertutup tombol menu HP */
+        .w11-bar .w11-date { display: none; }                               /* [BARU] HP: tanpa tanggal, ruang untuk judul */
     }
     /* panel/header sticky milik halaman berhenti di bawah bar, bukan tertutup */
     html.w11 main [style*="position:sticky"], html.w11 #fdPanel, html.w11 .fd-panel { top: calc(var(--w11-bar-h) + .5rem) !important; }
@@ -84,7 +90,11 @@
     html.w11 .sb-fly-dark { background: rgba(249,249,249,.92); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid var(--w11-line); box-shadow: 0 8px 24px rgba(0,0,0,.14); border-radius: .5rem; }
     html.w11 .sb-fly-title { color: #5f5f5f; }
 
-    @media (prefers-reduced-motion: reduce) { .w11-bar, .w11-bar span { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) {
+        .w11-bar, .w11-bar span { transition: none !important; }
+        .w11-bar > span.is-jalan { text-overflow: ellipsis; -webkit-mask-image: none; mask-image: none; }
+        .w11-bar > span.is-jalan .w11-jalan { animation: none; }
+    }
     @media print { .w11-bar { display: none; } }
 </style>
 <script>
@@ -102,6 +112,9 @@
         bar.className = 'w11-bar';
         var label = document.createElement('span');
         label.setAttribute('aria-hidden', 'true');
+        var jalan = document.createElement('span');                        // [BARU] isi yang digeser saat kepanjangan
+        jalan.className = 'w11-jalan';
+        label.appendChild(jalan);
         // judul: section title -> <h1> halaman -> menu sidebar yang aktif
         var bersih = function (t) { return (t || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim(); };
         // nama aplikasi / modul saja bukan judul halaman
@@ -118,9 +131,9 @@
             var m = document.createElement('span');
             m.className = 'w11-modul';
             m.textContent = modul + ' \u00B7 ';
-            label.appendChild(m);
+            jalan.appendChild(m);
         }
-        label.appendChild(document.createTextNode(judul));
+        jalan.appendChild(document.createTextNode(judul));
         document.title = judul === 'GA Portal' ? judul : judul + (modul ? ' \u00B7 ' + modul : '') + ' - GA Portal';
         // halaman tanpa <h1>: judul di bar selalu tampil
         if (!h1) bar.classList.add('is-titled');
@@ -133,6 +146,21 @@
         } catch (e) { tgl.textContent = new Date().toLocaleDateString(); }
         bar.appendChild(tgl);
         main.parentElement.insertBefore(bar, main);
+
+        // [BARU] cek kepanjangan: geser sejauh kelebihannya, kecepatan ~40px/detik (+ jeda di kedua ujung)
+        var cekPanjang = function () {
+            label.classList.remove('is-jalan');
+            var lebih = jalan.scrollWidth - label.clientWidth;
+            if (lebih > 4) {
+                lebih += 16;                                                 // sedikit lewat supaya huruf terakhir tidak tertutup pudar
+                label.style.setProperty('--w11-geser', -lebih + 'px');
+                label.style.setProperty('--w11-durasi', Math.max(4, lebih / 40 / 0.7) + 's');
+                label.classList.add('is-jalan');
+            }
+        };
+        cekPanjang();
+        if (window.ResizeObserver) new ResizeObserver(cekPanjang).observe(bar);
+        else window.addEventListener('resize', cekPanjang);
 
         var sync = function () { bar.classList.toggle('is-scrolled', window.scrollY > 4); };
         window.addEventListener('scroll', sync, { passive: true });
