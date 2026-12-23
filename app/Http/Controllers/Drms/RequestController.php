@@ -47,11 +47,6 @@ class RequestController extends Controller
         return view('drms.requests.index', compact('requests'));
     }
 
-    public function create()
-    {
-        return view('drms.requests.create');
-    }
-
     public function store(Request $request)
     {
         $rules = [

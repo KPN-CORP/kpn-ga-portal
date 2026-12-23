@@ -28,7 +28,6 @@ use App\Http\Controllers\MenuInformationController;
 use App\Http\Controllers\Apartemen\UserController;
 use App\Http\Controllers\Apartemen\AdminController;
 use App\Http\Controllers\Apartemen\AssignController;
-use App\Http\Controllers\Apartemen\DetailController;
 use App\Http\Controllers\TrackFotoController;
 use App\Http\Controllers\Founddesk\FounddeskController;
 use App\Http\Controllers\Founddesk\FounddeskDispositionController;
@@ -355,7 +354,6 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['auth'])->prefix('drms')->name('drms.')->group(function () {
         // ===== REQUESTS =====
         Route::get('requests', [RequestController::class, 'index'])->name('requests.index');
-        Route::get('requests/create', [RequestController::class, 'create'])->name('requests.create');
         Route::post('requests', [RequestController::class, 'store'])->name('requests.store');
         Route::get('requests/{driverRequest}', [RequestController::class, 'show'])->name('requests.show');
         Route::post('requests/{driverRequest}/cancel', [RequestController::class, 'cancel'])->name('requests.cancel');
@@ -626,15 +624,6 @@ Route::middleware(['auth'])->group(function () {
 
             Route::get('/calendar-events', [AdminController::class, 'calendarEvents'])->name('apartemen.admin.calendar.events');
         });
-
-    Route::middleware('apartemen.access:apt_detail')->group(function () {
-        Route::get('/detail/{unit_id}', [DetailController::class, 'show'])->name('apartemen.detail');
-    });
-
-    Route::middleware('apartemen.access:apt_history')->group(function () {
-        // Memakai controller (closure lama memanggil view tanpa data $units / $apartements).
-        Route::get('/history', [DetailController::class, 'history'])->name('apartemen.history');
-    });
 });
 
     Route::middleware(['auth', 'setting.access'])
