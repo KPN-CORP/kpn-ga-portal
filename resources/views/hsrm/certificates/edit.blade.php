@@ -6,7 +6,7 @@
 @section('content')
 @include('hsrm.partials.revision-banner', ['record' => $cert])
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow-sm border">
-    <form action="{{ route('hsrm.certificates.update', $cert) }}" method="POST" enctype="multipart/form-data">
+    <form action="{{ route('hsrm.certificates.update', $cert) }}" method="POST" enctype="multipart/form-data" id="certificate-edit-form">
         @csrf
         @method('PUT')
 
@@ -312,4 +312,5 @@
         }
     });
 </script>
+@include('hsrm.partials.submit-once', ['formId' => 'certificate-edit-form'])
 @endsection

@@ -13,6 +13,7 @@
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-xl soft-shadow border soft-border">
     <form action="{{ route('hsrm.equipments.store') }}" method="POST" enctype="multipart/form-data" id="equipment-form">
         @csrf
+        <input type="hidden" name="_submit_token" value="{{ \Illuminate\Support\Str::uuid() }}">
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             {{-- Business Unit (disabled, auto-filled) --}}
@@ -349,4 +350,5 @@
         setTimeout(validateArea, 100);
     });
 </script>
+@include('hsrm.partials.submit-once', ['formId' => 'equipment-form'])
 @endsection

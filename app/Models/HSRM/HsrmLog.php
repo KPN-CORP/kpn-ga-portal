@@ -39,6 +39,7 @@ class HsrmLog extends Model
         'revision'           => ['Revision requested', 'revision', 'bg-red-100 text-red-800', 'Revision'],
         'reject_update'      => ['Update rejected', 'revision', 'bg-gray-200 text-gray-800', 'Rejected'],
         'delete'             => ['Deleted', 'updated', 'bg-gray-200 text-gray-800', 'Deleted'],
+        'delete_duplicate'   => ['Deleted as duplicate', 'updated', 'bg-gray-200 text-gray-800', 'Deleted'],
         'auto_valid'         => ['Recommendation set automatically', 'system', 'bg-indigo-100 text-indigo-800', 'System'],
         'auto_clear_expired' => ['Expired date cleared automatically', 'system', 'bg-indigo-100 text-indigo-800', 'System'],
     ];
@@ -47,7 +48,7 @@ class HsrmLog extends Model
     private const IGNORED_FIELDS = [
         'id', 'created_at', 'updated_at', 'created_by', 'updated_by', 'approved_by', 'approved_at',
         'pending_action', 'previous_data', 'old_attachments', 'last_expiry_reminder',
-        'last_reminder_milestone', 'revision_notified_at', 'revision_reason', 'business_unit_id',
+        'last_reminder_milestone', 'revision_notified_at', 'new_notified_at', 'revision_reason', 'business_unit_id',
     ];
 
     private const FIELD_LABELS = [
