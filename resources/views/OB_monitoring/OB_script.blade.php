@@ -1,3 +1,6 @@
+{{-- Script Monitoring OB (dulu public/OB_assets/OB_script.js). Disisipkan langsung lewat layout supaya ikut ter-deploy bersama view. --}}
+<script>
+@verbatim
 (function () {
     const csrf = document.querySelector('meta[name=csrf-token]').content;
 
@@ -142,3 +145,5 @@
     });
     nomori();
 })();
+@endverbatim
+</script>
