@@ -292,4 +292,5 @@
         });
     });
 </script>
+@include('hsrm.partials.submit-once', ['formId' => 'equipment-form'])
 @endsection

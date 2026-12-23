@@ -4,6 +4,7 @@ namespace App\Http\Controllers\HSRM;
 
 use App\Http\Controllers\Controller;
 use App\Helpers\HsrmRole;
+use App\Support\HsrmDuplicate;
 use App\Models\HSRM\HsrmEquipment;
 use App\Models\HSRM\HsrmEquipmentQuota;
 use App\Models\HSRM\HsrmEquipmentType;
@@ -218,6 +219,14 @@ class HsrmEquipmentController extends Controller
 
         // Kuota untuk tipe peralatan ini TIDAK lagi memblokir pembuatan data.
         // Data tetap bisa disimpan walau kuota sudah penuh (admin maupun PIC).
+
+        // Peralatan tidak dicek kembarannya (unit sama persis memang bisa banyak),
+        // hanya kiriman ganda dari form yang sama yang ditolak.
+        if (!HsrmDuplicate::claimSubmitToken($request->input('_submit_token'))) {
+            return redirect()->route('hsrm.equipments.index')
+                ->with('success', 'Data ini sudah tersimpan sebelumnya (kiriman ganda diabaikan).');
+        }
+        unset($data['_submit_token']);
 
         $data['created_by'] = $user->id;
         // PIC: admin boleh pilih manual lewat dropdown (pic_user_id dari form).

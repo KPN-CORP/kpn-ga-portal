@@ -1039,6 +1039,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('admin/quotas/update', [App\Http\Controllers\HSRM\HsrmQuotaController::class, 'update'])->name('admin.quotas.update');
         Route::get('admin/quotas/export', [App\Http\Controllers\HSRM\HsrmQuotaController::class, 'export'])->name('admin.quotas.export');
 
+        // === Data Ganda (hanya user yang diceklis hsrm_data_ganda di Setting Access) ===
+        Route::get('duplicates', [App\Http\Controllers\HSRM\HsrmDuplicateController::class, 'index'])->name('duplicates.index');
+        Route::delete('duplicates/{type}/{id}', [App\Http\Controllers\HSRM\HsrmDuplicateController::class, 'destroy'])
+            ->whereIn('type', ['certificate', 'equipment'])->whereNumber('id')->name('duplicates.destroy');
+
         // === Superadmin: Role Access ===
         // Nama route akhir: hsrm.superadmin.access.index / .store / .update / .destroy
         Route::prefix('superadmin')->name('superadmin.')->group(function () {

@@ -60,6 +60,31 @@ class HsrmRole
         return in_array(self::current(), [self::SUPERADMIN, self::ADMIN, self::PIC], true);
     }
 
+    /**
+     * Boleh membuka halaman "Data Ganda" dan menghapus data dobel.
+     * Hanya user yang diceklis hsrm_data_ganda di Setting Access (tb_access_menu), apa pun role HSRM-nya.
+     * Kolom dibuat oleh database/sql/2026_12_23_tb_access_menu_hsrm_data_ganda.sql; sebelum itu tidak ada yang boleh.
+     */
+    public static function canManageDuplicates(): bool
+    {
+        static $cache = [];
+
+        $user = auth()->user();
+        if (!$user || !$user->username) {
+            return false;
+        }
+        return $cache[$user->username] ??= (function () use ($user) {
+            try {
+                return \Illuminate\Support\Facades\DB::table('tb_access_menu')
+                    ->where('username', $user->username)
+                    ->where('hsrm_data_ganda', 1)
+                    ->exists();
+            } catch (\Throwable $e) {
+                return false; // kolom belum dibuat
+            }
+        })();
+    }
+
     public static function abortUnlessCanWrite(string $message = 'Your role has view-only access.'): void
     {
         if (!self::canWrite()) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\HSRM;
 
 use App\Http\Controllers\Controller;
 use App\Helpers\HsrmRole;
+use App\Support\HsrmDuplicate;
 use App\Models\HSRM\HsrmCertificate;
 use App\Models\HSRM\HsrmCertificateQuota;
 use App\Models\HSRM\HsrmCertificateType;
@@ -200,6 +201,15 @@ class HsrmCertificateController extends Controller
         // Kuota untuk tipe sertifikat ini TIDAK lagi memblokir pembuatan data.
         // Data tetap bisa disimpan walau kuota sudah penuh (admin maupun PIC).
 
+        if ($dup = HsrmDuplicate::findCertificate($data)) {
+            return back()->withErrors(['nik' => $this->duplicateMessage($dup)])->withInput();
+        }
+        if (!HsrmDuplicate::claimSubmitToken($request->input('_submit_token'))) {
+            return redirect()->route('hsrm.certificates.index')
+                ->with('success', 'Data ini sudah tersimpan sebelumnya (kiriman ganda diabaikan).');
+        }
+        unset($data['_submit_token']);
+
         $data['created_by'] = $user->id;
         // PIC: admin boleh pilih manual lewat dropdown (pic_user_id dari form).
         // Non-admin, atau admin yang tidak memilih PIC, otomatis PIC = orang yang membuat data ini.
@@ -308,6 +318,10 @@ class HsrmCertificateController extends Controller
 
         // Kuota untuk tipe sertifikat ini TIDAK lagi memblokir update data.
         // Data tetap bisa disimpan walau kuota sudah penuh (admin maupun PIC).
+
+        if ($dup = HsrmDuplicate::findCertificate($data, $cert->id)) {
+            return back()->withErrors(['nik' => $this->duplicateMessage($dup)])->withInput();
+        }
 
         $oldData = $cert->toArray();
 
@@ -569,6 +583,27 @@ class HsrmCertificateController extends Controller
         if (!$user->canEditInArea($cert->area_id)) {
             abort(403, 'You are not authorized to edit this certificate.');
         }
+    }
+
+    private function duplicateMessage(HsrmCertificate $dup): string
+    {
+        $status = [
+            HsrmCertificate::STATUS_PENDING  => 'menunggu approval',
+            HsrmCertificate::STATUS_VERIFIED => 'sudah diverifikasi',
+            HsrmCertificate::STATUS_REVISION => 'perlu revisi',
+        ][$dup->status_verif] ?? $dup->status_verif;
+
+        $info = ['status ' . $status];
+        $info[] = $dup->expired_date ? 'berlaku s/d ' . $dup->expired_date->format('d-m-Y') : 'tanpa tanggal expired';
+        if ($dup->created_at) {
+            $info[] = 'diinput ' . $dup->created_at->format('d-m-Y');
+        }
+        if ($pic = optional($dup->pic)->name) {
+            $info[] = 'PIC ' . $pic;
+        }
+
+        return 'Sertifikat dengan nomor, nama dan tipe yang sama sudah ada di area ini (' . implode(', ', $info) . '). '
+            . 'Silakan edit data tersebut, jangan input ulang.';
     }
 
     private function authorizeDelete($cert)

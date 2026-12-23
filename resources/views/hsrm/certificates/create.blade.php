@@ -13,6 +13,7 @@
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow-sm border">
     <form action="{{ route('hsrm.certificates.store') }}" method="POST" enctype="multipart/form-data" id="certificate-form">
         @csrf
+        <input type="hidden" name="_submit_token" value="{{ \Illuminate\Support\Str::uuid() }}">
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             {{-- Business Unit (disabled / terkunci) --}}
@@ -380,4 +381,5 @@
         setTimeout(validateArea, 100);
     });
 </script>
+@include('hsrm.partials.submit-once', ['formId' => 'certificate-form'])
 @endsection

@@ -194,14 +194,20 @@
             </div>
 
             @php
-                // Badge jumlah data berstatus Revision di area milik PIC yang login (bukan total semua area).
-                $revCert = 0;
-                $revEq = 0;
+                // Badge PIC di area miliknya (bukan total semua area):
+                //   merah = Revision (perlu diperbaiki), abu-abu = Pending (menunggu approval).
+                // Satu query per tabel (dikelompokkan per status) karena jalur ke DB lambat.
+                $revCert = $revEq = $pendCert = $pendEq = 0;
                 if (!$canViewAll) {
                     $revAreaIds = auth()->user()->hsrmAreas->pluck('id_area_kerja');
                     if ($revAreaIds->isNotEmpty()) {
-                        $revCert = \App\Models\HSRM\HsrmCertificate::where('status_verif', 'revision')->whereIn('area_id', $revAreaIds)->count();
-                        $revEq = \App\Models\HSRM\HsrmEquipment::where('status_verif', 'revision')->whereIn('area_id', $revAreaIds)->count();
+                        $hitungStatus = fn ($model) => $model::whereIn('area_id', $revAreaIds)
+                            ->whereIn('status_verif', ['revision', 'pending'])
+                            ->groupBy('status_verif')->selectRaw('status_verif, COUNT(*) AS n')->pluck('n', 'status_verif');
+                        $sc = $hitungStatus(\App\Models\HSRM\HsrmCertificate::class);
+                        $se = $hitungStatus(\App\Models\HSRM\HsrmEquipment::class);
+                        $revCert = (int) ($sc['revision'] ?? 0);  $pendCert = (int) ($sc['pending'] ?? 0);
+                        $revEq   = (int) ($se['revision'] ?? 0);  $pendEq   = (int) ($se['pending'] ?? 0);
                     }
                 }
             @endphp
@@ -230,8 +236,15 @@
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.certificates.*') ? 'active' : '' }}">
                             <i class="fas fa-certificate w-5 mr-3 text-gray-400"></i>
                             <span>Certificates & Licence</span>
-                            @if($revCert > 0)
-                                <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5" title="{{ $revCert }} certificate(s) need revision" aria-label="{{ $revCert }} certificates need revision">{{ $revCert }}</span>
+                            @if($revCert > 0 || $pendCert > 0)
+                            <span class="ml-auto flex items-center gap-1">
+                                @if($pendCert > 0)
+                                    <span class="bg-gray-200 text-gray-600 text-xs rounded-full px-2 py-0.5" title="{{ $pendCert }} certificate(s) waiting for approval" aria-label="{{ $pendCert }} certificates pending">{{ $pendCert }}</span>
+                                @endif
+                                @if($revCert > 0)
+                                    <span class="badge-count text-white text-xs rounded-full px-2 py-0.5" title="{{ $revCert }} certificate(s) need revision" aria-label="{{ $revCert }} certificates need revision">{{ $revCert }}</span>
+                                @endif
+                            </span>
                             @endif
                         </a>
                     </li>
@@ -240,8 +253,15 @@
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.equipments.*') ? 'active' : '' }}">
                             <i class="fas fa-fire-extinguisher w-5 mr-3 text-gray-400"></i>
                             <span>Equipments</span>
-                            @if($revEq > 0)
-                                <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5" title="{{ $revEq }} equipment(s) need revision" aria-label="{{ $revEq }} equipments need revision">{{ $revEq }}</span>
+                            @if($revEq > 0 || $pendEq > 0)
+                            <span class="ml-auto flex items-center gap-1">
+                                @if($pendEq > 0)
+                                    <span class="bg-gray-200 text-gray-600 text-xs rounded-full px-2 py-0.5" title="{{ $pendEq }} equipment(s) waiting for approval" aria-label="{{ $pendEq }} equipments pending">{{ $pendEq }}</span>
+                                @endif
+                                @if($revEq > 0)
+                                    <span class="badge-count text-white text-xs rounded-full px-2 py-0.5" title="{{ $revEq }} equipment(s) need revision" aria-label="{{ $revEq }} equipments need revision">{{ $revEq }}</span>
+                                @endif
+                            </span>
                             @endif
                         </a>
                     </li>
@@ -251,18 +271,23 @@
                     {{-- ============================================================ --}}
                     @php
                         $user = auth()->user();
-                        $canApprove = $canViewAll || $user->hsrmUserRoles()->where('can_approve', true)->exists();
+                        $approveRoles = $user->hsrmUserRoles->filter(fn ($r) => (bool) $r->can_approve);
+                        $canApprove = $canViewAll || $approveRoles->isNotEmpty();
 
-                        // Hitung pending hanya untuk area yang bisa di-approve (jika bukan admin)
-                        $pendingCertQuery = \App\Models\HSRM\HsrmCertificate::where('status_verif', 'pending');
-                        $pendingEqQuery   = \App\Models\HSRM\HsrmEquipment::where('status_verif', 'pending');
-
-                        if (!$canViewAll && $canApprove) {
-                            $areaIds = $user->hsrmUserRoles()->where('can_approve', true)->pluck('area_id')->toArray();
-                            $pendingCertQuery->whereIn('area_id', $areaIds);
-                            $pendingEqQuery->whereIn('area_id', $areaIds);
+                        // Pending dipecah: data BARU (pending_action=create) dan PERUBAHAN (update).
+                        // Hanya area yang bisa di-approve (jika bukan admin). Satu query per tabel.
+                        $pendingNew = $pendingCount = 0;
+                        if ($canApprove) {
+                            $areaIds = $approveRoles->pluck('area_id')->all();
+                            foreach ([\App\Models\HSRM\HsrmCertificate::class, \App\Models\HSRM\HsrmEquipment::class] as $model) {
+                                $p = $model::where('status_verif', 'pending')
+                                    ->when(!$canViewAll, fn ($q) => $q->whereIn('area_id', $areaIds))
+                                    ->selectRaw("COUNT(*) AS total, COALESCE(SUM(pending_action = 'create'), 0) AS baru")->first();
+                                $pendingCount += (int) $p->total;
+                                $pendingNew   += (int) $p->baru;
+                            }
                         }
-                        $pendingCount = $pendingCertQuery->count() + $pendingEqQuery->count();
+                        $pendingUpdate = $pendingCount - $pendingNew;
                     @endphp
 
                     @if($canApprove)
@@ -272,7 +297,14 @@
                             <i class="fas fa-check-double w-5 mr-3 text-gray-400"></i>
                             <span>Approvals</span>
                             @if($pendingCount > 0)
-                                <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingCount }}</span>
+                            <span class="ml-auto flex items-center gap-1">
+                                @if($pendingNew > 0)
+                                    <span class="bg-green-600 text-white text-xs rounded-full px-2 py-0.5" title="{{ $pendingNew }} new item(s) waiting for approval" aria-label="{{ $pendingNew }} new items pending">{{ $pendingNew }} new</span>
+                                @endif
+                                @if($pendingUpdate > 0)
+                                    <span class="badge-count text-white text-xs rounded-full px-2 py-0.5" title="{{ $pendingUpdate }} update(s) waiting for approval" aria-label="{{ $pendingUpdate }} updates pending">{{ $pendingUpdate }}</span>
+                                @endif
+                            </span>
                             @endif
                         </a>
                     </li>
@@ -370,6 +402,17 @@
                             </ul>
                         </div>
                     </li>
+
+                    {{-- Data Ganda – hanya user yang diceklis hsrm_data_ganda di Setting Access --}}
+                    @if(\App\Helpers\HsrmRole::canManageDuplicates())
+                    <li>
+                        <a href="{{ route('hsrm.duplicates.index') }}" title="Data Ganda"
+                           class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.duplicates.*') ? 'active' : '' }}">
+                            <i class="fas fa-clone w-5 mr-3 text-gray-400"></i>
+                            <span>Data Ganda</span>
+                        </a>
+                    </li>
+                    @endif
 
                     {{-- Role Access – khusus superadmin --}}
                     @if(\App\Helpers\HsrmRole::isSuperadmin())

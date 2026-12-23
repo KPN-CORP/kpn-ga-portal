@@ -508,10 +508,9 @@ class User extends Authenticatable
         if (session('hsrm_role') === 'admin') {
             return true;
         }
-        return $this->hsrmUserRoles()
-            ->where('area_id', $areaId)
-            ->whereIn('role', ['admin', 'pic'])
-            ->exists();
+        // Baris role user diambil sekali per request (relasi ter-cache), bukan satu query per baris tabel.
+        return $this->hsrmUserRoles
+            ->contains(fn($r) => (string) $r->area_id === (string) $areaId && in_array($r->role, ['admin', 'pic'], true));
     }
 
     public function canApproveInArea($areaId)
@@ -519,10 +518,8 @@ class User extends Authenticatable
         if (session('hsrm_role') === 'admin') {
             return true;
         }
-        return $this->hsrmUserRoles()
-            ->where('area_id', $areaId)
-            ->where('can_approve', true)
-            ->exists();
+        return $this->hsrmUserRoles
+            ->contains(fn($r) => (string) $r->area_id === (string) $areaId && (bool) $r->can_approve);
     }
 
     public function isSuperadminTrack()
