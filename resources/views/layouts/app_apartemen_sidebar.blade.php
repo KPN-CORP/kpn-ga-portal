@@ -117,8 +117,8 @@
                         <img src="{{ asset('KPN123.png') }}" alt="Logo" class="w-6 h-6">
                     </div>
                     <div class="min-w-0">
-                        <h1 class="text-lg font-bold text-gray-800 leading-tight truncate">Apartemen</h1>
-                        <p class="text-xs text-gray-500 tracking-wide">GA Portal</p>
+                        <h1 class="text-lg font-bold text-gray-800 leading-tight truncate">GA Portal</h1>
+                        <p class="text-xs text-gray-500 tracking-wide">General Affairs</p>
                     </div>
                 </div>
             </div>

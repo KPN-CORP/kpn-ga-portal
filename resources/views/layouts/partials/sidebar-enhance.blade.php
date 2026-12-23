@@ -26,6 +26,10 @@
       8. [UBAH v3.4] Animasi dropdown memakai TINGGI ASLI isinya (diukur lewat JS), bukan max-height 600px bawaan layout.
                     Dengan 600px, isi grup yang hanya ~150px membuat animasi terjadi di ruang kosong lalu "mengejutkan"
                     di akhir. Sekarang kotak navy tumbuh/menyusut mulus mengikuti tinggi sebenarnya.
+      9. [UBAH v3.7] Tombol minimize jadi ikon panel kecil di pojok kanan header (bukan bulatan di tepi sidebar).
+                    Tombol hanya tampil saat sidebar terbuka. Saat minimize, klik LOGO untuk membuka lagi.
+                    Label grup sidebar (Navigation, Admin, dst) DIHAPUS di semua layout & semua mode -> menu polos,
+                    jarak ikon rata saat minimize. Ikon & logo rata tengah saat minimize.
     Di-include SEKALI di <head> tiap layout sidebar:
         @include('layouts.partials.sidebar-enhance')                         <- default (STANDAR semua layout): sidebar tetap tampil >= 1024px
         @include('layouts.partials.sidebar-enhance', ['bp' => 1024])         <- sama dengan default; drawer sampai 1023px
@@ -92,8 +96,7 @@
     .sidebar .sidebar-link.active::before { box-shadow: 0 0 10px rgba(var(--accent) / .55); }
     .sidebar nav { scrollbar-width: thin; scrollbar-color: transparent transparent; }
     .sidebar nav:hover { scrollbar-color: rgba(148, 163, 184, .45) transparent; }
-    .sidebar .nav-label { display: flex; align-items: center; gap: .6rem; }
-    .sidebar .nav-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(148, 163, 184, .35), transparent); }
+    .sidebar .nav-label { display: none !important; }                   /* [UBAH v3.7] label grup (Navigation, Admin, dst) dihapus -> menu polos */
 
     /* ============ KOMPONEN MINIMIZE (hanya saat sidebar tampil permanen: html.sb-on) ============ */
     .sb-toggle, .sb-tip, .sb-fly { display: none; }
@@ -114,24 +117,29 @@
     html.sb-ready.sb-on .sidebar { transition: width .1s cubic-bezier(.4, 0, .2, 1), transform .1s cubic-bezier(.4, 0, .2, 1); }
     html.sb-ready.sb-on [class*="ml-64"] { transition: margin-left .1s cubic-bezier(.4, 0, .2, 1) !important; }
 
+    /* [UBAH v3.7] ikon panel kecil di pojok kanan header; hanya saat sidebar terbuka */
     html.sb-on .sb-toggle {
         display: flex; align-items: center; justify-content: center;
-        position: fixed; top: 1.6rem; left: calc(var(--sb-w) - .9rem); z-index: 61;
-        width: 1.8rem; height: 1.8rem; border-radius: 999px; padding: 0;
-        background: #fff; color: rgb(100 116 139); cursor: pointer;
-        border: 1px solid rgba(226, 232, 240, .9);
-        box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
-        opacity: 0;                                                        /* [UBAH v3] muncul halus setelah .sb-ready, tidak "pop" */
+        position: fixed; top: 1.625rem; left: calc(var(--sb-w) - 3rem); z-index: 61;
+        width: 1.75rem; height: 1.75rem; border-radius: .5rem; padding: 0;
+        background: #ede9fe; color: #7c6fc4; cursor: pointer;
+        border: 1px solid #ddd6fe;
+        opacity: 0; visibility: hidden;                                    /* muncul halus setelah .sb-ready */
     }
-    html.sb-ready.sb-on .sb-toggle {                                       /* [BARU v3] transisi tombol hanya setelah .sb-ready */
-        opacity: 1;
-        transition: left .1s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, transform .2s ease, color .2s ease, box-shadow .2s ease;
+    html.sb-ready.sb-on:not(.sb-collapsed) .sb-toggle {
+        opacity: 1; visibility: visible;
+        transition: opacity .15s ease .05s, background-color .15s ease, color .15s ease;
     }
-    html.sb-on .sb-toggle:hover { color: rgb(var(--accent-dark)); box-shadow: 0 4px 14px rgba(var(--accent) / .30); transform: scale(1.1); }
+    html.sb-on .sb-toggle:hover { background: #ddd6fe; color: #5b4fb0; }
     html.sb-on .sb-toggle:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
-    .sb-toggle svg { width: .95rem; height: .95rem; }
-    html.sb-ready .sb-toggle svg { transition: transform .1s ease; }       /* [UBAH v3] */
-    html.sb-collapsed .sb-toggle svg { transform: rotate(180deg); }
+    .sb-toggle svg { width: 1rem; height: 1rem; }
+
+    html.sb-on:not(.sb-collapsed) .sidebar > div:first-child { padding-right: 3.25rem; }   /* nama aplikasi tidak tertimpa ikon */
+
+    /* [BARU v3.7] saat minimize: logo = tombol buka */
+    html.sb-on.sb-collapsed .sidebar .brand-badge { cursor: pointer; transition: box-shadow .15s ease, transform .15s ease; }
+    html.sb-on.sb-collapsed .sidebar .brand-badge:hover { box-shadow: 0 0 0 3px #ddd6fe; transform: scale(1.05); }
+    html.sb-on.sb-collapsed .sidebar .brand-badge:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 
     /* tooltip label */
     html.sb-on .sb-tip {
@@ -172,8 +180,10 @@
     /* ---- mode minimize (rail ikon) ---- */
     html.sb-on.sb-collapsed .sidebar > div:first-child { justify-content: center; padding-left: 0; padding-right: 0; }
     html.sb-on.sb-collapsed .sidebar h1,
-    html.sb-on.sb-collapsed .sidebar h1 + p { display: none; }
-    html.sb-on.sb-collapsed .sidebar .nav-label { visibility: hidden; height: .75rem; margin: 0; padding: 0; }
+    html.sb-on.sb-collapsed .sidebar h1 + p,
+    html.sb-on.sb-collapsed .sidebar > div:first-child :has(> h1) { display: none; }   /* [UBAH v3.7] pembungkus teks brand ikut hilang -> logo di tengah */
+    html.sb-on.sb-collapsed .sidebar nav .sidebar-link > i:first-child,
+    html.sb-on.sb-collapsed .sidebar nav .dropdown-toggle > div > i:first-child { text-align: center; }   /* [BARU v3.7] kolom ikon lurus */
     html.sb-on.sb-collapsed .sidebar nav { padding-left: .75rem; padding-right: .75rem; overflow-x: hidden; }
 
     html.sb-on.sb-collapsed .sidebar nav span:not([class*="badge-count"]),
@@ -250,13 +260,31 @@
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'sb-toggle';
-        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="4"/></svg>';   // [UBAH v3.7] ikon panel
         if (!sidebar.id) sidebar.id = 'sidebar';
         btn.setAttribute('aria-controls', sidebar.id);
         document.body.appendChild(btn);
 
+        // [BARU v3.7] saat minimize, logo menjadi tombol "Buka sidebar"
+        var logo = sidebar.querySelector('.brand-badge');
+        if (logo) {
+            logo.addEventListener('click', function (e) {
+                if (!isOn() || !isCollapsed()) return;
+                e.preventDefault(); e.stopPropagation(); setCollapsed(false);
+            });
+            logo.addEventListener('keydown', function (e) {
+                if ((e.key === 'Enter' || e.key === ' ') && isOn() && isCollapsed()) { e.preventDefault(); setCollapsed(false); }
+            });
+        }
+
         function sync() {
             var c = isCollapsed();
+            if (logo) {
+                var aktif = c && isOn();
+                logo.setAttribute('role', aktif ? 'button' : 'presentation');
+                if (aktif) { logo.tabIndex = 0; logo.title = 'Buka sidebar (Ctrl+B)'; }
+                else { logo.removeAttribute('tabindex'); logo.removeAttribute('title'); }
+            }
             btn.setAttribute('aria-expanded', c ? 'false' : 'true');
             btn.setAttribute('aria-label', c ? 'Buka sidebar' : 'Minimize sidebar');
             btn.title = (c ? 'Buka sidebar' : 'Minimize sidebar') + ' (Ctrl+B)';
@@ -298,7 +326,7 @@
         sync();
 
         // lewat/di bawah breakpoint -> kembali ke perilaku drawer bawaan
-        var onChange = function (e) { root.classList.toggle('sb-on', e.matches); closeFly(); hideTip(); };
+        var onChange = function (e) { root.classList.toggle('sb-on', e.matches); closeFly(); hideTip(); sync(); };
         if (mq.addEventListener) mq.addEventListener('change', onChange); else mq.addListener(onChange);
 
         // samakan title (dipakai tooltip saat minimize) dengan teks menu yang terlihat saat sidebar dibuka

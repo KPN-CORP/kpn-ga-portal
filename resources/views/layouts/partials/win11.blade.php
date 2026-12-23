@@ -2,8 +2,13 @@
     Tampilan model Windows 11 (Fluent) untuk semua layout sidebar.
     - Bar atas menempel: konten "tenggelam" di bawahnya saat di-scroll, lalu muncul garis batas + efek acrylic.
     - Di-include dari sidebar-enhance. Hapus baris @include itu untuk mematikan.
+    - [BARU] Saat di-scroll, tanggal hari ini muncul di kanan bar (bersama judul di kiri).
+    - [BARU] Bar DISEMBUNYIKAN saat halaman di posisi paling atas; muncul (meluncur turun) saat di-scroll.
+      Bar melayang di atas konten (position: fixed), jadi konten tidak bergeser saat bar muncul/hilang.
+    - [BARU] Nama modul (sama dengan judul kotak di dashboard utama, App\Support\ModulAktif) tampil di bar:
+      "E-Stationery · Edit Barang", dan di judul tab: "Edit Barang · E-Stationery - GA Portal".
 --}}
-<script>document.documentElement.classList.add('w11');</script>
+<script>document.documentElement.classList.add('w11'); window.gaModul = @json(\App\Support\ModulAktif::nama());</script>
 <style>
     html.w11 {
         --w11-bg: #f3f3f3; --w11-card: #fff; --w11-line: #e5e5e5; --w11-accent: #0067c0;
@@ -13,12 +18,17 @@
     html.w11 body { background: var(--w11-bg); font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', system-ui, sans-serif; }
 
     /* ---------- bar atas ---------- */
+    /* [UBAH] dulu sticky (selalu memakan tempat & kosong di atas). Sekarang melayang + tersembunyi di posisi atas */
     .w11-bar {
-        position: sticky; top: 0; z-index: 20; height: var(--w11-bar-h);
+        position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--w11-bar-h);
         display: flex; align-items: center; padding: 0 1.5rem;
         background: var(--w11-bg); border-bottom: 1px solid transparent;
-        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+        transform: translateY(-100%); opacity: 0; pointer-events: none;
+        transition: transform .2s ease, opacity .2s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
     }
+    html.sb-on .w11-bar { left: var(--sb-w); }                              /* mulai dari tepi kanan sidebar (ikut minimize) */
+    html.sb-ready.sb-on .w11-bar { transition: transform .2s ease, opacity .2s ease, left .1s cubic-bezier(.4, 0, .2, 1), background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .w11-bar.is-scrolled { transform: none; opacity: 1; pointer-events: auto; }
     .w11-bar.is-scrolled {
         background: rgba(243,243,243,.78);
         -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
@@ -26,11 +36,16 @@
     }
     .w11-bar span { font-size: .95rem; font-weight: 600; color: #1b1b1b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(6px); transition: opacity .15s ease, transform .15s ease; }
     .w11-bar.is-scrolled span, .w11-bar.is-titled span { opacity: 1; transform: none; }
-    html.w11 main { padding-top: .25rem !important; }
+    .w11-bar span .w11-modul { font-weight: 400; color: #5f5f5f; }          /* [BARU] nama modul sebelum judul */
+    /* [BARU] tanggal hari ini: hanya tampil saat di-scroll */
+    .w11-bar .w11-date { margin-left: auto; padding-left: 1rem; flex: none; font-size: .8125rem; font-weight: 400; color: #5f5f5f; }
+    .w11-bar.is-titled:not(.is-scrolled) .w11-date { opacity: 0; transform: translateY(6px); }
+    html.w11 main { padding-top: 1.5rem !important; }                      /* [UBAH] bar tidak lagi memakan tempat */
     @media (max-width: 1023px) {
         html.w11 { --w11-bar-h: 4rem; }
         .w11-bar { padding-left: 4.5rem; padding-right: 1rem; }
         html.w11 .mobile-toggle, html.w11 #sidebar-toggle { top: .625rem; }
+        html.w11 main { padding-top: 4.5rem !important; }                   /* [BARU] konten tidak tertutup tombol menu HP */
     }
     /* panel/header sticky milik halaman berhenti di bawah bar, bukan tertutup */
     html.w11 main [style*="position:sticky"], html.w11 #fdPanel, html.w11 .fd-panel { top: calc(var(--w11-bar-h) + .5rem) !important; }
@@ -69,7 +84,7 @@
     html.w11 .sb-fly-dark { background: rgba(249,249,249,.92); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid var(--w11-line); box-shadow: 0 8px 24px rgba(0,0,0,.14); border-radius: .5rem; }
     html.w11 .sb-fly-title { color: #5f5f5f; }
 
-    @media (prefers-reduced-motion: reduce) { .w11-bar, .w11-bar span { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .w11-bar, .w11-bar span { transition: none !important; } }
     @media print { .w11-bar { display: none; } }
 </style>
 <script>
@@ -96,11 +111,27 @@
         var menu = document.querySelector('.sidebar nav .sidebar-link.active');
         var menuTeks = menu && (menu.querySelector('span:not([class*="badge"])') || menu);
         var judul = dariTab || bersih(h1 && h1.textContent) || bersih(menuTeks && menuTeks.textContent) || bersih(document.title);
-        label.textContent = judul;
-        document.title = judul === 'GA Portal' ? judul : judul + ' - GA Portal';
+        // [BARU] nama modul dari dashboard utama: "E-Stationery · Edit Barang" (tidak ditulis kalau sama dengan judul)
+        var modul = bersih(window.gaModul || '');
+        if (modul && modul.toLowerCase() === judul.toLowerCase()) modul = '';
+        if (modul) {
+            var m = document.createElement('span');
+            m.className = 'w11-modul';
+            m.textContent = modul + ' \u00B7 ';
+            label.appendChild(m);
+        }
+        label.appendChild(document.createTextNode(judul));
+        document.title = judul === 'GA Portal' ? judul : judul + (modul ? ' \u00B7 ' + modul : '') + ' - GA Portal';
         // halaman tanpa <h1>: judul di bar selalu tampil
         if (!h1) bar.classList.add('is-titled');
         bar.appendChild(label);
+        // [BARU] tanggal hari ini (format Indonesia), muncul bersama judul saat di-scroll
+        var tgl = document.createElement('span');
+        tgl.className = 'w11-date';
+        try {
+            tgl.textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+        } catch (e) { tgl.textContent = new Date().toLocaleDateString(); }
+        bar.appendChild(tgl);
         main.parentElement.insertBefore(bar, main);
 
         var sync = function () { bar.classList.toggle('is-scrolled', window.scrollY > 4); };
