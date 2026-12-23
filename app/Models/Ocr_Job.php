@@ -252,7 +252,7 @@ class Ocr_Job extends Model
             }
             if ($selisih > $toleransi) {
                 $beda[] = $nama;
-                $catatan[] = trim($nama . ' berbeda dari input driver. ' . $this->sebab($terbaca[0], $driver));
+                $catatan[] = trim($nama . ' berbeda dari submit driver. ' . $this->sebab($terbaca[0], $driver));
             }
         }
 
@@ -290,13 +290,13 @@ class Ocr_Job extends Model
                 $tanpaDesimal = preg_replace('/[.,]0{1,2}$/', '', $angka);
                 if (in_array($benar, [$digit($angka), $digit($tanpaDesimal)], true)) {
                     return $terbaca === null
-                        ? 'Angka input driver terlihat di foto, tetapi OCR tidak mengenalinya. Kemungkinan besar input driver benar.'
-                        : 'Angka input driver terlihat di foto, tetapi OCR memilih angka lain. Kemungkinan besar input driver benar.';
+                        ? 'Angka submit driver terlihat di foto, tetapi OCR tidak mengenalinya. Kemungkinan besar submit driver benar.'
+                        : 'Angka submit driver terlihat di foto, tetapi OCR memilih angka lain. Kemungkinan besar submit driver benar.';
                 }
             }
         }
         if ($terbaca === null) {
-            return 'Angka input driver tidak ditemukan di foto.';
+            return 'Angka submit driver tidak ditemukan di foto.';
         }
 
         $ocr = $digit($terbaca);

@@ -21,8 +21,8 @@
     ];
     // Kartu ringkasan & filter: [judul, penjelasan singkat, warna angka]
     $kartu = [
-        'benar'  => ['Akurat', 'Hasil OCR sama dengan input driver', 'text-green-600'],
-        'beda'   => ['Berbeda', 'Hasil OCR tidak sama dengan input driver', 'text-red-600'],
+        'benar'  => ['Akurat', 'Hasil OCR sama dengan submit driver', 'text-green-600'],
+        'beda'   => ['Berbeda', 'Hasil OCR tidak sama dengan submit driver', 'text-red-600'],
         'kosong' => ['Tidak Terbaca', 'OCR tidak menemukan angka di foto', 'text-yellow-600'],
         'cek'    => ['Perlu Ditinjau', 'Angka terbaca, tetapi tidak wajar', 'text-orange-600'],
         'gagal'  => ['Gagal Dibaca', 'Terjadi kendala teknis', 'text-red-600'],
@@ -40,7 +40,7 @@
 <div class="container mx-auto">
     <div class="mb-4">
         <h1 class="text-2xl font-bold">Monitor OCR</h1>
-        <p class="text-gray-600 text-sm">Hasil baca foto odometer dan struk BBM, dibandingkan dengan angka yang diinput driver.</p>
+        <p class="text-gray-600 text-sm">Hasil baca foto odometer dan struk BBM, dibandingkan dengan angka yang di-submit driver.</p>
         <p class="text-gray-500 text-xs mt-1">Angka dibaca oleh OCR dari foto. Bila OCR tidak menemukan angkanya, AI dipakai sebagai cadangan (ditandai "Dibantu AI").</p>
     </div>
 
@@ -53,7 +53,7 @@
         {{-- Pembatas uji coba: sebelum tanggal ini input driver belum dicatat, jadi tidak ada pembanding --}}
         <div class="border border-blue-200 bg-blue-50 text-blue-900 rounded-lg p-4 mb-4">
             <p class="font-semibold">Uji coba dengan pembanding dimulai {{ $mulai->isoFormat('D MMM Y, HH:mm') }}</p>
-            <p class="text-sm">Sejak saat itu, angka hasil baca OCR dibandingkan dengan input driver. Foto sebelum waktu tersebut belum memiliki pembanding, sehingga tidak dinilai dan tidak dihitung dalam ringkasan.</p>
+            <p class="text-sm">Sejak saat itu, angka hasil baca OCR dibandingkan dengan submit driver. Foto sebelum waktu tersebut belum memiliki pembanding, sehingga tidak dinilai dan tidak dihitung dalam ringkasan.</p>
             @if($ringkas['lama'] > 0 && $hasil !== 'lama')
                 <a href="{{ route('drms.admin.ocr-monitor', $param + ['hasil' => 'lama']) }}" class="inline-block mt-2 text-sm font-semibold text-blue-700 hover:underline">Lihat {{ $ringkas['lama'] }} foto sebelum pembanding</a>
             @elseif($hasil === 'lama')
@@ -130,7 +130,7 @@
                     <th class="px-4 py-3">Driver &amp; Kendaraan</th>
                     <th class="px-4 py-3">Foto</th>
                     <th class="px-4 py-3">Hasil Baca OCR</th>
-                    <th class="px-4 py-3">Input Driver</th>
+                    <th class="px-4 py-3">Submit Driver</th>
                     <th class="px-4 py-3">Penilaian</th>
                 </tr>
             </thead>
@@ -196,7 +196,7 @@
                             @if($sebelumPembanding)
                                 {{-- Foto sebelum uji coba: tidak dinilai --}}
                                 <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Sebelum Pembanding</span>
-                                <div class="text-xs text-gray-600 mt-1 max-w-xs">Input driver belum dicatat saat foto ini dibaca, jadi hasilnya tidak dinilai.</div>
+                                <div class="text-xs text-gray-600 mt-1 max-w-xs">Submit driver belum dicatat saat foto ini dibaca, jadi hasilnya tidak dinilai.</div>
                             @else
                                 <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium {{ $label[$n['kode']][1] }}">{{ $label[$n['kode']][0] }}</span>
                                 @foreach($n['catatan'] as $m)<div class="text-xs text-gray-600 mt-1 max-w-xs">{{ $m }}</div>@endforeach
@@ -209,7 +209,7 @@
                                         @elseif($j->image_path)
                                             OCR berhasil membaca, tetapi driver tidak mengirim form dengan foto ini.
                                         @else
-                                            Foto lama: input driver tidak tercatat.
+                                            Foto lama: submit driver tidak tercatat.
                                         @endif
                                     </div>
                                 @elseif($n['kode'] === 'gagal' && $j->error)
@@ -228,7 +228,7 @@
 
     <div class="mt-4">{{ $daftar->links() }}</div>
     <div class="text-xs text-gray-500 mt-4 space-y-1">
-        <p><strong>Akurat</strong> berarti angka hasil baca OCR sama dengan input driver; selisih sangat kecil (misalnya pembulatan) tetap dianggap sama.</p>
+        <p><strong>Akurat</strong> berarti angka hasil baca OCR sama dengan submit driver; selisih sangat kecil (misalnya pembulatan) tetap dianggap sama.</p>
         <p><strong>Berbeda</strong> belum tentu kesalahan OCR: bisa juga driver salah ketik. Baca catatan di kolom Penilaian, lalu cocokkan dengan fotonya.</p>
         <p>Driver bisa langsung memakai saran OCR tanpa memeriksanya, jadi hasil <strong>Akurat</strong> tetap perlu dicocokkan dengan foto bila ragu.</p>
         <p><strong>Dibantu AI</strong> berarti OCR tidak menemukan angkanya, lalu AI cadangan membantu membaca dan jawabannya lolos pemeriksaan kewajaran.</p>
