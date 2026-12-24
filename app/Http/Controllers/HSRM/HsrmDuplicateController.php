@@ -11,7 +11,7 @@ use App\Support\HsrmDuplicate;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Halaman "Data Ganda": hanya user yang diceklis hsrm_data_ganda di Setting Access
+ * Halaman "Duplicate Data": hanya user yang diceklis hsrm_data_ganda di Setting Access
  * memilih sendiri data mana yang dihapus. Sistem tidak pernah menghapus otomatis.
  */
 class HsrmDuplicateController extends Controller
@@ -20,7 +20,7 @@ class HsrmDuplicateController extends Controller
     {
         $this->middleware(function ($request, $next) {
             if (!HsrmRole::canManageDuplicates()) {
-                abort(403, 'Anda tidak punya akses ke halaman Data Ganda. Minta superadmin mengaktifkannya di Setting Access (HSRM: hsrm_data_ganda).');
+                abort(403, 'You do not have access to the Duplicate Data page. Ask a superadmin to enable it in Setting Access (HSRM: hsrm_data_ganda).');
             }
             return $next($request);
         });
@@ -42,7 +42,7 @@ class HsrmDuplicateController extends Controller
 
         // Hanya boleh menghapus data yang memang masih punya kembaran (data terakhir di grup tidak bisa dihapus dari sini).
         if (!HsrmDuplicate::hasTwin($type, $record)) {
-            return back()->with('error', 'Data ini sudah tidak punya kembaran, jadi tidak dihapus.');
+            return back()->with('error', 'This item no longer has a duplicate, so it was not deleted.');
         }
 
         $fileColumn = $type === 'certificate' ? 'attachment_path' : 'photo_path';
@@ -65,10 +65,10 @@ class HsrmDuplicateController extends Controller
         ]);
 
         $label = $type === 'certificate'
-            ? 'Sertifikat ' . ($oldData['employee_name'] ?? '')
-            : 'Peralatan ' . ($oldData['name'] ?? '');
-        $waktu = $record->created_at ? ' (diinput ' . $record->created_at->format('d-m-Y H:i') . ')' : '';
+            ? 'Certificate ' . ($oldData['employee_name'] ?? '')
+            : 'Equipment ' . ($oldData['name'] ?? '');
+        $waktu = $record->created_at ? ' (entered ' . $record->created_at->format('d-m-Y H:i') . ')' : '';
 
-        return redirect()->route('hsrm.duplicates.index')->with('success', trim($label) . $waktu . ' dihapus sebagai data ganda.');
+        return redirect()->route('hsrm.duplicates.index')->with('success', trim($label) . $waktu . ' was deleted as a duplicate.');
     }
 }

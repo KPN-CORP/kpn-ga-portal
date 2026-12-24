@@ -403,13 +403,13 @@
                         </div>
                     </li>
 
-                    {{-- Data Ganda – hanya user yang diceklis hsrm_data_ganda di Setting Access --}}
+                    {{-- Duplicate Data – hanya user yang diceklis hsrm_data_ganda di Setting Access --}}
                     @if(\App\Helpers\HsrmRole::canManageDuplicates())
                     <li>
-                        <a href="{{ route('hsrm.duplicates.index') }}" title="Data Ganda"
+                        <a href="{{ route('hsrm.duplicates.index') }}" title="Duplicate Data"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('hsrm.duplicates.*') ? 'active' : '' }}">
                             <i class="fas fa-clone w-5 mr-3 text-gray-400"></i>
-                            <span>Data Ganda</span>
+                            <span>Duplicate Data</span>
                         </a>
                     </li>
                     @endif

@@ -206,7 +206,7 @@ class HsrmCertificateController extends Controller
         }
         if (!HsrmDuplicate::claimSubmitToken($request->input('_submit_token'))) {
             return redirect()->route('hsrm.certificates.index')
-                ->with('success', 'Data ini sudah tersimpan sebelumnya (kiriman ganda diabaikan).');
+                ->with('success', 'This data was already saved (duplicate submission ignored).');
         }
         unset($data['_submit_token']);
 
@@ -588,22 +588,22 @@ class HsrmCertificateController extends Controller
     private function duplicateMessage(HsrmCertificate $dup): string
     {
         $status = [
-            HsrmCertificate::STATUS_PENDING  => 'menunggu approval',
-            HsrmCertificate::STATUS_VERIFIED => 'sudah diverifikasi',
-            HsrmCertificate::STATUS_REVISION => 'perlu revisi',
+            HsrmCertificate::STATUS_PENDING  => 'waiting for approval',
+            HsrmCertificate::STATUS_VERIFIED => 'verified',
+            HsrmCertificate::STATUS_REVISION => 'needs revision',
         ][$dup->status_verif] ?? $dup->status_verif;
 
         $info = ['status ' . $status];
-        $info[] = $dup->expired_date ? 'berlaku s/d ' . $dup->expired_date->format('d-m-Y') : 'tanpa tanggal expired';
+        $info[] = $dup->expired_date ? 'valid until ' . $dup->expired_date->format('d-m-Y') : 'no expiry date';
         if ($dup->created_at) {
-            $info[] = 'diinput ' . $dup->created_at->format('d-m-Y');
+            $info[] = 'entered ' . $dup->created_at->format('d-m-Y');
         }
         if ($pic = optional($dup->pic)->name) {
             $info[] = 'PIC ' . $pic;
         }
 
-        return 'Sertifikat dengan nomor, nama dan tipe yang sama sudah ada di area ini (' . implode(', ', $info) . '). '
-            . 'Silakan edit data tersebut, jangan input ulang.';
+        return 'This certificate number is already used by a certificate with the same name and type in this area (' . implode(', ', $info) . '). '
+            . 'Please edit the existing data instead of entering it again.';
     }
 
     private function authorizeDelete($cert)
