@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\GaFile;
 use App\Models\Ocr_Job;
+use App\Services\FileCacheService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -123,6 +125,110 @@ class Ocr_AgentController extends Controller
                 return ['raw' => $j->result['raw'], 'total' => $isian['total'] ?? null, 'jumlah' => $isian['jumlah'] ?? null];
             })
             ->values());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // AI pembaca ketiga (analisis). Urutan: OCR -> submit driver -> AI. Hasil AI hanya dicatat di
+    // context.ai untuk Monitor OCR; tidak mengubah hasil OCR maupun isian driver.
+    // ---------------------------------------------------------------------------------------------
+
+    /** Lewat batas ini, foto yang masih "proses" dianggap terputus dan boleh diambil lagi. */
+    private const AI_PROSES_MENIT = 15;
+    private const AI_MAKS_COBA = 2;
+
+    /**
+     * Foto berikutnya untuk AI. Urutan: (1) bermasalah & ada submit driver, (2) ada submit driver,
+     * (3) bermasalah tanpa pembanding, (4) sisanya. Dalam tiap kelompok yang terbaru dulu.
+     * ?hanya_masalah=1 -> hanya foto yang OCR-nya kosong / berbeda / tidak wajar.
+     */
+    public function aiNext(Request $request)
+    {
+        $this->catatSinyal();
+        $hanyaMasalah = $request->boolean('hanya_masalah');
+        $basi = now()->subMinutes(self::AI_PROSES_MENIT)->toDateTimeString();
+
+        $calon = Ocr_Job::where('origin', $this->origin())
+            ->where('status', 'done')
+            ->where('created_at', '<', now()->subMinutes(2)) // beri waktu driver mengirim form dulu
+            ->where(function ($q) use ($basi) {
+                $q->whereNull('context->ai')
+                  ->orWhere(fn ($q2) => $q2->where('context->ai->status', 'proses')->where('context->ai->mulai', '<', $basi));
+            })
+            ->orderByDesc('id')->limit(300)->get();
+        Ocr_Job::muatLog($calon);
+
+        $urut = $calon->map(function ($j) {
+            $n = $j->penilaian();
+            $masalah = in_array($n['kode'], ['beda', 'kosong', 'cek'], true);
+            $pembanding = (bool) array_filter($n['isian'] ?? [], fn ($v) => $v !== null);
+
+            return ['job' => $j, 'masalah' => $masalah, 'grup' => $pembanding ? ($masalah ? 1 : 2) : ($masalah ? 3 : 4)];
+        })
+            ->when($hanyaMasalah, fn ($c) => $c->where('masalah', true))
+            ->sortBy([['grup', 'asc'], [fn ($a, $b) => $b['job']->id <=> $a['job']->id]]);
+
+        foreach ($urut as ['job' => $job]) {
+            $coba = (int) ($job->context['ai']['coba'] ?? 0);
+            if ($coba >= self::AI_MAKS_COBA) {
+                $job->simpanAi(['status' => 'gagal', 'error' => 'terputus ' . $coba . ' kali', 'waktu' => now()->toDateTimeString()]);
+                continue;
+            }
+            $foto = $job->lokasiFoto();
+            if ($foto && ! Storage::disk($foto[0])->exists($foto[1])
+                && ($arsip = GaFile::lookup($foto[0], $foto[1])) && $arsip->isLocalVerified()) {
+                // sudah dipindah ke server kantor: minta dikembalikan, dibaca AI pada giliran berikutnya
+                app(FileCacheService::class)->requestRestore($arsip, null);
+                continue;
+            }
+            if (! $foto || ! Storage::disk($foto[0])->exists($foto[1])) {
+                // foto sudah diganti / dihapus: tandai supaya tidak terus menjadi calon
+                $job->simpanAi(['status' => 'tanpa_foto', 'waktu' => now()->toDateTimeString()]);
+                continue;
+            }
+            $job->simpanAi(['status' => 'proses', 'mulai' => now()->toDateTimeString(), 'coba' => $coba + 1]);
+
+            return response()->json(['id' => $job->id, 'kind' => $job->kind]);
+        }
+
+        return response()->noContent();
+    }
+
+    public function aiImage($id)
+    {
+        $job = $this->mine((int) $id);
+        abort_unless(($job->context['ai']['status'] ?? '') === 'proses', 409);
+        $foto = $job->lokasiFoto();
+        abort_unless($foto && Storage::disk($foto[0])->exists($foto[1]), 404, 'Foto tidak ada di server ini');
+
+        return Storage::disk($foto[0])->response($foto[1]);
+    }
+
+    public function aiResult(Request $request, $id)
+    {
+        $data = $request->validate([
+            'jawaban' => 'nullable|array',
+            'mentah'  => 'nullable|string|max:5000',
+            'detik'   => 'nullable|numeric|min:0',
+            'model'   => 'nullable|string|max:100',
+            'error'   => 'nullable|string|max:5000',
+        ]);
+
+        $job = $this->mine((int) $id);
+        if (($job->context['ai']['status'] ?? '') !== 'proses') {
+            return response()->json(['ok' => false, 'reason' => 'not_processing'], 409);
+        }
+
+        $job->simpanAi(array_filter([
+            'status'  => empty($data['error']) ? 'selesai' : 'gagal',
+            'jawaban' => $data['jawaban'] ?? null,
+            'mentah'  => isset($data['mentah']) ? mb_substr($data['mentah'], 0, 500) : null,
+            'detik'   => isset($data['detik']) ? round((float) $data['detik'], 1) : null,
+            'model'   => $data['model'] ?? null,
+            'error'   => isset($data['error']) ? mb_substr($data['error'], 0, 300) : null,
+            'waktu'   => now()->toDateTimeString(),
+        ], fn ($v) => $v !== null));
+
+        return response()->json(['ok' => true]);
     }
 
     public function image($id)

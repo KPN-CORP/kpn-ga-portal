@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Ocr_Job extends Model
@@ -267,6 +268,117 @@ class Ocr_Job extends Model
         }
 
         return $hasil(($m = $this->masalah()) ? 'cek' : 'belum', $m);
+    }
+
+    /**
+     * Tulis context.ai tanpa menyentuh isi context lainnya (isian driver bisa ditulis bersamaan).
+     * updated_at tidak diubah: tetap waktu selesai OCR.
+     */
+    public function simpanAi(array $ai): void
+    {
+        DB::update(
+            'UPDATE ocr_jobs SET context = JSON_SET(COALESCE(context, JSON_OBJECT()), \'$.ai\', CAST(? AS JSON)) WHERE id = ?',
+            [json_encode($ai), $this->id]
+        );
+        $this->context = array_merge($this->context ?? [], ['ai' => $ai]);
+    }
+
+    /**
+     * Penilaian hasil baca AI (pembaca ketiga, hanya untuk analisis; tidak mengisi form driver).
+     * kode: belum | proses | gagal | tanpa_foto | kosong (AI tidak menemukan angka) | benar | beda | tanpa (tidak ada pembanding).
+     * wajar = jawaban lolos pemeriksaan kewajaran yang sama dengan OCR (km terakhir, harga per liter/kWh).
+     * Panggil sesudah penilaian() (butuh isian driver yang sama).
+     *
+     * @return array{kode:string, angka:?array, wajar:?bool, detik:?float, model:?string, catatan:?string, sepakatOcr:bool}
+     */
+    public function penilaianAi(array $nilaiOcr): array
+    {
+        $ai = $this->context['ai'] ?? null;
+        $hasil = fn (string $kode, array $lain = []) => $lain + [
+            'kode' => $kode, 'angka' => null, 'wajar' => null, 'detik' => $ai['detik'] ?? null,
+            'model' => $ai['model'] ?? null, 'catatan' => null, 'sepakatOcr' => false,
+        ];
+
+        if (! $ai) {
+            return $hasil('belum');
+        }
+        if (($ai['status'] ?? '') === 'proses') {
+            return $hasil('proses');
+        }
+        if (($ai['status'] ?? '') === 'tanpa_foto') {
+            return $hasil('tanpa_foto', ['catatan' => 'Foto sudah tidak ada saat giliran AI.']);
+        }
+        if (($ai['status'] ?? '') === 'gagal') {
+            return $hasil('gagal', ['catatan' => $ai['error'] ?? null]);
+        }
+
+        $j = is_array($ai['jawaban'] ?? null) ? $ai['jawaban'] : [];
+        $num = fn ($v) => is_numeric($v) ? (float) $v : null;
+        if ($this->kind === 'odometer') {
+            $angka = ['km' => ($v = $num($j['value'] ?? null)) === null ? null : (int) round($v)];
+            $bagian = [['km', 0]];
+        } else {
+            $angka = [
+                'total'  => ($v = $num($j['total'] ?? null)) === null ? null : (int) round($v),
+                'jumlah' => $num($j['liters'] ?? null) ?: $num($j['kwh'] ?? null),
+            ];
+            $bagian = [['total', 1], ['jumlah', 0.011]];
+        }
+        if (! array_filter($angka, fn ($v) => $v !== null && $v > 0)) {
+            return $hasil('kosong', ['catatan' => 'AI tidak menemukan angka di foto.']);
+        }
+
+        // Pemeriksaan kewajaran (sama dengan yang dipakai untuk OCR)
+        $wajar = true;
+        if ($this->kind === 'odometer') {
+            $last = $this->context['last_km'] ?? null;
+            $wajar = $last === null || ($angka['km'] >= $last && $angka['km'] <= $last + (int) ($this->context['max_jump'] ?? 5000));
+        } elseif ($angka['total'] && $angka['jumlah']) {
+            $satuan = $angka['total'] / $angka['jumlah'];
+            $wajar = ($satuan >= 5000 && $satuan <= 40000) || ($satuan >= 1000 && $satuan <= 10000);
+        }
+
+        // Sama dengan hasil OCR? (dua pembaca sepakat)
+        $r = $this->result ?? [];
+        $ocr = $this->kind === 'odometer'
+            ? ['km' => $r['value'] ?? null]
+            : ['total' => $r['total'] ?? null, 'jumlah' => $r['liters'] ?? $r['kwh'] ?? null];
+        // Sepakat = tiap bagian sama-sama kosong, atau sama-sama terisi dengan selisih dalam toleransi
+        $sepakat = collect($bagian)->every(fn ($b) => ($angka[$b[0]] === null && $ocr[$b[0]] === null)
+            || ($angka[$b[0]] !== null && $ocr[$b[0]] !== null && abs($angka[$b[0]] - $ocr[$b[0]]) <= $b[1]));
+
+        $driver = $nilaiOcr['isian'] ?? null;
+        $lain = ['angka' => $angka, 'wajar' => $wajar, 'sepakatOcr' => $sepakat];
+        if (! $driver || ! array_filter($driver, fn ($v) => $v !== null)) {
+            return $hasil('tanpa', $lain);
+        }
+
+        $beda = $kosong = false;
+        foreach ($bagian as [$k, $tol]) {
+            if (($driver[$k] ?? null) === null) {
+                continue;
+            }
+            if ($angka[$k] === null) {
+                $kosong = true;
+                continue;
+            }
+            $selisih = abs($angka[$k] - $driver[$k]);
+            // Foto sesudah isi BBM: km boleh naik sedikit (sama dengan penilaian OCR)
+            if ($k === 'km' && ($this->context['isian']['peran'] ?? '') === 'sesudah' && $angka[$k] >= $driver[$k] && $selisih <= 5) {
+                $selisih = 0;
+            }
+            $beda = $beda || $selisih > $tol;
+        }
+
+        if ($beda) {
+            $catatan = $sepakat && $nilaiOcr['kode'] === 'beda'
+                ? 'OCR dan AI membaca angka yang sama, berbeda dari submit driver. Kemungkinan driver salah ketik.'
+                : ($wajar ? 'Berbeda dari submit driver.' : 'Berbeda dari submit driver dan tidak wajar (ditolak pemeriksa kewajaran).');
+
+            return $hasil('beda', $lain + ['catatan' => $catatan]);
+        }
+
+        return $hasil($kosong ? 'kosong' : 'benar', $lain);
     }
 
     /** Perkiraan sebab hasil baca kosong / berbeda, dari teks mentah yang terbaca. */

@@ -33,6 +33,17 @@
     if (($ringkas['antre'] ?? 0) === 0 && $hasil !== 'antre') {
         unset($kartu['antre']);
     }
+    // Label hasil baca AI per foto (kode dari Ocr_Job::penilaianAi())
+    $labelAi = [
+        'benar'      => ['Sama dengan Driver', 'bg-green-100 text-green-700'],
+        'beda'       => ['Berbeda', 'bg-red-100 text-red-700'],
+        'kosong'     => ['Tidak Terbaca', 'bg-yellow-100 text-yellow-700'],
+        'tanpa'      => ['Tanpa Pembanding', 'bg-slate-100 text-slate-700'],
+        'proses'     => ['Sedang Dibaca AI', 'bg-gray-100 text-gray-700'],
+        'belum'      => ['Menunggu Giliran', 'bg-gray-100 text-gray-500'],
+        'gagal'      => ['Gagal', 'bg-red-100 text-red-700'],
+        'tanpa_foto' => ['Foto Tidak Tersedia', 'bg-gray-100 text-gray-500'],
+    ];
     $peran = ['start' => 'Km awal', 'finish' => 'Km akhir', 'sesudah' => 'Sesudah isi', 'struk' => 'Struk'];
     $angka = fn ($v, $d = 0) => rtrim(rtrim(number_format($v, $d, ',', '.'), $d ? '0' : ''), ',');
     $field = 'border border-gray-300 rounded-lg px-3 py-2 text-sm';
@@ -41,7 +52,7 @@
     <div class="mb-4">
         <h1 class="text-2xl font-bold">Monitor OCR</h1>
         <p class="text-gray-600 text-sm">Hasil baca foto odometer dan struk BBM, dibandingkan dengan angka yang di-submit driver.</p>
-        <p class="text-gray-500 text-xs mt-1">Angka dibaca oleh OCR dari foto. Bila OCR tidak menemukan angkanya, AI dipakai sebagai cadangan (ditandai "Dibantu AI").</p>
+        <p class="text-gray-500 text-xs mt-1">Urutan: OCR membaca foto dan mengisi saran di form, driver memeriksa dan mengirim angka, lalu AI membaca foto yang sama di belakang layar sebagai pembanding ketiga. Hasil AI hanya dicatat di halaman ini dan tidak mengubah isian driver.</p>
     </div>
 
     <div class="border rounded-lg p-4 mb-4 {{ $warna }}" role="status">
@@ -122,6 +133,55 @@
         @endforeach
     </div>
 
+    @php $ra = $ringkasAi; @endphp
+    <div class="bg-white rounded-lg shadow p-4 mb-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+            <h2 class="font-semibold">Analisis AI (uji coba)</h2>
+            <p class="text-xs text-gray-500">
+                {{ $ra['dibaca'] }} foto sudah dibaca AI @if($ra['menunggu']) · {{ $ra['menunggu'] }} menunggu giliran @endif
+                @if($ra['model']) · model {{ $ra['model'] }} @endif
+                @if($ra['detik']) · rata-rata {{ $ra['detik'] }} detik per foto di server kantor (CPU) @endif
+            </p>
+        </div>
+        @if($ra['banding'] === 0)
+            <p class="text-sm text-gray-600">Belum ada foto yang dibaca AI dan punya submit driver sebagai pembanding pada periode ini.</p>
+        @else
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+                <div>
+                    <p class="text-xs font-semibold text-gray-700">OCR Akurat</p>
+                    <p class="text-2xl font-bold text-blue-700">{{ $ra['ocrPersen'] }}%</p>
+                    <p class="text-xs text-gray-500">{{ $ra['ocrBenar'] }} dari {{ $ra['banding'] }} foto yang sama</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-700">AI Akurat</p>
+                    <p class="text-2xl font-bold text-purple-700">{{ $ra['aiPersen'] }}%</p>
+                    <p class="text-xs text-gray-500">{{ $ra['aiBenar'] }} dari {{ $ra['banding'] }} foto yang sama</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-700">OCR + AI</p>
+                    <p class="text-2xl font-bold text-green-700">{{ $ra['bersama'] }}%</p>
+                    <p class="text-xs text-gray-500">Benar oleh salah satu (AI sebagai cadangan OCR)</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-700">Diselamatkan AI</p>
+                    <p class="text-2xl font-bold text-green-700">{{ $ra['diselamatkan'] }}</p>
+                    <p class="text-xs text-gray-500">dari {{ $ra['ocrGagal'] }} foto yang OCR-nya tidak terbaca / berbeda</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-700">AI Salah tapi Lolos Cek</p>
+                    <p class="text-2xl font-bold text-red-600">{{ $ra['salahLolos'] }}</p>
+                    <p class="text-xs text-gray-500">Akan salah terisi bila AI dipakai mengisi form</p>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-gray-700">Kemungkinan Driver Salah Ketik</p>
+                    <p class="text-2xl font-bold text-orange-600">{{ $ra['driverSalah'] }}</p>
+                    <p class="text-xs text-gray-500">OCR dan AI membaca angka sama, berbeda dari driver</p>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-3">Semua persentase dihitung dari {{ $ra['banding'] }} foto yang sama: sudah dibaca OCR dan AI, dan punya submit driver sebagai pembanding. Submit driver dianggap benar, padahal driver juga bisa salah ketik.</p>
+        @endif
+    </div>
+
     <div class="bg-white rounded-lg shadow overflow-x-auto">
         <table class="min-w-full text-sm">
             <thead>
@@ -131,6 +191,7 @@
                     <th class="px-4 py-3">Foto</th>
                     <th class="px-4 py-3">Hasil Baca OCR</th>
                     <th class="px-4 py-3">Submit Driver</th>
+                    <th class="px-4 py-3">Hasil Baca AI</th>
                     <th class="px-4 py-3">Penilaian</th>
                 </tr>
             </thead>
@@ -195,6 +256,31 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
+                            @php $na = $j->nilaiAi; $aa = $na['angka']; @endphp
+                            @if($j->status !== 'done')
+                                <span class="text-gray-400">-</span>
+                            @else
+                                @if($aa)
+                                    @if($j->kind === 'odometer')
+                                        <span class="font-semibold">{{ $aa['km'] !== null ? $angka($aa['km']) . ' km' : '-' }}</span>
+                                    @else
+                                        <span class="font-semibold">{{ $aa['total'] !== null ? 'Rp ' . $angka($aa['total']) : 'Total -' }}</span>
+                                        @if($aa['jumlah'] !== null)<div class="text-xs text-gray-500">{{ $angka($aa['jumlah'], 2) }} liter/kWh</div>@endif
+                                    @endif
+                                @endif
+                                <div class="mt-1"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium {{ $labelAi[$na['kode']][1] }}">{{ $labelAi[$na['kode']][0] }}</span></div>
+                                @if($na['catatan'])<div class="text-xs text-gray-600 mt-1 max-w-xs" style="overflow-wrap:anywhere">{{ $na['catatan'] }}</div>@endif
+                                @if($na['wajar'] === false && $na['kode'] !== 'beda')<div class="text-xs text-orange-700 mt-1 max-w-xs">Tidak wajar (ditolak pemeriksa kewajaran).</div>@endif
+                                @if($na['detik'])<div class="text-xs text-gray-400 mt-1">{{ $angka($na['detik'], 1) }} detik</div>@endif
+                                @if(!empty($j->context['ai']['mentah']))
+                                    <details class="mt-1 text-xs text-gray-500">
+                                        <summary class="cursor-pointer text-blue-600">Jawaban AI</summary>
+                                        <div class="mt-1 max-w-xs" style="overflow-wrap:anywhere">{{ $j->context['ai']['mentah'] }}</div>
+                                    </details>
+                                @endif
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
                             @if($sebelumPembanding)
                                 {{-- Foto sebelum uji coba: tidak dinilai --}}
                                 <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Sebelum Pembanding</span>
@@ -222,7 +308,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">Tidak ada foto untuk filter ini.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Tidak ada foto untuk filter ini.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -233,7 +319,7 @@
         <p><strong>Akurat</strong> berarti angka hasil baca OCR sama dengan submit driver; selisih sangat kecil (misalnya pembulatan) tetap dianggap sama.</p>
         <p><strong>Berbeda</strong> belum tentu kesalahan OCR: bisa juga driver salah ketik. Baca catatan di kolom Penilaian, lalu cocokkan dengan fotonya.</p>
         <p>Driver bisa langsung memakai saran OCR tanpa memeriksanya, jadi hasil <strong>Akurat</strong> tetap perlu dicocokkan dengan foto bila ragu.</p>
-        <p><strong>Dibantu AI</strong> berarti OCR tidak menemukan angkanya, lalu AI cadangan membantu membaca dan jawabannya lolos pemeriksaan kewajaran.</p>
+        <p><strong>Hasil Baca AI</strong> adalah pembaca ketiga untuk evaluasi: AI membaca foto yang sama setelah OCR, tanpa diberi tahu km terakhir maupun submit driver, lalu hasilnya dibandingkan dengan submit driver. Hasil AI tidak mengisi form dan tidak mengubah data.</p>
     </div>
 </div>
 {{-- Periode: satu kalender, klik tanggal awal lalu tanggal akhir (flatpickr, sama dengan halaman messenger) --}}
