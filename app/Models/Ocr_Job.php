@@ -273,6 +273,10 @@ class Ocr_Job extends Model
     private function sebab(int|float|null $terbaca, int|float|null $driver): string
     {
         $raw = $this->result['raw'] ?? [];
+        // Worker mengenali foto yang salah (struk di kolom odometer, hanya jarum tanpa angka ODO, dll.)
+        if ($terbaca === null && ! empty($this->result['peringatan'])) {
+            return $this->result['peringatan'];
+        }
         if ($terbaca === null && count($raw) < 3) {
             return 'Hampir tidak ada tulisan yang terbaca. Kemungkinan foto buram, gelap, atau diambil terlalu jauh.';
         }

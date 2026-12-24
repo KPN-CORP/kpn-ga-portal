@@ -169,6 +169,8 @@
                             @endif
                             @if(($r['source'] ?? null) === 'ai')
                                 <div class="mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700" title="OCR tidak menemukan angkanya, lalu dibaca AI cadangan">Dibantu AI</span></div>
+                            @elseif(($r['source'] ?? null) === 'belajar')
+                                <div class="mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-700" title="Parser tidak menemukan angkanya, lalu diisi dari pola yang dipelajari dari struk yang sudah dikirim driver">Dari pola belajar</span></div>
                             @endif
                             @if(!empty($r['raw']))
                                 <details class="mt-1 text-xs text-gray-500">
