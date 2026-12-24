@@ -49,7 +49,7 @@ class AccessMenu extends Model
         'OB_user',        // Monitoring OB: Laporan Shift & Log
         'OB_supervisor',  // Monitoring OB: Monitor, Laporan Sabtu, Setting Kerjaan
         'OB_superadmin',  // Monitoring OB: data master & akses
-        'hsrm_data_ganda', // HSRM: halaman Data Ganda (cek & hapus data dobel)
+        'hsrm_data_ganda', // HSRM: halaman Duplicate Data (cek & hapus data dobel)
     ];
     
     protected $casts = [

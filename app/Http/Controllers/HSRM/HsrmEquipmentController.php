@@ -224,7 +224,7 @@ class HsrmEquipmentController extends Controller
         // hanya kiriman ganda dari form yang sama yang ditolak.
         if (!HsrmDuplicate::claimSubmitToken($request->input('_submit_token'))) {
             return redirect()->route('hsrm.equipments.index')
-                ->with('success', 'Data ini sudah tersimpan sebelumnya (kiriman ganda diabaikan).');
+                ->with('success', 'This data was already saved (duplicate submission ignored).');
         }
         unset($data['_submit_token']);
 

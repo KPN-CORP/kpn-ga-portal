@@ -61,7 +61,7 @@ class HsrmRole
     }
 
     /**
-     * Boleh membuka halaman "Data Ganda" dan menghapus data dobel.
+     * Boleh membuka halaman "Duplicate Data" dan menghapus data dobel.
      * Hanya user yang diceklis hsrm_data_ganda di Setting Access (tb_access_menu), apa pun role HSRM-nya.
      * Kolom dibuat oleh database/sql/2026_12_23_tb_access_menu_hsrm_data_ganda.sql; sebelum itu tidak ada yang boleh.
      */

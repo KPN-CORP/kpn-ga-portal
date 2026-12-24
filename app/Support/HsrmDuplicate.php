@@ -7,13 +7,13 @@ use App\Models\HSRM\HsrmEquipment;
 use Illuminate\Support\Collection;
 
 /**
- * Deteksi data ganda HSRM.
+ * Deteksi data duplikat HSRM.
  *
  * Sertifikat dianggap ganda bila area, tipe, nomor (kolom nik) dan nama sama.
  * Nomor kosong / NA / N/A / - diabaikan (banyak data lama memakai NA untuk nomor yang belum ada).
  *
  * Peralatan tidak dicegah saat input karena unit yang sama persis (mis. APAR 6 Kg di PLANT)
- * memang sering lebih dari satu. Di halaman Data Ganda hanya ditampilkan yang identik
+ * memang sering lebih dari satu. Di halaman Duplicate Data hanya ditampilkan yang identik
  * termasuk file fotonya (atau sama-sama tanpa foto).
  */
 class HsrmDuplicate
@@ -151,7 +151,7 @@ class HsrmDuplicate
         return \Illuminate\Support\Facades\Cache::add('hsrm_submit:' . sha1($token), 1, now()->addHours(2));
     }
 
-    /** Pastikan record masih punya kembaran (dipakai sebelum menghapus dari halaman Data Ganda). */
+    /** Pastikan record masih punya kembaran (dipakai sebelum menghapus dari halaman Duplicate Data). */
     public static function hasTwin(string $type, $record): bool
     {
         $groups = $type === 'certificate'
