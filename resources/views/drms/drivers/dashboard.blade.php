@@ -116,29 +116,28 @@
         </div>
     @endif
 
-    {{-- TAB + FILTER --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="inline-flex bg-slate-100 rounded-xl p-1">
-            <button type="button" @click="tab='aktif'; history.replaceState(null,'',location.pathname+location.search)"
-                    :class="tab==='aktif' ? 'bg-white shadow text-blue-700' : 'text-gray-500'"
-                    class="px-4 py-2 rounded-lg text-sm font-semibold transition">
-                <i class="fas fa-calendar-check mr-1"></i> Jadwal Aktif
-                <span class="ml-1 text-xs bg-blue-100 text-blue-700 rounded-full px-2 py-0.5">{{ $activeCount }}</span>
-            </button>
-            <button type="button" @click="tab='history'; history.replaceState(null,'','#history')"
-                    :class="tab==='history' ? 'bg-white shadow text-blue-700' : 'text-gray-500'"
-                    class="px-4 py-2 rounded-lg text-sm font-semibold transition">
-                <i class="fas fa-clock-rotate-left mr-1"></i> History
-                <span class="ml-1 text-xs bg-slate-200 text-slate-700 rounded-full px-2 py-0.5">{{ $historyTotal }}</span>
-            </button>
-        </div>
-
-        <form method="GET" action="{{ route('drms.driver.dashboard') }}" x-show="tab==='aktif'" class="flex items-center gap-2">
+    {{-- TAB (bentuk sama dengan komponen x-tab-status) + FILTER --}}
+    <div class="grid grid-cols-2 gap-2 md:flex md:gap-1 md:border-b md:border-gray-200 mb-3">
+        <button type="button" @click="tab='aktif'; history.replaceState(null,'',location.pathname+location.search)"
+                class="flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold text-center transition md:flex-row md:gap-0 md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-sm md:-mb-px"
+                :class="tab==='aktif' ? 'bg-blue-600 border-blue-600 text-white md:bg-transparent md:text-blue-600' : 'bg-white border-gray-200 text-gray-600 md:bg-transparent md:border-transparent md:text-gray-500 md:hover:text-gray-700'">
+            <span><i class="fas fa-calendar-check mr-1"></i> Jadwal Aktif</span>
+            <span class="md:ml-1 px-2 py-0.5 rounded-full text-xs font-semibold {{ $activeCount > 0 ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-400' }}">{{ $activeCount }}</span>
+        </button>
+        <button type="button" @click="tab='history'; history.replaceState(null,'','#history')"
+                class="flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold text-center transition md:flex-row md:gap-0 md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-sm md:-mb-px"
+                :class="tab==='history' ? 'bg-blue-600 border-blue-600 text-white md:bg-transparent md:text-blue-600' : 'bg-white border-gray-200 text-gray-600 md:bg-transparent md:border-transparent md:text-gray-500 md:hover:text-gray-700'">
+            <span><i class="fas fa-clock-rotate-left mr-1"></i> History</span>
+            <span class="md:ml-1 px-2 py-0.5 rounded-full text-xs font-semibold {{ $historyTotal > 0 ? 'bg-gray-200 text-gray-700' : 'bg-gray-100 text-gray-400' }}">{{ $historyTotal }}</span>
+        </button>
+    </div>
+    <div class="flex justify-end mb-4" x-show="tab==='aktif'">
+        <form method="GET" action="{{ route('drms.driver.dashboard') }}" class="flex items-center gap-2">
             <label class="text-xs font-medium text-gray-500 hidden sm:block">Mulai tanggal</label>
             <input type="date" name="date" value="{{ $date ?? '' }}" class="border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-            <button type="submit" class="drv-btn bg-blue-600 text-white hover:bg-blue-700"><i class="fas fa-filter"></i> Filter</button>
+            <button type="submit" class="drv-btn px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white"><i class="fas fa-filter"></i> Filter</button>
             @if(request('date'))
-                <a href="{{ route('drms.driver.dashboard') }}" class="drv-btn bg-slate-200 text-slate-700 hover:bg-slate-300">Reset</a>
+                <a href="{{ route('drms.driver.dashboard') }}" class="drv-btn text-slate-700 px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             @endif
         </form>
     </div>

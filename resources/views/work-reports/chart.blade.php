@@ -13,21 +13,21 @@
         <form method="GET" action="{{ route('work-reports.chart') }}" class="flex flex-wrap items-end gap-3">
             <div class="flex-1 min-w-[170px]">
                 <label class="block text-sm font-bold text-gray-700 mb-1">Jenis Grafik</label>
-                <select name="chart_type" class="w-full rounded-2xl border-0 bg-gray-100 py-2 px-4 focus:ring-2 focus:ring-amber-400">
+                <select name="chart_type" class="w-full border-0 bg-gray-100 focus:ring-2 focus:ring-amber-400 px-3 py-2 rounded-lg text-sm">
                     <option value="count" {{ ($chartType ?? 'count') == 'count' ? 'selected' : '' }}>Jumlah Laporan</option>
                     <option value="target" {{ ($chartType ?? 'count') == 'target' ? 'selected' : '' }}>Realisasi vs Target</option>
                 </select>
             </div>
             <div class="flex-1 min-w-[130px]">
                 <label class="block text-sm font-bold text-gray-700 mb-1">Tampilan</label>
-                <select name="view" id="viewSelect" class="w-full rounded-2xl border-0 bg-gray-100 py-2 px-4 focus:ring-2 focus:ring-green-400">
+                <select name="view" id="viewSelect" class="w-full border-0 bg-gray-100 focus:ring-2 focus:ring-green-400 px-3 py-2 rounded-lg text-sm">
                     <option value="month" {{ ($view ?? 'month') == 'month' ? 'selected' : '' }}>Per Bulan</option>
                     <option value="year" {{ ($view ?? 'month') == 'year' ? 'selected' : '' }}>Per Tahun</option>
                 </select>
             </div>
             <div class="flex-1 min-w-[150px]" id="monthField" style="{{ ($view ?? 'month') == 'year' ? 'display:none' : '' }}">
                 <label class="block text-sm font-bold text-gray-700 mb-1">Bulan</label>
-                <select name="month" class="w-full rounded-2xl border-0 bg-gray-100 py-2 px-4 focus:ring-2 focus:ring-blue-400">
+                <select name="month" class="w-full border-0 bg-gray-100 focus:ring-2 focus:ring-blue-400 px-3 py-2 rounded-lg text-sm">
                     @foreach($months as $key => $label)
                         <option value="{{ $key }}" {{ $month == $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
@@ -35,7 +35,7 @@
             </div>
             <div class="flex-1 min-w-[130px]" id="yearField" style="{{ ($view ?? 'month') == 'year' ? '' : 'display:none' }}">
                 <label class="block text-sm font-bold text-gray-700 mb-1">Tahun</label>
-                <select name="year" class="w-full rounded-2xl border-0 bg-gray-100 py-2 px-4 focus:ring-2 focus:ring-blue-400">
+                <select name="year" class="w-full border-0 bg-gray-100 focus:ring-2 focus:ring-blue-400 px-3 py-2 rounded-lg text-sm">
                     @foreach($years ?? [] as $y)
                         <option value="{{ $y }}" {{ ($year ?? null) == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endforeach
@@ -43,7 +43,7 @@
             </div>
             <div class="flex-1 min-w-[150px]">
                 <label class="block text-sm font-bold text-gray-700 mb-1">Kategori</label>
-                <select name="category_id" class="w-full rounded-2xl border-0 bg-gray-100 py-2 px-4 focus:ring-2 focus:ring-pink-400">
+                <select name="category_id" class="w-full border-0 bg-gray-100 focus:ring-2 focus:ring-pink-400 px-3 py-2 rounded-lg text-sm">
                     <option value="">Semua Kategori</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->id }}" {{ $categoryId == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
@@ -51,7 +51,7 @@
                 </select>
             </div>
             <div class="flex gap-2">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2 rounded-2xl shadow transition">Tampilkan</button>
+                <button type="submit" class="font-bold shadow transition px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Tampilkan</button>
                 <a href="{{ route('work-reports.chart', array_merge(($view ?? 'month') == 'year' ? ['view' => 'year', 'year' => $year] : ['month' => $month], ($chartType ?? 'count') == 'target' ? ['chart_type' => 'target'] : [])) }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold px-6 py-2 rounded-2xl transition">Reset</a>
             </div>
         </form>
@@ -228,7 +228,9 @@
     /* isi grafik/tabel tidak boleh melebarkan halaman; halaman menyesuaikan lebar sisa */
     #wrSplit { contain: inline-size; }
     @media (max-width: 1023px) {
-        #wrSplit { flex-direction: column; }
+        /* stretch: tanpa ini kolom ikut melebar mengikuti isinya dan halaman jadi lebar di HP */
+        #wrSplit { flex-direction: column; align-items: stretch; }
+        #wrSplit > div { width: 100%; }
         #wrPanel { width: 100% !important; position: static !important; max-height: none !important; }
     }
 </style>

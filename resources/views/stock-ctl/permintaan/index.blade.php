@@ -19,10 +19,7 @@
                 + Buat Permintaan
             </button>
 
-            <button id="toggleFilterBtn"
-                class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['search','dari','sampai']" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
@@ -39,42 +36,14 @@
         $activeStatus = request('status', 'disetujui');
     @endphp
 
-    <div class="flex flex-wrap gap-2 px-2 sm:px-0">
-        {{-- Tombol Pending L1 --}}
-        <a href="{{ route('stock-ctl.permintaan.index', array_merge(request()->except('status'), ['status' => 'pending_l1'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'pending_l1' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            Pending L1
-        </a>
-
-        {{-- Tombol Pending Admin --}}
-        <a href="{{ route('stock-ctl.permintaan.index', array_merge(request()->except('status'), ['status' => 'pending_admin'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'pending_admin' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            Pending Admin
-        </a>
-
-        {{-- Tombol Disetujui --}}
-        <a href="{{ route('stock-ctl.permintaan.index', array_merge(request()->except('status'), ['status' => 'disetujui'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'disetujui' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            Disetujui
-        </a>
-
-        {{-- Tombol Ditolak --}}
-        <a href="{{ route('stock-ctl.permintaan.index', array_merge(request()->except('status'), ['status' => 'ditolak'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'ditolak' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            Ditolak
-        </a>
-
-        {{-- Tombol Dibatalkan --}}
-        <a href="{{ route('stock-ctl.permintaan.index', array_merge(request()->except('status'), ['status' => 'dibatalkan'])) }}"
-           class="px-4 py-2 rounded-lg text-sm font-semibold transition
-                  {{ $activeStatus == 'dibatalkan' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-            Dibatalkan
-        </a>
-    </div>
+    @php
+        $tabUrl = fn ($st) => route('stock-ctl.permintaan.index', array_merge(request()->except(['status', 'page']), ['status' => $st]));
+        $tabs = [];
+        foreach (['pending_l1' => 'Pending L1', 'pending_admin' => 'Pending Admin', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'] as $st => $label) {
+            $tabs[$st] = ['label' => $label, 'href' => $tabUrl($st), 'count' => (int) ($counts[$st] ?? 0)];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabs" :active="$activeStatus" />
 
     {{-- FILTER LANJUTAN (pencarian, tanggal, dll) --}}
     <div id="filterSection" class="bg-white border rounded-xl p-3 sm:p-4 hidden">
@@ -171,14 +140,14 @@
                             {{ $statusLabels[$item->status] ?? ucfirst($item->status) }}
                         </span>
                     </td>
-                    <td class="px-2 sm:px-4 py-3">
+                    <td class="px-2 sm:px-4 py-3 whitespace-nowrap">
                         <button @click="openDetailModal({{ $item->toJson() }})" 
-                                class="text-blue-600 font-semibold hover:underline text-xs sm:text-sm">
+                                class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                             Detail
                         </button>
                         @if($item->status === 'pending_l1' && $item->id_user_pemohon === auth()->id())
                             <button type="button" @click="openCancelModal({{ $item->id_permintaan }}, '{{ $item->no_tampil }}')"
-                                    class="ml-3 text-red-600 font-semibold hover:underline text-xs sm:text-sm">
+                                    class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold ml-3 bg-white border border-red-300 text-red-600 hover:bg-red-50">
                                 Batalkan
                             </button>
                         @endif

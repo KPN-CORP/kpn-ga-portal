@@ -54,7 +54,7 @@
                                 <span class="drv-chip {{ $flowColors[$s->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $flowLabels[$s->status] ?? $s->status }}</span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('drms.driver.service.show', ['service', $s->id]) }}" class="text-blue-600 hover:text-blue-800 font-semibold">Detail <i class="fas fa-arrow-right text-xs"></i></a>
+                                <a href="{{ route('drms.driver.service.show', ['service', $s->id]) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                             </td>
                         </tr>
                     @empty
@@ -95,7 +95,7 @@
                                 <span class="drv-chip {{ $flowColors[$r->status] ?? 'bg-gray-100 text-gray-800' }}">{{ $flowLabels[$r->status] ?? $r->status }}</span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('drms.driver.service.show', ['repair', $r->id]) }}" class="text-blue-600 hover:text-blue-800 font-semibold">Detail <i class="fas fa-arrow-right text-xs"></i></a>
+                                <a href="{{ route('drms.driver.service.show', ['repair', $r->id]) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                             </td>
                         </tr>
                     @empty

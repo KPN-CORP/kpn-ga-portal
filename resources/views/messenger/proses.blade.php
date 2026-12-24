@@ -127,7 +127,7 @@
                 <form method="POST" action="{{ route('messenger.antar', $row->no_transaksi) }}" class="inline">
                     @csrf
                     <button type="submit" 
-                            class="px-3 py-1 border border-green-600 text-green-600 rounded hover:bg-green-50 transition">
+                            class="px-3 py-1 border border-green-600 text-green-600 rounded hover:bg-green-50 transition text-xs">
                         Ambil
                     </button>
                 </form>
@@ -142,7 +142,7 @@
                 </form>
                 
                 <!-- <button @click="tolak=true"
-                        class="px-3 py-1 border border-red-600 text-red-600 rounded hover:bg-red-50 transition">
+                        class="px-3 py-1 border border-red-600 text-red-600 rounded hover:bg-red-50 transition text-xs">
                     Tolak
                 </button> -->
             </div>

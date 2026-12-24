@@ -86,7 +86,7 @@
     </div>
 
     {{-- Tabel daftar file --}}
-    <div class="bg-white border rounded-xl overflow-hidden">
+    <div class="bg-white border rounded-xl overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-gray-50 border-b">
                 <tr>

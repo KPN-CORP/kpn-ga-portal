@@ -47,11 +47,19 @@
         </div>
     </form>
 
-    <nav class="fd-seg" aria-label="Status barang">
-        @foreach($tabs as $key => $label)
-            <a href="{{ $tabUrl($key) }}" class="{{ (string) request('status', '') === (string) $key ? 'on' : '' }}">{{ $label }}<small>{{ $key === '' ? ($stats['all'] ?? 0) : ($stats[$key] ?? 0) }}</small></a>
-        @endforeach
-    </nav>
+    @php
+        $warnaStatus = ['tersedia' => 'bg-green-100 text-green-800', 'diklaim' => 'bg-yellow-100 text-yellow-800', 'dikirim' => 'bg-blue-100 text-blue-800', 'diserahkan' => 'bg-gray-200 text-gray-700', 'kadaluarsa' => 'bg-red-100 text-red-700'];
+        $tabItems = [];
+        foreach ($tabs as $key => $label) {
+            $tabItems[$key] = [
+                'label' => $label,
+                'href'  => $tabUrl($key),
+                'count' => (int) ($key === '' ? ($stats['all'] ?? 0) : ($stats[$key] ?? 0)),
+                'badge' => $warnaStatus[$key] ?? null,
+            ];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabItems" :active="(string) request('status', '')" aria-label="Status barang" />
 
     <div class="fd-split">
         <div class="fd-lst">

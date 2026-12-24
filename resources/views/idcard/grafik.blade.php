@@ -16,7 +16,7 @@
                     <option value="{{ $y }}" {{ (string) $tahun === (string) $y ? 'selected' : '' }}>{{ $y }}</option>
                 @endforeach
             </select>
-            <noscript><button class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm">Terapkan</button></noscript>
+            <noscript><button class="px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Terapkan</button></noscript>
         </form>
     </div>
 

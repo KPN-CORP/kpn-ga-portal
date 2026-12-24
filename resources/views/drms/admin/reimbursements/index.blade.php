@@ -17,17 +17,18 @@
 
     @include('drms.partials.flash')
 
-    {{-- Tab status --}}
-    <div class="flex flex-wrap gap-2 mb-4">
-        @foreach($tabs as $key => $label)
-            @php $n = $key === 'all' ? $counts->sum() : ($counts[$key] ?? 0); @endphp
-            <a href="{{ route('drms.admin.reimbursements.index', array_merge($q, ['status' => $key])) }}"
-               class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-medium border {{ $status === $key ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
-                {{ $label }}
-                <span class="text-xs rounded-full px-1.5 {{ $status === $key ? 'bg-white/20' : ($key === 'submitted' && $n ? 'bg-amber-100 text-amber-700' : 'bg-gray-100') }}">{{ $n }}</span>
-            </a>
-        @endforeach
-    </div>
+    {{-- Tab status (komponen standar) --}}
+    @php
+        $tabItems = [];
+        foreach ($tabs as $key => $label) {
+            $tabItems[$key] = [
+                'label' => $label,
+                'href'  => route('drms.admin.reimbursements.index', array_merge($q, ['status' => $key])),
+                'count' => $key === 'all' ? $counts->sum() : ($counts[$key] ?? 0),
+            ];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabItems" :active="$status" class="mb-4" />
 
     {{-- Filter --}}
     <form method="GET" class="bg-white p-4 rounded-lg shadow-sm border mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
@@ -66,8 +67,8 @@
             <input type="text" name="search" value="{{ request('search') }}" placeholder="RMB-..." class="w-full border rounded-lg px-3 py-2 text-sm">
         </div>
         <div class="flex gap-2">
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"><i class="fas fa-filter"></i> Terapkan</button>
-            <a href="{{ route('drms.admin.reimbursements.index') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold">Reset</a>
+            <button type="submit" class="font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white"><i class="fas fa-filter"></i> Terapkan</button>
+            <a href="{{ route('drms.admin.reimbursements.index') }}" class="font-semibold px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
         </div>
     </form>
 

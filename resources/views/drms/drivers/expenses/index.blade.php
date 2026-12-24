@@ -40,26 +40,25 @@
         @endif
     </div>
 
-    {{-- Tab + filter bulan --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div class="inline-flex bg-gray-100 rounded-xl p-1 text-sm">
-            @foreach(['unclaimed' => 'Belum diklaim', 'claimed' => 'Sudah diajukan', 'all' => 'Semua'] as $key => $label)
-                <a href="{{ route('drms.driver.expenses.index', ['tab' => $key, 'month' => $month]) }}"
-                   class="px-3 py-1.5 rounded-lg font-medium {{ $tab === $key ? 'bg-white shadow text-blue-700' : 'text-gray-500 hover:text-gray-700' }}">{{ $label }}</a>
+    {{-- Filter bulan + tab (komponen standar) --}}
+    <form method="GET" class="flex justify-end mb-3">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <select name="month" onchange="this.form.submit()" class="border px-3 py-2 rounded-lg text-sm" aria-label="Bulan">
+            <option value="all" {{ $month === 'all' ? 'selected' : '' }}>Semua bulan</option>
+            @foreach(collect(range(0, 11))->map(fn($i) => now()->startOfMonth()->subMonths($i)->format('Y-m')) as $opt)
+                <option value="{{ $opt }}" {{ $month === $opt ? 'selected' : '' }}>
+                    {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->translatedFormat('F Y') }}
+                </option>
             @endforeach
-        </div>
-        <form method="GET" class="flex items-center gap-2">
-            <input type="hidden" name="tab" value="{{ $tab }}">
-            <select name="month" onchange="this.form.submit()" class="border rounded-lg px-3 py-1.5 text-sm">
-                <option value="all" {{ $month === 'all' ? 'selected' : '' }}>Semua bulan</option>
-                @foreach(collect(range(0, 11))->map(fn($i) => now()->startOfMonth()->subMonths($i)->format('Y-m')) as $opt)
-                    <option value="{{ $opt }}" {{ $month === $opt ? 'selected' : '' }}>
-                        {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->translatedFormat('F Y') }}
-                    </option>
-                @endforeach
-            </select>
-        </form>
-    </div>
+        </select>
+    </form>
+    @php
+        $tabItems = [];
+        foreach (['unclaimed' => 'Belum diklaim', 'claimed' => 'Sudah diajukan', 'all' => 'Semua'] as $key => $label) {
+            $tabItems[$key] = ['label' => $label, 'href' => route('drms.driver.expenses.index', ['tab' => $key, 'month' => $month])];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabItems" :active="$tab" class="mb-3" />
 
     <div class="space-y-2">
         @forelse($items as $e)

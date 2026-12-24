@@ -74,8 +74,8 @@
                 </select>
             </div>
             <div class="flex items-end gap-2">
-                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Terapkan</button>
-                <a href="{{ route('idcard.kartu-pinjam') }}" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Reset</a>
+                <button class="font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Terapkan</button>
+                <a href="{{ route('idcard.kartu-pinjam') }}" class="font-semibold px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             </div>
         </form>
     </div>
@@ -127,7 +127,7 @@
                         <td class="px-4 py-3 hidden lg:table-cell">{{ $p ? $fmt($p->sampai_tanggal) : '-' }}</td>
                         <td class="px-4 py-3 hidden xl:table-cell">{{ $row->kartu->keterangan ?? '-' }}</td>
                         <td class="px-4 py-3 text-right">
-                            <button type="button" class="text-blue-600 hover:underline text-xs font-semibold"
+                            <button type="button" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
                                 x-on:click='openEdit(@json($payload, JSON_HEX_APOS | JSON_HEX_QUOT))'>Ubah</button>
                             @if($row->status !== 'digunakan')
                                 <form method="POST" action="{{ route('idcard.kartu-pinjam.destroy', $row->kartu->id) }}" class="inline ml-2"
@@ -135,7 +135,7 @@
                                       onsubmit="return confirm('Hapus kartu ' + this.dataset.nomor + ' dari daftar kartu pinjam? Riwayat pemakaian tetap tersimpan.')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                                    <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                                 </form>
                             @endif
                         </td>

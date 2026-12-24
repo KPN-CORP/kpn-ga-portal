@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('OB_sabtu')->name('OB_sabtu.')->controller(OB_SabtuController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
+            Route::put('/identitas', 'identitas')->name('identitas');
             Route::get('/{sabtu}/edit', 'edit')->whereNumber('sabtu')->name('edit');
             Route::put('/{sabtu}', 'update')->whereNumber('sabtu')->name('update');
             Route::delete('/{sabtu}', 'destroy')->whereNumber('sabtu')->name('destroy');

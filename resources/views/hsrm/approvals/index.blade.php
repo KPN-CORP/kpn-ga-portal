@@ -59,19 +59,19 @@
                                     @if(\App\Helpers\HsrmRole::canWrite())
                                     <form action="{{ route('hsrm.certificates.approve', $cert) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">Verif</button>
+                                        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs border border-transparent">Verif</button>
                                     </form>
                                     <form action="{{ route('hsrm.certificates.revision', $cert) }}" method="POST" class="inline"
                                               onsubmit="var r = prompt('Reason for revision (required):'); if (!r || !r.trim()) { return false; } this.reason.value = r.trim(); return true;">
                                         @csrf
                                         <input type="hidden" name="reason" value="">
-                                        <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">Revisi</button>
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Revisi</button>
                                     </form>
                                     @if($cert->hasPendingUpdate() && (\App\Helpers\HsrmRole::isAdmin() || \App\Helpers\HsrmRole::isSuperadmin()))
                                     <form action="{{ route('hsrm.certificates.reject-update', $cert) }}" method="POST" class="inline"
                                           onsubmit="return confirm('Reject this update? The data will be restored to its previous version.')">
                                         @csrf
-                                        <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">Reject</button>
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-red-300 text-red-600 hover:bg-red-50">Reject</button>
                                     </form>
                                     @endif
                                     @endif
@@ -116,25 +116,25 @@
                     </div>
                     <div class="flex justify-end gap-2 mt-3 pt-2 border-t">
                         <a href="{{ route('hsrm.certificates.show', $cert) }}" 
-                           class="text-gray-600 hover:text-gray-800 text-sm">
+                           class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                             <i class="fas fa-eye mr-1"></i> View
                         </a>
                         @if(\App\Helpers\HsrmRole::canWrite())
                         <form action="{{ route('hsrm.certificates.approve', $cert) }}" method="POST" class="inline">
                             @csrf
-                            <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">Verif</button>
+                            <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs border border-transparent">Verif</button>
                         </form>
                         <form action="{{ route('hsrm.certificates.revision', $cert) }}" method="POST" class="inline"
                                   onsubmit="var r = prompt('Reason for revision (required):'); if (!r || !r.trim()) { return false; } this.reason.value = r.trim(); return true;">
                             @csrf
                             <input type="hidden" name="reason" value="">
-                            <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">Revisi</button>
+                            <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Revisi</button>
                         </form>
                                     @if($cert->hasPendingUpdate() && (\App\Helpers\HsrmRole::isAdmin() || \App\Helpers\HsrmRole::isSuperadmin()))
                                     <form action="{{ route('hsrm.certificates.reject-update', $cert) }}" method="POST" class="inline"
                                           onsubmit="return confirm('Reject this update? The data will be restored to its previous version.')">
                                         @csrf
-                                        <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">Reject</button>
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-red-300 text-red-600 hover:bg-red-50">Reject</button>
                                     </form>
                                     @endif
                         @endif
@@ -199,19 +199,19 @@
                                     @if(\App\Helpers\HsrmRole::canWrite())
                                     <form action="{{ route('hsrm.equipments.approve', $eq) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">Verif</button>
+                                        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs border border-transparent">Verif</button>
                                     </form>
                                     <form action="{{ route('hsrm.equipments.revision', $eq) }}" method="POST" class="inline"
                                               onsubmit="var r = prompt('Reason for revision (required):'); if (!r || !r.trim()) { return false; } this.reason.value = r.trim(); return true;">
                                         @csrf
                                         <input type="hidden" name="reason" value="">
-                                        <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">Revisi</button>
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Revisi</button>
                                     </form>
                                     @if($eq->hasPendingUpdate() && (\App\Helpers\HsrmRole::isAdmin() || \App\Helpers\HsrmRole::isSuperadmin()))
                                     <form action="{{ route('hsrm.equipments.reject-update', $eq) }}" method="POST" class="inline"
                                           onsubmit="return confirm('Reject this update? The data will be restored to its previous version.')">
                                         @csrf
-                                        <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">Reject</button>
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-red-300 text-red-600 hover:bg-red-50">Reject</button>
                                     </form>
                                     @endif
                                     @endif
@@ -255,25 +255,25 @@
                     </div>
                     <div class="flex justify-end gap-2 mt-3 pt-2 border-t">
                         <a href="{{ route('hsrm.equipments.show', $eq) }}" 
-                           class="text-gray-600 hover:text-gray-800 text-sm">
+                           class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                             <i class="fas fa-eye mr-1"></i> View
                         </a>
                         @if(\App\Helpers\HsrmRole::canWrite())
                         <form action="{{ route('hsrm.equipments.approve', $eq) }}" method="POST" class="inline">
                             @csrf
-                            <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">Verif</button>
+                            <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs border border-transparent">Verif</button>
                         </form>
                         <form action="{{ route('hsrm.equipments.revision', $eq) }}" method="POST" class="inline"
                                   onsubmit="var r = prompt('Reason for revision (required):'); if (!r || !r.trim()) { return false; } this.reason.value = r.trim(); return true;">
                             @csrf
                             <input type="hidden" name="reason" value="">
-                            <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">Revisi</button>
+                            <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Revisi</button>
                         </form>
                                     @if($eq->hasPendingUpdate() && (\App\Helpers\HsrmRole::isAdmin() || \App\Helpers\HsrmRole::isSuperadmin()))
                                     <form action="{{ route('hsrm.equipments.reject-update', $eq) }}" method="POST" class="inline"
                                           onsubmit="return confirm('Reject this update? The data will be restored to its previous version.')">
                                         @csrf
-                                        <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">Reject</button>
+                                        <button type="submit" class="px-3 py-1 rounded text-xs bg-white border border-red-300 text-red-600 hover:bg-red-50">Reject</button>
                                     </form>
                                     @endif
                         @endif

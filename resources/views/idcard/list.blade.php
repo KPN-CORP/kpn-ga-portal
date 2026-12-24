@@ -28,12 +28,7 @@
         </div>
         <div class="flex gap-2 w-full sm:w-auto">
             <a href="{{ route('idcard.request') }}" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition">+ Request Baru</a>
-            <button type="button" id="toggleFilterBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filter
-                @if($activeFilters > 0)
-                    <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-blue-600 text-white text-xs">{{ $activeFilters }}</span>
-                @endif
-            </button>
+            <x-tombol-filter :aktif="$activeFilters" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
@@ -91,8 +86,8 @@
                 <input type="text" name="nomor_kartu" value="{{ request('nomor_kartu') }}" placeholder="Cari nomor kartu" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
             </div>
             <div class="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row gap-2 justify-end">
-                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Terapkan</button>
-                <a href="{{ route('idcard.index') }}" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold text-center">Reset</a>
+                <button class="font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Terapkan</button>
+                <a href="{{ route('idcard.index') }}" class="font-semibold text-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             </div>
         </form>
     </div>
@@ -151,10 +146,10 @@
                     <td class="px-4 py-3 hidden lg:table-cell">{{ $item->created_at?->format('d-m-Y') ?? '-' }}</td>
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap gap-3">
-                            <a href="{{ route('idcard.detail', $item->id) }}" class="text-blue-600 font-semibold hover:underline">Detail</a>
+                            <a href="{{ route('idcard.detail', $item->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                             @if($item->can_return && (int) $item->user_id === (int) auth()->id())
                                 <button type="button" data-return-card data-id="{{ $item->id }}" data-nama="{{ $item->nama }}" data-nomor="{{ $item->nomor_kartu }}"
-                                        class="text-orange-600 font-semibold hover:underline">Kembalikan</button>
+                                        class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Kembalikan</button>
                             @endif
                         </div>
                     </td>

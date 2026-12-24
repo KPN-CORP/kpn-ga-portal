@@ -31,7 +31,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1">Driver</label>
-                    <select name="driver_id" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <select name="driver_id" class="border border-gray-300 focus:ring-2 focus:ring-blue-500 px-3 py-2 rounded-lg text-sm">
                         <option value="">Semua Driver</option>
                         @foreach($drivers as $d)
                             <option value="{{ $d->id }}" {{ request('driver_id') == $d->id ? 'selected' : '' }}>{{ $d->name }}</option>
@@ -40,7 +40,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1">Status</label>
-                    <select name="status" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <select name="status" class="border border-gray-300 focus:ring-2 focus:ring-blue-500 px-3 py-2 rounded-lg text-sm">
                         <option value="">Semua Status</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>⏳ Menunggu Verifikasi</option>
                         <option value="verified" {{ request('status') == 'verified' ? 'selected' : '' }}>✅ Diverifikasi</option>
@@ -52,11 +52,11 @@
                     label-class="block text-xs font-medium text-gray-700 mb-1"
                     select-class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" />
                 <div class="flex gap-2">
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">
+                    <button type="submit" class="transition px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                         🔍 Filter
                     </button>
                     @if(request()->anyFilled(['search', 'driver_id', 'status']))
-                        <a href="{{ route('drms.admin.monitoring.logs') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg transition">
+                        <a href="{{ route('drms.admin.monitoring.logs') }}" class="transition px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                             Reset
                         </a>
                     @endif

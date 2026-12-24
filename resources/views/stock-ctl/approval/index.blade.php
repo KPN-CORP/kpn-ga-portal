@@ -38,11 +38,11 @@
                     <td class="px-4 py-3">
                         <div class="flex gap-2">
                             <button onclick="showApproveModal({{ $item->id_permintaan }})" 
-                                    class="px-3 py-1 bg-green-600 text-white rounded-lg text-xs font-semibold hover:bg-green-700">
+                                    class="px-3 py-1 bg-green-600 text-white rounded text-xs font-semibold hover:bg-green-700 border border-transparent">
                                 Setujui
                             </button>
                             <button onclick="showRejectModal({{ $item->id_permintaan }})" 
-                                    class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700">
+                                    class="px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">
                                 Tolak
                             </button>
                         </div>

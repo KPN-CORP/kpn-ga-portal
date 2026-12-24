@@ -22,7 +22,7 @@
                 <label class="block text-xs font-medium text-gray-600 mb-1">🔍 Cari</label>
                 <input type="text" name="search" value="{{ request('search') }}" 
                        placeholder="Cari kendaraan..." 
-                       class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
+                       class="w-full border sm:text-sm focus:ring-2 focus:ring-blue-500 px-3 py-2 rounded-lg text-sm">
             </div> -->
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">🚗 Kendaraan</label>
@@ -38,18 +38,18 @@
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📌 Status Kadaluarsa</label>
-                <select name="expiry_status" class="w-full border rounded-lg px-3 py-2.5 text-base sm:text-sm focus:ring-2 focus:ring-blue-500">
+                <select name="expiry_status" class="w-full border sm:text-sm focus:ring-2 focus:ring-blue-500 px-3 py-2 rounded-lg text-sm">
                     <option value="">Semua</option>
                     <option value="expired" {{ request('expiry_status') == 'expired' ? 'selected' : '' }}>🔴 Sudah Kadaluarsa</option>
                     <option value="h30" {{ request('expiry_status') == 'h30' ? 'selected' : '' }}>🟡 H-30 Mendekati Kadaluarsa</option>
                 </select>
             </div>
             <div class="flex gap-2 items-end">
-                <button type="submit" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                <button type="submit" class="flex-1 sm:flex-none font-semibold transition px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                     🔍 Tampilkan
                 </button>
                 @if(request()->anyFilled(['search', 'vehicle_id', 'expiry_status']))
-                    <a href="{{ route('drms.vehicle-documents.index') }}" class="flex-1 sm:flex-none text-center bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                    <a href="{{ route('drms.vehicle-documents.index') }}" class="flex-1 sm:flex-none text-center font-semibold transition px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                         Reset
                     </a>
                 @endif
@@ -186,12 +186,12 @@
                                 {{ $status }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 space-x-2">
-                            <a href="{{ route('drms.vehicle-documents.show', $doc->id) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
-                            <a href="{{ route('drms.vehicle-documents.edit', $doc->id) }}" class="text-green-600 hover:text-green-800 text-sm">Edit</a>
+                        <td class="px-6 py-4 space-x-2 whitespace-nowrap">
+                            <a href="{{ route('drms.vehicle-documents.show', $doc->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                            <a href="{{ route('drms.vehicle-documents.edit', $doc->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                             <form action="{{ route('drms.vehicle-documents.destroy', $doc->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                             </form>
                         </td>
                     </tr>

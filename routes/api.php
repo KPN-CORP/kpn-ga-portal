@@ -54,6 +54,10 @@ Route::prefix('agent')->middleware(['ga.agent', 'throttle:240,1'])->group(functi
 Route::prefix('agent/ocr_jobs')->middleware(['ga.agent', 'throttle:240,1'])->group(function () {
     Route::get('next',         [Ocr_AgentController::class, 'next']);
     Route::get('contoh',       [Ocr_AgentController::class, 'contoh']);   // bahan belajar worker
+    // AI pembaca ketiga (analisis untuk Monitor OCR, tidak mengisi form driver)
+    Route::get('ai/next',          [Ocr_AgentController::class, 'aiNext']);
+    Route::get('ai/{id}/image',    [Ocr_AgentController::class, 'aiImage'])->whereNumber('id');
+    Route::post('ai/{id}/result',  [Ocr_AgentController::class, 'aiResult'])->whereNumber('id');
     Route::get('{id}/image',   [Ocr_AgentController::class, 'image']);
     Route::post('{id}/result', [Ocr_AgentController::class, 'result']);
     Route::post('{id}/fail',   [Ocr_AgentController::class, 'fail']);

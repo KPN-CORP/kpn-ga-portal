@@ -25,17 +25,7 @@
         @endif
     </div>
     <div class="flex gap-2">
-        <button id="toggleFilterBtn" type="button"
-                aria-controls="filterSection" aria-expanded="{{ $hasFilter ? 'true' : 'false' }}"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition
-                       {{ $hasFilter ? 'bg-blue-100 border-blue-300 text-blue-700' : 'bg-gray-100 hover:bg-gray-200 border-transparent' }}">
-            <i class="fas fa-sliders-h"></i>
-            Filter
-            @if($activeCount > 0)
-            <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-blue-600 text-white text-[10px] leading-none">{{ $activeCount }}</span>
-            @endif
-            <i id="filterChevron" class="fas fa-chevron-down text-xs transition-transform {{ $hasFilter ? 'rotate-180' : '' }}"></i>
-        </button>
+        <x-tombol-filter :aktif="$activeCount" />
     </div>
 </div>
 
@@ -77,7 +67,7 @@
         </div>
         <div class="flex items-center justify-end gap-2 pt-3 border-t">
             <a href="{{ route('mailing.index') }}"
-               class="px-4 py-2 rounded-lg text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">
+               class="font-semibold px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                 Reset
             </a>
             <button type="submit"
@@ -242,7 +232,7 @@
 </div>
 
 {{-- ================= DESKTOP ================= --}}
-<div class="hidden sm:block bg-white rounded-xl border overflow-hidden">
+<div class="hidden sm:block bg-white rounded-xl border overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-gray-50">
             <tr>

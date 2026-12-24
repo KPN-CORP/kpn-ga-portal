@@ -118,12 +118,12 @@
                             </span>
                         </td>
                         <td class="px-6 py-4">{{ $driver->businessUnit->nama_bisnis_unit ?? $driver->business_unit_id ?? '-' }}</td>
-                        <td class="px-6 py-4 space-x-2">
-                            <a href="{{ route('drms.drivers.edit', $driver) }}" class="text-blue-600 hover:underline">Edit</a>
+                        <td class="px-6 py-4 space-x-2 whitespace-nowrap">
+                            <a href="{{ route('drms.drivers.edit', $driver) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                             <form action="{{ route('drms.drivers.destroy', $driver) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:underline">Hapus</button>
+                                <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -163,11 +163,11 @@
                 </div>
                 <div class="text-sm text-gray-600">🏢 {{ $driver->businessUnit->nama_bisnis_unit ?? $driver->business_unit_id ?? '-' }}</div>
                 <div class="flex gap-2 pt-1">
-                    <a href="{{ route('drms.drivers.edit', $driver) }}" class="flex-1 text-center bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded text-xs font-semibold">Edit</a>
+                    <a href="{{ route('drms.drivers.edit', $driver) }}" class="flex-1 text-center bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded text-xs font-semibold border border-transparent">Edit</a>
                     <form action="{{ route('drms.drivers.destroy', $driver) }}" method="POST" class="flex-1" onsubmit="return confirm('Yakin ingin menghapus?')">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-xs font-semibold">Hapus</button>
+                        <button type="submit" class="w-full px-3 py-2 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                     </form>
                 </div>
             </div>

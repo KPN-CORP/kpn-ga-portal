@@ -28,14 +28,13 @@
         <a href="{{ route('drms.driver.expenses.create') }}" class="text-sm font-semibold text-blue-600 hover:underline">+ Catat pengeluaran</a>
     </div>
 
-    <div class="flex flex-wrap gap-2 mb-3 text-sm">
-        <a href="{{ route('drms.driver.reimbursements.index') }}"
-           class="px-3 py-1.5 rounded-lg font-medium {{ !$status ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600' }}">Semua</a>
-        @foreach(\App\Models\Drms\Reimbursement::STATUSES as $key => $label)
-            <a href="{{ route('drms.driver.reimbursements.index', ['status' => $key]) }}"
-               class="px-3 py-1.5 rounded-lg font-medium {{ $status === $key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600' }}">{{ $label }}</a>
-        @endforeach
-    </div>
+    @php
+        $tabItems = ['' => ['label' => 'Semua', 'href' => route('drms.driver.reimbursements.index')]];
+        foreach (\App\Models\Drms\Reimbursement::STATUSES as $key => $label) {
+            $tabItems[$key] = ['label' => $label, 'href' => route('drms.driver.reimbursements.index', ['status' => $key])];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabItems" :active="(string) $status" class="mb-3" />
 
     <div class="space-y-2">
         @forelse($list as $r)

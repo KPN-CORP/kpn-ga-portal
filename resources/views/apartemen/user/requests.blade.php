@@ -182,9 +182,9 @@
                             <div class="text-xs text-gray-500">Unit {{ $request->assign->unit->nomor_unit }}</div>
                             @endif
                         </td>
-                        <td class="px-4 md:px-6 py-4">
+                        <td class="px-4 md:px-6 py-4 whitespace-nowrap">
                             <a href="{{ route('apartemen.user.show', $request->id) }}" 
-                               class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                               class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                                 Detail
                             </a>
                         </td>

@@ -58,7 +58,7 @@
       </div>
     @elseif ($sedangDiantar)
       <button type="button" data-aksi="selesai" data-no="{{ $item->no_transaksi }}" onclick="fotoBuka(this)"
-        class="border rounded-lg px-3 py-1.5 text-xs whitespace-nowrap">Selesaikan</button>
+        class="border rounded px-3 py-1 text-xs whitespace-nowrap">Selesaikan</button>
     @endif
   </td>
 </tr>

@@ -14,8 +14,8 @@
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode/nama barang" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
-                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm flex-1 sm:flex-none">Cari</button>
-                <a href="{{ route('supplies.barang.index') }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm flex-1 sm:flex-none text-center">Reset</a>
+                <button type="submit" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Cari</button>
+                <a href="{{ route('supplies.barang.index') }}" class="flex-1 sm:flex-none text-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             </div>
         </form>
     </div>
@@ -44,10 +44,10 @@
                     <td class="px-4 py-3">{{ $b->lokasi_rak ?? '-' }}</td>
                     <td class="px-4 py-3 text-right">{{ number_format($b->stok_minimum) }}</td>
                     <td class="px-4 py-3 text-center">
-                        <a href="{{ route('supplies.barang.edit', $b->id) }}" class="text-blue-600 hover:underline mr-2">Edit</a>
+                        <a href="{{ route('supplies.barang.edit', $b->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold mr-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                         <form action="{{ route('supplies.barang.destroy', $b->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus?')">
                             @csrf @method('DELETE')
-                            <button type="submit" class="text-red-600 hover:underline">Hapus</button>
+                            <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                         </form>
                     </td>
                 </tr>
@@ -75,10 +75,10 @@
                 <span>Stok Min: {{ number_format($b->stok_minimum) }}</span>
             </div>
             <div class="mt-3 flex gap-2">
-                <a href="{{ route('supplies.barang.edit', $b->id) }}" class="flex-1 text-center bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm">Edit</a>
+                <a href="{{ route('supplies.barang.edit', $b->id) }}" class="flex-1 text-center bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm border border-transparent">Edit</a>
                 <form action="{{ route('supplies.barang.destroy', $b->id) }}" method="POST" class="flex-1" onsubmit="return confirm('Yakin hapus?')">
                     @csrf @method('DELETE')
-                    <button type="submit" class="w-full bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm">Hapus</button>
+                    <button type="submit" class="w-full px-3 py-1.5 rounded-lg text-sm bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                 </form>
             </div>
         </div>

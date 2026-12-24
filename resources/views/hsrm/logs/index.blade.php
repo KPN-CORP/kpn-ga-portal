@@ -36,8 +36,8 @@
                class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 flex-1 min-w-0">
     </div>
 
-    <button type="submit" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm">Filter</button>
-    <a href="{{ route('hsrm.logs.index') }}" class="text-gray-500 hover:text-gray-700 text-sm">Clear</a>
+    <button type="submit" class="px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Filter</button>
+    <a href="{{ route('hsrm.logs.index') }}" class="px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Clear</a>
 </form>
 
 @php

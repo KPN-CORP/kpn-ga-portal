@@ -408,10 +408,10 @@
                 {{-- Monitor OCR: tampil hanya bila drms_ocr_monitor aktif di Setting Access --}}
                 <ul class="space-y-1 mt-1">
                     <li>
-                        <a href="{{ route('drms.admin.ocr-monitor') }}" title="Monitor OCR"
+                        <a href="{{ route('drms.admin.ocr-monitor') }}" title="Monitor OCR &amp; QWEN"
                            class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('drms.admin.ocr-monitor') ? 'active' : '' }}">
                             <i class="fas fa-camera w-5 mr-3 text-gray-400"></i>
-                            <span>Monitor OCR</span>
+                            <span>Monitor OCR &amp; QWEN</span>
                         </a>
                     </li>
                 </ul>

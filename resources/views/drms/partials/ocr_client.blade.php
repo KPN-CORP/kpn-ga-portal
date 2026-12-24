@@ -125,6 +125,8 @@ window.OcrFoto = (function () {
         if (s.pesan) return s.pesan + ' Anda juga bisa mengisi manual.';
         if (s.status === 'timeout') return 'Foto belum selesai dibaca. Coba lagi atau isi manual.';
         if (s.status === 'failed') return 'Foto gagal diproses. Coba lagi atau isi manual.';
+        // Worker mengenali foto yang salah (struk di kolom odometer, hanya jarum tanpa angka ODO, dll.)
+        if (s.result && s.result.peringatan) return s.result.peringatan + ' Atau isi manual.';
         var teks = (s.result && s.result.raw) || [];
         if (teks.length < 3) return 'Hampir tidak ada tulisan yang terbaca. Foto mungkin buram, gelap, atau terlalu jauh. Foto ulang atau isi manual.';
         return kind === 'odometer'

@@ -95,11 +95,11 @@
                         <td class="py-4 px-4">
                             <div class="flex space-x-2">
                                 <button onclick="showDetails({{ $assign->id }})" 
-                                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                        class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                                     Detail
                                 </button>
                                 <button onclick="completeAssignment({{ $assign->id }})" 
-                                        class="text-green-600 hover:text-green-800 text-sm font-medium">
+                                        class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-green-600 hover:bg-green-700 text-white border border-transparent">
                                     Selesaikan
                                 </button>
                                 <button onclick="reassign({{ $assign->id }})" 

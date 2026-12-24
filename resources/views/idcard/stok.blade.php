@@ -165,7 +165,7 @@
                 <input type="date" name="periode_akhir" value="{{ request('periode_akhir') }}" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
             </div>
             <div class="flex items-end gap-2">
-                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Terapkan</button>
+                <button class="font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Terapkan</button>
                 <a href="{{ route('idcard.stok', $isSuper ? ['owner_id' => $owner->id] : []) }}" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Reset</a>
             </div>
         </form>

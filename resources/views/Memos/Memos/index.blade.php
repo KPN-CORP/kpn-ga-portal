@@ -25,21 +25,21 @@
                 <label class="block text-xs font-medium text-gray-500 mb-1">Cari</label>
                 <input type="text" name="cari" value="{{ request('cari') }}"
                     placeholder="Cari no. memo, perihal, atau nama pembuat"
-                    class="w-full border rounded-lg p-2 text-sm">
+                    class="w-full border px-3 py-2 rounded-lg text-sm">
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-500 mb-1">Dari tanggal</label>
-                <input type="date" name="dari" value="{{ request('dari') }}" class="border rounded-lg p-2 text-sm">
+                <input type="date" name="dari" value="{{ request('dari') }}" class="border px-3 py-2 rounded-lg text-sm">
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-500 mb-1">Sampai tanggal</label>
-                <input type="date" name="sampai" value="{{ request('sampai') }}" class="border rounded-lg p-2 text-sm">
+                <input type="date" name="sampai" value="{{ request('sampai') }}" class="border px-3 py-2 rounded-lg text-sm">
             </div>
-            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm">
+            <button type="submit" class="px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                 <i class="fas fa-search"></i> Cari
             </button>
             @if(request()->hasAny(['cari', 'dari', 'sampai']))
-                <a href="{{ route('memos.index') }}" class="text-sm text-gray-500 hover:text-gray-700 px-2">Reset</a>
+                <a href="{{ route('memos.index') }}" class="px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             @endif
             <a href="{{ route('memos.export', request()->only(['cari', 'dari', 'sampai'])) }}"
                 class="ml-auto bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm shadow-sm">
@@ -138,7 +138,7 @@
                         </td>
                         <td class="px-5 py-4 align-top whitespace-nowrap">
                             <div class="flex items-center justify-end gap-2">
-                                <a href="{{ route('memos.show', $memo) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-medium">Lihat</a>
+                                <a href="{{ route('memos.show', $memo) }}" class="px-3 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-medium">Lihat</a>
                                 @if(in_array($memo->status, ['draft', 'submitted']) && auth()->user()->can('update', $memo))
                                     <a href="{{ route('memos.edit', $memo) }}" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 text-sm font-medium">{{ $memo->status === 'draft' ? 'Edit' : 'Revisi' }}</a>
                                 @endif

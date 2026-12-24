@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 
 /** Monitor OCR (hanya baca). Akses: kolom drms_ocr_monitor di tb_access_menu. */
@@ -64,7 +65,10 @@ class Ocr_MonitorController extends Controller
             ->orderByDesc('id')
             ->get();
         Ocr_Job::muatLog($jobs);
-        $jobs->each(fn ($j) => $j->setAttribute('nilai', $j->penilaian()));
+        $jobs->each(function ($j) {
+            $j->setAttribute('nilai', $j->penilaian());
+            $j->setAttribute('nilaiAi', $j->penilaianAi($j->nilai));
+        });
 
         // Pembatas uji coba: foto sebelum input driver dicatat tidak punya pembanding,
         // jadi dipisah dan tidak ikut dihitung di ringkasan.
@@ -86,6 +90,8 @@ class Ocr_MonitorController extends Controller
             $ringkas[$k] = $kelompok($k)->count();
         }
 
+        $ringkasAi = $this->ringkasAi($jobs);
+
         $baris = match ($hasil) {
             ''      => $jobs,
             'lama'  => $lama,
@@ -101,18 +107,54 @@ class Ocr_MonitorController extends Controller
         return view('drms.admin.ocr_monitor', [
             'daftar'  => $daftar,
             'ringkas' => $ringkas,
+            'ringkasAi' => $ringkasAi,
             'status'  => $this->status(),
             'dari'    => $dari->toDateString(),
             'sampai'  => $sampai->toDateString(),
             'jenis'   => $jenis,
             'hasil'   => $hasil,
             'mulai'   => $mulai,
+            'mulaiQwen' => $this->mulaiQwen(),
             'driver'    => $driver,
             'kendaraan' => $kendaraan,
             'param'     => $param,
             'opsiDriver'    => $this->opsiDriver(),
             'opsiKendaraan' => $this->opsiKendaraan(),
         ]);
+    }
+
+    /**
+     * Ringkasan pembaca ketiga (AI) untuk bahan evaluasi. Perbandingan OCR vs AI dihitung dari foto yang sama:
+     * foto yang sudah dibaca AI dan punya submit driver sebagai pembanding.
+     */
+    private function ringkasAi($jobs): array
+    {
+        $selesai = $jobs->filter(fn ($j) => in_array($j->nilaiAi['kode'], ['benar', 'beda', 'kosong', 'tanpa'], true));
+        $banding = $selesai->filter(fn ($j) => $j->nilaiAi['kode'] !== 'tanpa'
+            && in_array($j->nilai['kode'], ['benar', 'beda', 'kosong'], true));
+        $persen  = fn (int $n) => $banding->isEmpty() ? null : (int) round($n / $banding->count() * 100);
+        $ocrBenar = $banding->where('nilai.kode', 'benar')->count();
+        $aiBenar  = $banding->where('nilaiAi.kode', 'benar')->count();
+        $ocrGagal = $banding->whereIn('nilai.kode', ['beda', 'kosong']);
+
+        return [
+            'dibaca'      => $selesai->count(),
+            'menunggu'    => $jobs->where('status', 'done')->whereIn('nilaiAi.kode', ['belum', 'proses'])->count(),
+            'banding'     => $banding->count(),
+            'ocrBenar'    => $ocrBenar,
+            'aiBenar'     => $aiBenar,
+            'ocrPersen'   => $persen($ocrBenar),
+            'aiPersen'    => $persen($aiBenar),
+            // Bersama: benar oleh salah satu pembaca (OCR dulu, AI sebagai cadangan)
+            'bersama'     => $persen($banding->filter(fn ($j) => $j->nilai['kode'] === 'benar' || $j->nilaiAi['kode'] === 'benar')->count()),
+            'ocrGagal'    => $ocrGagal->count(),
+            'diselamatkan'=> $ocrGagal->where('nilaiAi.kode', 'benar')->count(),
+            // AI salah tetapi lolos pemeriksaan kewajaran = yang berbahaya bila AI dipakai mengisi form
+            'salahLolos'  => $banding->filter(fn ($j) => $j->nilaiAi['kode'] === 'beda' && $j->nilaiAi['wajar'])->count(),
+            'driverSalah' => $banding->filter(fn ($j) => $j->nilai['kode'] === 'beda' && $j->nilaiAi['sepakatOcr'])->count(),
+            'detik'       => ($d = $selesai->pluck('nilaiAi.detik')->filter())->isEmpty() ? null : (int) round($d->median()),
+            'model'       => $selesai->pluck('nilaiAi.model')->filter()->countBy()->sortDesc()->keys()->first(),
+        ];
     }
 
     /**
@@ -162,6 +204,19 @@ class Ocr_MonitorController extends Controller
         $awal = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
             ->where('context', 'like', '%"isian"%')
             ->min('created_at');
+
+        return $awal ? Carbon::parse($awal) : null;
+    }
+
+    /**
+     * Kapan QWEN pertama kali selesai membaca foto (context.ai.waktu, format Y-m-d H:i:s).
+     * Null = worker QWEN belum jalan.
+     */
+    private function mulaiQwen(): ?Carbon
+    {
+        $awal = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
+            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(context, '$.ai.status')) = 'selesai'")
+            ->min(DB::raw("JSON_UNQUOTE(JSON_EXTRACT(context, '$.ai.waktu'))"));
 
         return $awal ? Carbon::parse($awal) : null;
     }

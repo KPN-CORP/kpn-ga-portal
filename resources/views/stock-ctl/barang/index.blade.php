@@ -13,11 +13,11 @@
 
     {{-- Filter/Search --}}
     <div class="bg-white border rounded-xl p-4">
-        <form method="GET" class="flex gap-4">
+        <form method="GET" class="flex flex-wrap gap-2 sm:gap-4">
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode/nama barang" 
-                   class="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                   class="w-full sm:w-auto sm:flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
             @if($units->isNotEmpty())
-            <select name="id_bisnis_unit" class="border rounded-lg px-3 py-2 text-sm">
+            <select name="id_bisnis_unit" class="w-full sm:w-auto min-w-0 border rounded-lg px-3 py-2 text-sm">
                 <option value="">Semua BU</option>
                 @foreach($units as $u)
                     <option value="{{ $u->id_bisnis_unit }}" {{ request('id_bisnis_unit') == $u->id_bisnis_unit ? 'selected' : '' }}>{{ $u->nama_bisnis_unit }}</option>
@@ -25,8 +25,8 @@
                 <option value="kosong" {{ request('id_bisnis_unit') === 'kosong' ? 'selected' : '' }}>Belum ada BU</option>
             </select>
             @endif
-            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">Cari</button>
-            <a href="{{ route('stock-ctl.barang.index') }}" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Reset</a>
+            <button type="submit" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Cari</button>
+            <a href="{{ route('stock-ctl.barang.index') }}" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
         </form>
     </div>
 
@@ -63,11 +63,11 @@
                     <td class="px-4 py-3">{{ $item->harga ? number_format($item->harga, 0, ',', '.') : '-' }}</td>
                     <td class="px-4 py-3">{{ $item->deskripsi ?? '-' }}</td>
                     <td class="px-4 py-3">
-                        <button @click="openEditModal({{ $item->toJson() }})" class="text-blue-600 hover:underline mr-2">Edit</button>
+                        <button @click="openEditModal({{ $item->toJson() }})" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold mr-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</button>
                         <form action="{{ route('stock-ctl.barang.destroy', $item->id_barang) }}" method="POST" class="inline" onsubmit="return confirm('Hapus barang? Riwayat permintaan dan transaksi barang ini tetap tersimpan.')">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-red-600 hover:underline">Hapus</button>
+                            <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                         </form>
                     </td>
                 </tr>

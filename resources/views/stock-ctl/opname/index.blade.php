@@ -34,8 +34,8 @@
                 </select>
             </div>
             <div class="flex items-end gap-2">
-                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Filter</button>
-                <a href="{{ route('stock-ctl.opname.index') }}" class="px-4 py-2 bg-gray-200 rounded-lg">Reset</a>
+                <button type="submit" class="px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Filter</button>
+                <a href="{{ route('stock-ctl.opname.index') }}" class="px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             </div>
         </form>
     </div>
@@ -65,12 +65,12 @@
                             {{ ucfirst($item->status) }}
                         </span>
                     </td>
-                    <td class="px-4 py-3">
+                    <td class="px-4 py-3 whitespace-nowrap">
                         <a href="{{ route('stock-ctl.opname.show', $item->id_opname) }}" 
-                           class="text-blue-600 hover:underline mr-2">Detail</a>
+                           class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold mr-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                         @if($item->status == 'draft')
                         <a href="{{ route('stock-ctl.opname.edit', $item->id_opname) }}" 
-                           class="text-green-600 hover:underline">Lanjutkan</a>
+                           class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-green-600 hover:bg-green-700 text-white border border-transparent">Lanjutkan</a>
                         @endif
                     </td>
                 </tr>

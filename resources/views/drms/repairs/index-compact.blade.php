@@ -36,7 +36,7 @@
             </div>
             <div class="flex-1 min-w-[140px]">
                 <label class="block text-[11px] font-medium text-gray-500 mb-0.5">📌 Status</label>
-                <select name="status" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <select name="status" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm">
                     <option value="">Semua</option>
                     @foreach(['open' => '🟡 Open', 'progress' => '🔵 Progress', 'done' => '✅ Done', 'rejected' => '⛔ Rejected'] as $v => $l)
                         <option value="{{ $v }}" {{ request('status') == $v ? 'selected' : '' }}>{{ $l }}</option>
@@ -45,7 +45,7 @@
             </div>
             <div class="flex-1 min-w-[110px]">
                 <label class="block text-[11px] font-medium text-gray-500 mb-0.5">📅 Tahun</label>
-                <select name="year" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="this.form.mon.disabled = (this.value === 'all')">
+                <select name="year" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm" onchange="this.form.mon.disabled = (this.value === 'all')">
                     <option value="all" {{ $selYear === 'all' ? 'selected' : '' }}>Semua</option>
                     @foreach($yearOptions as $y)
                         <option value="{{ $y }}" {{ $selYear === (string) $y ? 'selected' : '' }}>{{ $y }}</option>
@@ -54,7 +54,7 @@
             </div>
             <div class="flex-1 min-w-[130px]">
                 <label class="block text-[11px] font-medium text-gray-500 mb-0.5">📅 Bulan</label>
-                <select name="mon" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" {{ $selYear === 'all' ? 'disabled' : '' }}>
+                <select name="mon" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm" {{ $selYear === 'all' ? 'disabled' : '' }}>
                     <option value="">Semua Bulan</option>
                     @for($i = 1; $i <= 12; $i++)
                         <option value="{{ sprintf('%02d', $i) }}" {{ $selMon === sprintf('%02d', $i) ? 'selected' : '' }}>
@@ -64,11 +64,11 @@
                 </select>
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
-                <button type="submit" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                <button type="submit" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition border border-transparent">
                     🔍 Tampilkan
                 </button>
                 <a href="{{ route('drms.repairs.export', request()->query()) }}" title="Download Excel"
-                   class="inline-flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition">
+                   class="inline-flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-transparent">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                     Excel
                 </a>
@@ -152,12 +152,12 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 font-semibold text-red-600">Rp {{ number_format($repair->total_cost, 0, ',', '.') }}</td>
-                        <td class="px-6 py-4 space-x-2">
-                            <a href="{{ route('drms.repairs.show', $repair->id) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
-                            <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="text-green-600 hover:text-green-800 text-sm">Edit</a>
+                        <td class="px-6 py-4 space-x-2 whitespace-nowrap">
+                            <a href="{{ route('drms.repairs.show', $repair->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                            <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                             <!-- <form action="{{ route('drms.repairs.destroy', $repair->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                             </form> -->
                         </td>
                     </tr>
@@ -196,8 +196,8 @@
                     <span class="font-semibold text-red-600 text-sm">Rp {{ number_format($repair->total_cost, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex gap-2 pt-1">
-                    <a href="{{ route('drms.repairs.show', $repair->id) }}" class="flex-1 text-center bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs font-semibold">Detail</a>
-                    <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="flex-1 text-center bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-xs font-semibold">Edit</a>
+                    <a href="{{ route('drms.repairs.show', $repair->id) }}" class="flex-1 text-center px-3 py-2 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                    <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="flex-1 text-center bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-xs font-semibold border border-transparent">Edit</a>
                 </div>
             </div>
             @empty

@@ -23,9 +23,7 @@
             <button @click="openCreateModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition">
                 + Buat Permintaan
             </button>
-            <button id="toggleFilterBtn" class="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['search','status','dari','sampai']" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
@@ -160,7 +158,7 @@
                         </span>
                     </td>
                     <td class="px-4 py-3">
-                        <button @click="openDetailModal({{ json_encode($detailData) }})" class="text-blue-600 font-semibold hover:underline">Detail</button>
+                        <button @click="openDetailModal({{ json_encode($detailData) }})" class="px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
                     </td>
                 </tr>
                 @empty
@@ -238,7 +236,7 @@
                     <td class="px-3 pt-3 pb-1">{{ $start }}</td>
                     <td class="px-3 pt-3 pb-1">{{ $item->pickup_location }}</td>
                     <td class="px-3 pt-3 pb-1 text-right">
-                        <button @click="openDetailModal({{ json_encode($detailData) }})" class="text-blue-600 font-semibold">Detail</button>
+                        <button @click="openDetailModal({{ json_encode($detailData) }})" class="px-2 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
                     </td>
                 </tr>
                 <tr class="bg-gray-50 border-b">

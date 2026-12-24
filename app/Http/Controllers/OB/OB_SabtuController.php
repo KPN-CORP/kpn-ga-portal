@@ -38,7 +38,25 @@ class OB_SabtuController extends Controller
         $area    = OB_Master::pilihan('area');
         $tanggal = today()->isSaturday() ? today() : today()->previous('Saturday');
 
-        return view('OB_monitoring.OB_sabtu_index', compact('laporan', 'area', 'tanggal'));
+        $vendor  = \App\Models\OB\OB_Setting::vendor();
+
+        return view('OB_monitoring.OB_sabtu_index', compact('laporan', 'area', 'tanggal', 'vendor'));
+    }
+
+    /** Identitas vendor untuk PDF Laporan Sabtu. */
+    public function identitas(Request $request)
+    {
+        $data = $request->validate([
+            'vendor_nama' => 'nullable|string|max:100',
+            'vendor_gm'   => 'nullable|string|max:100',
+            'vendor_om'   => 'nullable|string|max:100',
+            'vendor_supervisor' => 'nullable|string|max:100',
+            'vendor_pelapor'    => 'nullable|string|max:100',
+            'vendor_jabatan'    => 'nullable|string|max:150',
+        ]);
+        \App\Models\OB\OB_Setting::simpanVendor($data);
+
+        return redirect()->route('OB_sabtu.index')->with('success', 'Identitas laporan disimpan.');
     }
 
     public function store(Request $request)
@@ -48,7 +66,10 @@ class OB_SabtuController extends Controller
             'area'    => ['required', Rule::exists('OB_master', 'nama')->where('jenis', 'area')],
         ], ['tanggal.before_or_equal' => 'Tanggal tidak boleh melebihi hari ini.', 'area.required' => 'Pilih area.']);
 
-        $sabtu = OB_Sabtu::createOrFirst($data, ['nama_supervisor' => Auth::user()->name, 'created_by' => Auth::id()]);
+        $sabtu = OB_Sabtu::createOrFirst($data, [
+            'nama_supervisor' => \App\Models\OB\OB_Setting::vendor()['vendor_supervisor'] ?: Auth::user()->name,
+            'created_by' => Auth::id(),
+        ]);
 
         return redirect()->route('OB_sabtu.edit', $sabtu)->with(
             $sabtu->wasRecentlyCreated ? 'success' : 'error',
@@ -207,7 +228,7 @@ class OB_SabtuController extends Controller
 
         // dompdf hanya boleh membaca logo dan foto modul ini
         return Pdf::setOption('chroot', [public_path(), storage_path('app/private/OB_foto')])
-            ->loadView('OB_monitoring.OB_sabtu_pdf', compact('sabtu'))->setPaper('a4', 'portrait')->download($nama);
+            ->loadView('OB_monitoring.OB_sabtu_pdf', ['sabtu' => $sabtu, 'vendor' => \App\Models\OB\OB_Setting::vendor()])->setPaper('a4', 'portrait')->download($nama);
     }
 
     public static function urlFoto(?string $path): ?string

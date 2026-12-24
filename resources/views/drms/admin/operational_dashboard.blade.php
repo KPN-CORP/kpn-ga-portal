@@ -106,7 +106,7 @@
                 <button type="submit" class="flex-1 lg:flex-none bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
                     Tampilkan
                 </button>
-                <a href="{{ route('drms.admin.operational.dashboard') }}" class="flex-1 lg:flex-none text-center bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-semibold transition">
+                <a href="{{ route('drms.admin.operational.dashboard') }}" class="flex-1 lg:flex-none text-center font-semibold transition px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                     Reset
                 </a>
             </div>

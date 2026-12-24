@@ -18,10 +18,10 @@
                        class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500">
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm transition flex-1 sm:flex-none">
+                <button type="submit" class="transition flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                     <i class="fas fa-search mr-1"></i> Filter
                 </button>
-                <a href="{{ route('supplies.stok.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-5 py-2 rounded-lg text-sm transition flex-1 sm:flex-none text-center">
+                <a href="{{ route('supplies.stok.index') }}" class="transition flex-1 sm:flex-none text-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                     Reset
                 </a>
             </div>

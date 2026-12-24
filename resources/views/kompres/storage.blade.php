@@ -100,25 +100,25 @@
     {{-- Filter & aksi --}}
     <div class="bg-white border rounded-xl p-4 space-y-3">
         <form method="GET" action="{{ route('kompres.storage') }}" class="flex flex-wrap items-center gap-2 text-sm">
-            <select name="folder" aria-label="Folder" class="border rounded-lg px-3 py-2">
+            <select name="folder" aria-label="Folder" class="border px-3 py-2 rounded-lg text-sm">
                 <option value="">Semua folder</option>
                 @foreach($folders as $f)
                     @php $nama = rtrim($f['folder'], '/'); @endphp
                     <option value="{{ $nama }}" @selected($filter['folder'] === $nama)>{{ $nama }}</option>
                 @endforeach
             </select>
-            <select name="status" aria-label="Status" class="border rounded-lg px-3 py-2">
+            <select name="status" aria-label="Status" class="border px-3 py-2 rounded-lg text-sm">
                 @foreach(['' => 'Semua status', 'sudah' => 'Sudah ter-backup', 'belum' => 'Antre disalin', 'siap' => 'Siap dihapus dari Cloud', 'lokal' => 'Hanya di Local', 'hilang' => 'Tidak ada salinan'] as $v => $l)
                     <option value="{{ $v }}" @selected($filter['status'] === $v)>{{ $l }}</option>
                 @endforeach
             </select>
-            <select name="tipe" aria-label="Tipe file" class="border rounded-lg px-3 py-2">
+            <select name="tipe" aria-label="Tipe file" class="border px-3 py-2 rounded-lg text-sm">
                 @foreach(['' => 'Semua tipe', 'foto' => 'Foto', 'pdf' => 'PDF', 'lainnya' => 'Lainnya'] as $v => $l)
                     <option value="{{ $v }}" @selected($filter['tipe'] === $v)>{{ $l }}</option>
                 @endforeach
             </select>
-            <input type="search" name="cari" value="{{ $filter['cari'] }}" placeholder="Cari nama file" aria-label="Cari nama file" class="border rounded-lg px-3 py-2">
-            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold">Tampilkan</button>
+            <input type="search" name="cari" value="{{ $filter['cari'] }}" placeholder="Cari nama file" aria-label="Cari nama file" class="border px-3 py-2 rounded-lg text-sm">
+            <button class="font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Tampilkan</button>
         </form>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="hapusTerpilih" disabled class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">Hapus terpilih dari Cloud (<span id="jumlah">0</span>)</button>
@@ -170,10 +170,10 @@
                     </td>
                     <td class="p-3 whitespace-nowrap">
                         @if($r->cloud_exists || $r->isLocalVerified())
-                            <a href="{{ route('kompres.storage.lihat', $r->id) }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline text-xs">Lihat</a>
+                            <a href="{{ route('kompres.storage.lihat', $r->id) }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Lihat</a>
                         @endif
                         @if($r->bisa_dihapus)
-                            <button type="button" class="hapusSatu text-red-500 hover:underline text-xs ml-2">Hapus dari Cloud</button>
+                            <button type="button" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold hapusSatu ml-2 bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus dari Cloud</button>
                         @endif
                     </td>
                 </tr>

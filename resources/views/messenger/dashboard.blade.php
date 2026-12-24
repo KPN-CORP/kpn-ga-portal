@@ -129,8 +129,7 @@
                             <div class="relative">
                                 <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
                                 <input id="kurirSearch" type="text" autocomplete="off" placeholder="Cari messenger..."
-                                       class="w-full h-9 pl-8 pr-3 text-sm border border-gray-300 rounded-lg
-                                              focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                       class="w-full pl-8 pr-3 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 py-2 rounded-lg text-sm">
                             </div>
                         </div>
                         <div class="flex items-center justify-between px-3 py-1.5 text-xs border-b border-gray-100">
@@ -160,13 +159,11 @@
             <div class="flex items-center justify-between gap-3 px-4 py-2 bg-gray-50 border-t border-gray-100 rounded-b-xl">
                 <div class="flex items-center gap-2 w-full sm:w-auto">
                     <a href="{{ route('messenger.dashboard') }}"
-                       class="flex-1 sm:flex-none inline-flex items-center justify-center h-9 px-4 text-sm font-medium
-                              text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition">
+                       class="flex-1 sm:flex-none inline-flex items-center justify-center font-medium bg-white border border-gray-300 transition px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                         Reset
                     </a>
                     <button type="submit"
-                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-9 px-5 text-sm
-                                   font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 font-semibold transition px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                         <i class="fas fa-filter text-xs"></i> Tampilkan
                     </button>
                 </div>
@@ -560,8 +557,8 @@
                     <td class="px-3 py-2">
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${badgeClass(r.status)}">${esc(r.status)}</span>
                     </td>
-                    <td class="px-3 py-2">
-                        <a href="{{ url('messenger') }}/${encodeURIComponent(r.no_transaksi)}" class="text-blue-600 font-semibold hover:underline">Detail</a>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                        <a href="{{ url('messenger') }}/${encodeURIComponent(r.no_transaksi)}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                     </td>
                 </tr>`).join('');
         }

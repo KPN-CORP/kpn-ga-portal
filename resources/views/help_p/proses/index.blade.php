@@ -21,11 +21,7 @@
                 <i class="fas fa-arrow-left mr-2"></i> Tiket Saya
             </a>
 
-            <button id="toggleFilterBtn"
-                class="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700
-                       rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['search','status','bisnis_unit_id','prioritas','kategori_id','start_date','end_date']" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
@@ -116,15 +112,12 @@
                 
                 <div class="flex gap-2">
                     <button type="submit"
-                            class="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold 
-                                   hover:bg-blue-700 transition inline-flex items-center justify-center
-                                   shadow-sm hover:shadow">
+                            class="font-semibold transition inline-flex items-center justify-center shadow-sm hover:shadow px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                         <i class="fas fa-search mr-2"></i> Apply Filters
                     </button>
                     
                     <a href="{{ route('help.proses.index') }}"
-                       class="px-5 py-2.5 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold 
-                              hover:bg-gray-300 transition inline-flex items-center justify-center">
+                       class="font-semibold transition inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                         <i class="fas fa-redo-alt mr-2"></i> Reset
                     </a>
                 </div>
@@ -444,7 +437,7 @@
                     <td class="px-4 py-3">
                         <div class="flex flex-col gap-2">
                             <a href="{{ route('help.proses.show', $item) }}"
-                               class="text-blue-600 font-semibold hover:underline text-sm flex items-center">
+                               class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                                 <i class="fas fa-eye mr-1"></i> Detail
                             </a>
                             
@@ -453,7 +446,7 @@
                                 @csrf
                                 <button type="submit" 
                                         onclick="return confirm('Ambil tiket ini untuk diproses?')"
-                                        class="text-green-600 font-semibold hover:underline text-sm flex items-center">
+                                        class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-green-600 hover:bg-green-700 text-white border border-transparent">
                                     <i class="fas fa-hand-paper mr-1"></i> Ambil
                                 </button>
                             </form>
