@@ -30,6 +30,29 @@
         html.w11 :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) { font-size: max(16px, 1em); }
     }
     html.w11 main .w11-judul { font-size: 1.25rem !important; line-height: 1.75rem !important; font-weight: 600 !important; letter-spacing: normal !important; }
+    /* [BARU XII-24] KARTU JUDUL: blok judul paling atas halaman (judul + subjudul + tombol di sebelahnya) jadi kartu putih
+       dengan ikon menu aktif, sama seperti x-apartemen.page-header. Dipasang JS di bawah (.w11-kepala); blok yang sudah
+       berlatar (kartu/banner), lebih tinggi dari 220px, atau diberi data-no-kepala tidak disentuh. */
+    html.w11 main .w11-kepala {
+        background: var(--w11-card); border: 1px solid var(--w11-line); border-left: 4px solid var(--w11-accent);
+        border-radius: 12px; padding: .9rem 1rem; margin-bottom: 1rem !important; margin-top: 0 !important;
+        box-shadow: 0 1px 2px rgba(0,0,0,.03);
+    }
+    html.w11 main .w11-kepala { flex-wrap: wrap; row-gap: .65rem; column-gap: 1rem; }          /* berlaku kalau bloknya flex: tombol turun di HP */
+    /* flex-basis auto: di blok flex-col (HP) basis 15rem jadi TINGGI -> kartu kosong memanjang. Lebar minimum lewat min-width. */
+    html.w11 main .w11-kepala-kiri { display: flex; align-items: center; gap: .75rem; flex: 1 1 auto; min-width: min(100%, 15rem); }
+    html.w11 main .w11-kepala-kiri > :last-child { min-width: 0; }
+    html.w11 main .w11-kepala-ikon {
+        flex: none; width: 2.5rem; height: 2.5rem; border-radius: .7rem; display: grid; place-items: center;
+        background: rgba(var(--accent) / .09); color: rgb(var(--accent)); font-size: 1rem;
+    }
+    html.w11 main .w11-kepala-ikon i { width: auto !important; margin: 0 !important; color: inherit !important; }
+    html.w11 main .w11-kepala .w11-judul { margin: 0 !important; }
+    @media (max-width: 639px) {
+        html.w11 main .w11-kepala { padding: .75rem .875rem; }
+        html.w11 main .w11-kepala-ikon { width: 2.25rem; height: 2.25rem; font-size: .9rem; border-radius: .6rem; }
+    }
+    @media (min-width: 640px) { html.w11 main .w11-kepala { padding: 1rem 1.25rem; } }
 
     /* ---------- bar atas ---------- */
     /* [UBAH] dulu sticky (selalu memakan tempat & kosong di atas). Sekarang melayang + tersembunyi di posisi atas */
@@ -155,6 +178,57 @@
             return el.tagName === 'H1' || parseFloat(getComputedStyle(el).fontSize) >= 17;
         });
         if (judulHal) judulHal.classList.add('w11-judul');
+        // [BARU XII-24] kartu judul (lihat CSS .w11-kepala)
+        if (judulHal && !main.querySelector('[data-no-kepala]')) try {
+            var berlatar = function (el) {
+                var cs = getComputedStyle(el);
+                return (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none';
+            };
+            // naik dari judul selama induknya masih berupa blok judul (tingginya kecil)
+            var kepala = judulHal;
+            while (kepala.parentElement && kepala.parentElement !== main && kepala.parentElement.parentElement !== main && kepala.parentElement.getBoundingClientRect().height <= 220) kepala = kepala.parentElement;
+            // h1 berdiri sendiri di pembungkus halaman: bungkus bersama subjudul (<p> tepat di bawahnya)
+            if (kepala === judulHal) {
+                var bungkus = document.createElement('div');
+                judulHal.parentNode.insertBefore(bungkus, judulHal);
+                bungkus.appendChild(judulHal);
+                for (var k = 0; k < 2 && bungkus.nextElementSibling && bungkus.nextElementSibling.tagName === 'P'; k++) bungkus.appendChild(bungkus.nextElementSibling);
+                kepala = bungkus;
+            }
+            var lewati = kepala.getBoundingClientRect().height > 220 || kepala.querySelector('table, textarea, canvas, img, .w11-kepala');
+            for (var el = kepala; !lewati && el && el !== main; el = el.parentElement) if (berlatar(el)) lewati = true;
+            if (!lewati) {
+                kepala.classList.add('w11-kepala');
+                // kartu di paling atas pembungkus halaman: padding atas pembungkus (py-6 dsb) dibuang, jaraknya sudah dari <main>
+                var pembungkus = kepala; while (pembungkus.parentElement && pembungkus.parentElement !== main) pembungkus = pembungkus.parentElement;
+                if (pembungkus !== kepala && pembungkus.firstElementChild && pembungkus.firstElementChild.contains(kepala) && parseFloat(getComputedStyle(pembungkus).paddingTop) > 0) pembungkus.style.paddingTop = '0';
+                // ikon menu aktif, kecuali judul sudah diawali emoji/ikon
+                var awalEmoji = /^[\s]*[\p{Extended_Pictographic}]/u.test(judulHal.textContent) || judulHal.querySelector('i, svg');
+                var aktif = document.querySelector('.sidebar nav .sidebar-link.active > i, .sidebar nav .sidebar-link.active i, .sidebar nav .active > i');
+                if (aktif && !awalEmoji) {
+                    var teks = judulHal.parentElement !== kepala ? judulHal.parentElement : judulHal;
+                    // judul + subjudul dibungkus kepala sendiri -> kumpulkan saudara <p> di belakang judul
+                    if (teks === judulHal) {
+                        teks = document.createElement('div');
+                        judulHal.parentNode.insertBefore(teks, judulHal);
+                        teks.appendChild(judulHal);
+                        while (teks.nextElementSibling && teks.nextElementSibling.tagName === 'P') teks.appendChild(teks.nextElementSibling);
+                    }
+                    var kiri = document.createElement('div');
+                    kiri.className = 'w11-kepala-kiri';
+                    var ikon = document.createElement('span');
+                    ikon.className = 'w11-kepala-ikon';
+                    ikon.setAttribute('aria-hidden', 'true');
+                    var salin = aktif.cloneNode(true);
+                    salin.removeAttribute('class');
+                    salin.className = Array.prototype.filter.call(aktif.classList, function (c) { return /^(fa[srlbd]?|fa-[a-z0-9-]+)$/.test(c) && !/^fa-(fw|lg|xs|sm|[0-9]x)$/.test(c); }).join(' ');
+                    ikon.appendChild(salin);
+                    teks.parentNode.insertBefore(kiri, teks);
+                    kiri.appendChild(ikon);
+                    kiri.appendChild(teks);
+                }
+            }
+        } catch (e) { /* tampilan saja: abaikan kalau ada markup yang tidak terduga */ }
         var menu = document.querySelector('.sidebar nav .sidebar-link.active');
         var menuTeks = menu && (menu.querySelector('span:not([class*="badge"])') || menu);
         var judul = dariTab || bersih(h1 && h1.textContent) || bersih(menuTeks && menuTeks.textContent) || bersih(document.title);

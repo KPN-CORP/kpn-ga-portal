@@ -1,6 +1,6 @@
 <div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2937;max-width:560px">
     <p>Halo {{ $name }},</p>
-    <p>Memo rutin berikut perlu dibuat bulan ini:</p>
+    <p>Memo rutin berikut perlu dibuat sekarang:</p>
     <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
         @foreach($reminders as $r)
         <tr>

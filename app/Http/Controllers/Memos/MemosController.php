@@ -490,6 +490,7 @@ class MemosController extends Controller
             'no_rek'                     => $request->no_rek,
             'sertakan_rekening'          => $request->boolean('sertakan_rekening', true),
             'paragraf_pembuka'           => $request->paragraf_pembuka,
+            'penutup'                    => $request->penutup,
             'penandatangan'              => $signer['penandatangan'],
             'jabatan'                    => $signer['jabatan'],
             // Multi tanda tangan (opsional). Kosong -> null -> pakai penandatangan otomatis di atas.
@@ -642,6 +643,7 @@ class MemosController extends Controller
         'kepada'            => 'Kepada',
         'dari'              => 'Dari',
         'instruksi'         => 'Instruksi',
+        'penutup'           => 'Penutup',
         'bank'              => 'Bank',
         'atas_nama'         => 'Atas Nama',
         'no_rek'            => 'No. Rekening',
@@ -661,7 +663,7 @@ class MemosController extends Controller
 
         $snapshot = collect($memo->toArray())->only([
             'memo_number', 'perihal', 'kepada', 'dari', 'instruksi', 'bank',
-            'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka',
+            'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka', 'penutup',
             'penandatangan', 'jabatan', 'signers', 'total_amount', 'show_total', 'show_items', 'status', 'business_unit',
             'dynamic_columns_definition', 'keterangan_label', 'expires_at', 'show_letterhead',
             'tagihan_source_column',

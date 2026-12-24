@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Template memo.
- *  - Semua user: LIHAT & PAKAI template yang diberikan kepadanya, serta membuat, mengubah dan
- *    menghapus template pribadinya sendiri (store/update/destroy, dicek canBeEditedBy).
+ *  - Semua user: LIHAT & PAKAI template yang diberikan kepadanya, mengganti nama & menimpa isinya
+ *    (rename/update, dicek canBeEditedBy), serta membuat dan menghapus template pribadinya sendiri.
  *  - Superadmin e-Memo: upload draf .docx, buat/ubah/hapus semua template, dan menentukan
  *    template diberikan ke siapa (tim / user / semua). Rute khusus superadmin dikunci
  *    middleware 'memo.superadmin' di routes/web.php; di sini dicek lagi sebagai pengaman.
@@ -33,7 +33,9 @@ class MemoTemplateController extends Controller
             ->each(function (MemoTemplate $t) use ($user, $isSuper) {
                 $personal = !$t->team_id && !$t->is_global && (int) $t->assignments_count === 0;
                 $t->setAttribute('is_personal', $personal && (int) $t->created_by === (int) $user->id);
-                $t->setAttribute('can_edit', $isSuper || $t->is_personal);
+                // Semua template di daftar ini memang diberikan ke user -> boleh ganti nama & timpa.
+                $t->setAttribute('can_edit', true);
+                $t->setAttribute('can_delete', $isSuper || $t->is_personal);
             });
 
         return response()->json([
@@ -182,9 +184,24 @@ class MemoTemplateController extends Controller
         return response()->json(['success' => true, 'template' => $memoTemplate, 'message' => 'Template diperbarui']);
     }
 
-    public function destroy(Request $request, MemoTemplate $memoTemplate)
+    /** Ganti nama template saja (isi tidak berubah). */
+    public function rename(Request $request, MemoTemplate $memoTemplate)
     {
         $this->ensureCanEdit($memoTemplate);
+        $request->validate(['name' => 'required|string|max:255']);
+
+        $memoTemplate->update(['name' => trim($request->name), 'updated_by' => auth()->id()]);
+
+        return response()->json(['success' => true, 'template' => $memoTemplate, 'message' => 'Nama template diganti']);
+    }
+
+    public function destroy(Request $request, MemoTemplate $memoTemplate)
+    {
+        abort_unless(
+            auth()->check() && $memoTemplate->canBeDeletedBy(auth()->user()),
+            403,
+            'Template bersama hanya bisa dihapus superadmin e-Memo.'
+        );
 
         DB::transaction(function () use ($memoTemplate) {
             MemoTemplateAssignment::where('template_id', $memoTemplate->id)->delete();
@@ -248,7 +265,7 @@ class MemoTemplateController extends Controller
         abort_unless(
             auth()->check() && $template->canBeEditedBy(auth()->user()),
             403,
-            'Template ini dibagikan oleh superadmin dan tidak bisa diubah. Simpan sebagai template baru untuk membuat versi Anda sendiri.'
+            'Template ini tidak diberikan kepada Anda, jadi tidak bisa diubah.'
         );
     }
 
@@ -295,10 +312,12 @@ class MemoTemplateController extends Controller
             'no_rek' => $request->no_rek,
             'sertakan_rekening' => $request->boolean('sertakan_rekening', true),
             'paragraf_pembuka' => $request->paragraf_pembuka,
+            'penutup' => $request->penutup,
             'keterangan_label' => $request->keterangan_label,
             'dynamic_columns_definition' => is_array($dynamicColumns) ? $dynamicColumns : [],
             'items' => is_array($items) ? $items : [],
             'show_items' => $request->boolean('show_items', true),
+            'show_total' => $request->boolean('show_total', true),
             'signers' => MemoSignaturePreset::sanitizeSigners($request->input('signers')) ?: null,
         ];
     }

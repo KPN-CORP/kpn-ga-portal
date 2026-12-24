@@ -1,109 +1,12 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Detail Permintaan')
 @section('content')
-<div class="p-4 md:p-6">
+<div class="w-full">
 
     {{-- HEADER --}}
-    <div class="mb-6 md:mb-8">
-        {{-- Mobile: Judul di atas semua --}}
-        <div class="lg:hidden mb-4">
-            <h1 class="text-xl font-bold text-gray-800">Detail Permintaan</h1>
-            <p class="text-gray-600 text-xs mt-1">Lihat detail lengkap permintaan apartemen</p>
-        </div>
-
-        {{-- ACTION BAR --}}
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4 md:mb-6">
-            {{-- Desktop: Judul + Search --}}
-            <div class="hidden lg:flex items-center space-x-4 flex-1">
-                {{-- Judul Halaman --}}
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800">Detail Permintaan</h1>
-                    <p class="text-gray-600 text-sm mt-1">Lihat detail lengkap permintaan apartemen</p>
-                </div>
-            </div>
-
-            {{-- Search Bar --}}
-            <div class="w-full lg:w-auto lg:mx-4 lg:flex-1 lg:max-w-md order-first lg:order-none">
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <svg class="w-4 h-4 md:w-5 md:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
-                    <input type="text" readonly
-                           class="pl-10 pr-4 py-2 md:py-3 border border-gray-300 rounded-lg text-sm bg-gray-50 w-full cursor-not-allowed" 
-                           placeholder="Detail permintaan...">
-                </div>
-            </div>
-
-            {{-- Quick Actions --}}
-            <div class="flex flex-wrap items-center gap-2 lg:gap-3 w-full lg:w-auto">
-                @php
-                    $pendingCount = \App\Models\Apartemen\ApartemenRequest::where('status', 'PENDING')->count();
-                    $unitCount = \App\Models\Apartemen\ApartemenUnit::count();
-                    $penghuniCount = \App\Models\Apartemen\ApartemenPenghuni::whereHas('assign', function($q) {
-                        $q->where('status', 'AKTIF');
-                    })->count();
-                @endphp
-                
-                {{-- Permintaan --}}
-                <a href="{{ route('apartemen.admin.index') }}" 
-                   class="inline-flex items-center px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-1 lg:flex-none justify-center min-w-[100px] md:min-w-0">
-                    <svg class="w-4 h-4 md:w-5 md:h-5 text-blue-600 mr-1 md:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <span class="font-medium text-gray-700 text-sm truncate">Permintaan</span>
-                    @if($pendingCount > 0)
-                    <span class="ml-1 md:ml-2 bg-blue-100 text-blue-800 text-xs px-1.5 md:px-2 py-0.5 rounded-full whitespace-nowrap">{{ $pendingCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Unit --}}
-                <a href="{{ route('apartemen.admin.apartemen') }}"
-                   class="inline-flex items-center px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-1 lg:flex-none justify-center min-w-[100px] md:min-w-0">
-                    <svg class="w-4 h-4 md:w-5 md:h-5 text-green-600 mr-1 md:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
-                    <span class="font-medium text-gray-700 text-sm truncate">Unit</span>
-                    @if($unitCount > 0)
-                    <span class="ml-1 md:ml-2 bg-green-100 text-green-800 text-xs px-1.5 md:px-2 py-0.5 rounded-full whitespace-nowrap">{{ $unitCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Penghuni --}}
-                <a href="{{ route('apartemen.admin.monitoring') }}"
-                   class="inline-flex items-center px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-1 lg:flex-none justify-center min-w-[100px] md:min-w-0">
-                    <svg class="w-4 h-4 md:w-5 md:h-5 text-blue-600 mr-1 md:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-10A2.5 2.5 0 1121 10.5 2.5 2.5 0 0118.5 8z" />
-                    </svg>
-                    <span class="font-medium text-gray-700 text-sm truncate">Penghuni</span>
-                    @if($penghuniCount > 0)
-                    <span class="ml-1 md:ml-2 bg-blue-100 text-blue-800 text-xs px-1.5 md:px-2 py-0.5 rounded-full whitespace-nowrap">{{ $penghuniCount }}</span>
-                    @endif
-                </a>
-
-                {{-- Riwayat --}}
-                <a href="{{ route('apartemen.admin.history') }}"
-                   class="inline-flex items-center px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-1 lg:flex-none justify-center min-w-[100px] md:min-w-0">
-                    <svg class="w-4 h-4 md:w-5 md:h-5 text-blue-600 mr-1 md:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span class="font-medium text-gray-700 text-sm truncate">Riwayat</span>
-                </a>
-            </div>
-        </div>
-
-        {{-- Kembali button untuk mobile --}}
-        <div class="lg:hidden flex justify-end mb-4">
-            <a href="{{ route('apartemen.admin.index') }}" 
-               class="text-gray-600 hover:text-gray-800 text-sm flex items-center">
-                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Kembali ke Daftar
-            </a>
-        </div>
-    </div>
+    <x-apartemen.page-header title="Detail Permintaan" subtitle="Lihat detail lengkap permintaan apartemen" icon="fa-file-lines">
+        <a href="{{ route('apartemen.admin.index') }}" class="ap-btn ap-btn-lg ap-btn-ghost w-full sm:w-auto"><i class="fas fa-arrow-left"></i>Kembali ke daftar</a>
+    </x-apartemen.page-header>
 
     {{-- MAIN CONTENT --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

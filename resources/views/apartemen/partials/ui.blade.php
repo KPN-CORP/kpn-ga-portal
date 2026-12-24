@@ -8,6 +8,23 @@
     .t-indigo{--c:#4f46e5;--soft:#eef2ff}
 
     .ap-card{background:#fff;border:1px solid #e6eaf0;border-radius:14px}
+    /* Header halaman (x-apartemen.page-header) */
+    .ap-pagehead{display:flex;flex-direction:column;gap:.75rem;padding:.9rem 1rem;margin-bottom:1rem;border-left:4px solid var(--c)}
+    .ap-pagehead-main{display:flex;align-items:center;gap:.75rem;min-width:0}
+    .ap-pagehead-icon{flex:none;width:2.5rem;height:2.5rem;border-radius:.75rem;display:grid;place-items:center;background:var(--soft);color:var(--c);font-size:1rem}
+    .ap-pagehead-title{font-size:1.125rem;line-height:1.3;font-weight:700;color:#0f172a;letter-spacing:-.01em}
+    .ap-pagehead-sub{font-size:.78rem;line-height:1.4;color:#64748b;margin-top:.15rem}
+    .ap-pagehead-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+    @media (min-width:640px){
+        .ap-pagehead{flex-direction:row;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem}
+        .ap-pagehead-actions{flex:none}
+    }
+    @media (min-width:768px){
+        .ap-pagehead{margin-bottom:1.25rem}
+        .ap-pagehead-icon{width:2.75rem;height:2.75rem;font-size:1.1rem}
+        .ap-pagehead-title{font-size:1.3rem}
+        .ap-pagehead-sub{font-size:.85rem}
+    }
     .ap-flash{display:flex;align-items:flex-start;gap:.6rem;border-radius:12px;padding:.75rem 1rem;font-size:.875rem;margin-bottom:1rem;border:1px solid}
     .ap-flash.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
     .ap-flash.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}

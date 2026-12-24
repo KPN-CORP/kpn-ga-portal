@@ -112,7 +112,7 @@ class MemoDocxTemplateParser
         $out = [
             'name' => $this->guessName($originalName),
             'kepada' => '', 'dari' => '', 'perihal' => '',
-            'paragraf_pembuka' => '', 'instruksi' => '',
+            'paragraf_pembuka' => '', 'instruksi' => '', 'penutup' => '',
             'bank' => '', 'atas_nama' => '', 'no_rek' => '',
             'sertakan_rekening' => false,
             'keterangan_label' => 'Keterangan',
@@ -128,6 +128,7 @@ class MemoDocxTemplateParser
         $rekeningStarted = false;
         $openerParts = [];
         $instruksiParts = [];
+        $penutupParts = [];   // teks setelah rekening, termasuk kalimat "Demikian ..."
         $tailLines = [];   // baris setelah "Demikian ..." (untuk tanda tangan)
         $inTail = false;
 
@@ -174,6 +175,7 @@ class MemoDocxTemplateParser
 
             // Penutup -> setelah ini tanda tangan
             if (preg_match('/^demikian\b/i', $line)) {
+                $penutupParts[] = $this->oneLine($line);
                 $inTail = true;
                 continue;
             }
@@ -196,6 +198,7 @@ class MemoDocxTemplateParser
             }
 
             if ($rekeningStarted) {
+                $penutupParts[] = $this->oneLine($line);
                 continue;
             }
 
@@ -215,6 +218,7 @@ class MemoDocxTemplateParser
 
         $out['paragraf_pembuka'] = implode(' ', $openerParts);
         $out['instruksi'] = implode("\n", $instruksiParts);
+        $out['penutup'] = implode("\n", $penutupParts);
         $out['show_items'] = $seenTable && count($out['items']) > 0;
         $out['sertakan_rekening'] = ($out['bank'] !== '' || $out['atas_nama'] !== '' || $out['no_rek'] !== '');
         $out['signers'] = $this->readSigners($tailLines);

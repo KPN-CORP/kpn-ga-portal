@@ -43,6 +43,7 @@
                             <div><label class="text-xs text-gray-600">No. rekening</label><input x-model="draft.no_rek" class="w-full border rounded p-2"></div>
                         </div>
                     </template>
+                    <div class="md:col-span-2"><label class="text-xs text-gray-600">Penutup sesudah rekening</label><textarea x-model="draft.penutup" rows="2" class="w-full border rounded p-2"></textarea></div>
                 </div>
 
                 <label class="flex items-center gap-2 text-sm mt-3"><input type="checkbox" x-model="draft.show_items"> <span>Pakai tabel rincian (No / Keterangan / Tagihan)</span></label>
@@ -185,7 +186,7 @@ function templateAdmin() {
             this.saving = true;
             try {
                 const d = this.draft, fd = new FormData();
-                ['name','kepada','dari','perihal','paragraf_pembuka','instruksi','bank','atas_nama','no_rek','keterangan_label','source_file']
+                ['name','kepada','dari','perihal','paragraf_pembuka','instruksi','penutup','bank','atas_nama','no_rek','keterangan_label','source_file']
                     .forEach(k => fd.append(k, d[k] || ''));
                 fd.append('sertakan_rekening', d.sertakan_rekening ? '1' : '0');
                 fd.append('dynamic_columns', JSON.stringify(d.dynamic_columns_definition || []));

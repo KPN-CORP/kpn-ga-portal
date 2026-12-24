@@ -1,13 +1,14 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'QR Code Generated')
 @section('content')
-<div class="p-4 md:p-6">
+<div class="w-full">
     <div class="max-w-2xl mx-auto">
+        <x-apartemen.page-header title="QR Code Generated" icon="fa-qrcode">
+            <x-slot:subtitle>Kode akses: <span class="font-mono bg-gray-100 px-2 py-0.5 rounded">{{ $kodeAkses }}</span></x-slot:subtitle>
+            <a href="{{ route('apartemen.admin.access-codes') }}" class="ap-btn ap-btn-lg ap-btn-ghost w-full sm:w-auto"><i class="fas fa-arrow-left"></i>Kembali</a>
+        </x-apartemen.page-header>
+
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-            <div class="text-center mb-6">
-                <h1 class="text-2xl font-bold text-gray-800">QR Code Generated</h1>
-                <p class="text-gray-600">Kode akses: <span class="font-mono bg-gray-100 px-3 py-1 rounded">{{ $kodeAkses }}</span></p>
-            </div>
             
             <div class="flex flex-col md:flex-row gap-6">
                 {{-- QR Code --}}

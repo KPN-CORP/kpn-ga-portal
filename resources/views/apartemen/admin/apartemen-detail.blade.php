@@ -1,7 +1,7 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Detail Apartemen')
 @section('content')
-<div class="p-4 md:p-6">
+<div class="w-full">
 
     @if(session('success'))
     <div class="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg">{{ session('success') }}</div>
@@ -16,20 +16,14 @@
     @endif
 
     {{-- HEADER --}}
-    <div class="mb-6 md:mb-8">
-        <div class="lg:hidden mb-4">
-            <h1 class="text-xl font-bold text-gray-800">Detail Apartemen</h1>
-            <p class="text-gray-600 text-xs mt-1">Informasi detail apartemen dan unit</p>
-        </div>
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4 md:mb-6">
-            <div class="hidden lg:flex items-center space-x-4 flex-1">
-                <div><h1 class="text-2xl font-bold text-gray-800">Detail Apartemen</h1><p class="text-gray-600 text-sm mt-1">Informasi detail apartemen dan unit</p></div>
-            </div>
+    <x-apartemen.page-header title="Detail Apartemen" subtitle="Informasi detail apartemen dan unit" icon="fa-building">
+        <a href="{{ route('apartemen.admin.apartemen') }}" class="ap-btn ap-btn-lg ap-btn-ghost w-full sm:w-auto"><i class="fas fa-arrow-left"></i>Kembali</a>
+    </x-apartemen.page-header>
 
-            {{-- Input pencarian diperlebar --}}
-            <div class="w-full lg:w-1/2 xl:w-2/3 order-first lg:order-none">
-                <div class="relative">
-                    <form action="{{ route('apartemen.admin.apartemen.detail', $apartemen->id) }}" method="GET">
+    <div class="mb-6">
+        <div class="mb-4">
+            <div class="relative">
+                <form action="{{ route('apartemen.admin.apartemen.detail', $apartemen->id) }}" method="GET">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <svg class="w-4 h-4 md:w-5 md:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -39,7 +33,6 @@
                                class="pl-10 pr-4 py-2 md:py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full"
                                placeholder="Cari nomor unit...">
                     </form>
-                </div>
             </div>
         </div>
 

@@ -1,14 +1,12 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Edit Unit Apartemen')
 @section('content')
-<div class="p-4 md:p-6 max-w-3xl mx-auto">
+<div class="w-full max-w-3xl mx-auto">
+    <x-apartemen.page-header :title="isset($unit) ? 'Edit Unit' : 'Tambah Unit Baru'" subtitle="Data unit, kapasitas, status, dan foto" icon="fa-door-open">
+        <a href="{{ route('apartemen.admin.apartemen.detail', $apartemen_id ?? $unit->apartemen_id) }}" class="ap-btn ap-btn-lg ap-btn-ghost w-full sm:w-auto"><i class="fas fa-arrow-left"></i>Kembali</a>
+    </x-apartemen.page-header>
+
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-        <div class="flex justify-between items-center mb-6">
-            <h1 class="text-2xl font-bold text-gray-800">
-                @if(isset($unit)) Edit Unit @else Tambah Unit Baru @endif
-            </h1>
-            <a href="{{ route('apartemen.admin.apartemen.detail', $apartemen_id ?? $unit->apartemen_id) }}" class="text-gray-600 hover:text-gray-800">← Kembali</a>
-        </div>
 
         <form action="{{ isset($unit) ? route('unit.update', $unit->id) : route('unit.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
