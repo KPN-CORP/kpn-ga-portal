@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 
 /** Monitor OCR (hanya baca). Akses: kolom drms_ocr_monitor di tb_access_menu. */
@@ -113,6 +114,7 @@ class Ocr_MonitorController extends Controller
             'jenis'   => $jenis,
             'hasil'   => $hasil,
             'mulai'   => $mulai,
+            'mulaiQwen' => $this->mulaiQwen(),
             'driver'    => $driver,
             'kendaraan' => $kendaraan,
             'param'     => $param,
@@ -202,6 +204,19 @@ class Ocr_MonitorController extends Controller
         $awal = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
             ->where('context', 'like', '%"isian"%')
             ->min('created_at');
+
+        return $awal ? Carbon::parse($awal) : null;
+    }
+
+    /**
+     * Kapan QWEN pertama kali selesai membaca foto (context.ai.waktu, format Y-m-d H:i:s).
+     * Null = worker QWEN belum jalan.
+     */
+    private function mulaiQwen(): ?Carbon
+    {
+        $awal = Ocr_Job::where('origin', config('ocr.origin', 'cloud'))
+            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(context, '$.ai.status')) = 'selesai'")
+            ->min(DB::raw("JSON_UNQUOTE(JSON_EXTRACT(context, '$.ai.waktu'))"));
 
         return $awal ? Carbon::parse($awal) : null;
     }

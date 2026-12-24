@@ -306,7 +306,7 @@ class Ocr_Job extends Model
             return $hasil('proses');
         }
         if (($ai['status'] ?? '') === 'tanpa_foto') {
-            return $hasil('tanpa_foto', ['catatan' => 'Foto sudah tidak ada saat giliran AI.']);
+            return $hasil('tanpa_foto', ['catatan' => 'Foto sudah tidak ada saat giliran QWEN.']);
         }
         if (($ai['status'] ?? '') === 'gagal') {
             return $hasil('gagal', ['catatan' => $ai['error'] ?? null]);
@@ -325,7 +325,9 @@ class Ocr_Job extends Model
             $bagian = [['total', 1], ['jumlah', 0.011]];
         }
         if (! array_filter($angka, fn ($v) => $v !== null && $v > 0)) {
-            return $hasil('kosong', ['catatan' => 'AI tidak menemukan angka di foto.']);
+            return $hasil('kosong', ['catatan' => ($nilaiOcr['kode'] ?? null) === 'benar'
+                ? 'QWEN tidak menemukan angka di foto, OCR benar.'
+                : 'QWEN tidak menemukan angka di foto.']);
         }
 
         // Pemeriksaan kewajaran (sama dengan yang dipakai untuk OCR)
@@ -350,7 +352,8 @@ class Ocr_Job extends Model
         $driver = $nilaiOcr['isian'] ?? null;
         $lain = ['angka' => $angka, 'wajar' => $wajar, 'sepakatOcr' => $sepakat];
         if (! $driver || ! array_filter($driver, fn ($v) => $v !== null)) {
-            return $hasil('tanpa', $lain);
+            return $hasil('tanpa', $lain + ['catatan' => 'Tidak ada submit driver sebagai pembanding.'
+                . ($sepakat ? ' Angka QWEN sama dengan OCR.' : ' Angka QWEN berbeda dari OCR.')]);
         }
 
         $beda = $kosong = false;
@@ -370,15 +373,36 @@ class Ocr_Job extends Model
             $beda = $beda || $selisih > $tol;
         }
 
+        // Catatan membandingkan QWEN dengan OCR terhadap submit driver
+        $kodeOcr = $nilaiOcr['kode'] ?? null;
         if ($beda) {
-            $catatan = $sepakat && $nilaiOcr['kode'] === 'beda'
-                ? 'OCR dan AI membaca angka yang sama, berbeda dari submit driver. Kemungkinan driver salah ketik.'
-                : ($wajar ? 'Berbeda dari submit driver.' : 'Berbeda dari submit driver dan tidak wajar (ditolak pemeriksa kewajaran).');
+            $catatan = match (true) {
+                $sepakat && $kodeOcr === 'beda' => 'OCR dan QWEN membaca angka yang sama, berbeda dari submit driver. Kemungkinan driver salah ketik.',
+                $kodeOcr === 'benar'            => 'QWEN salah baca, OCR benar.',
+                $kodeOcr === 'beda'             => 'OCR dan QWEN sama-sama berbeda dari submit driver, dengan angka yang tidak sama.',
+                $kodeOcr === 'kosong'           => 'OCR tidak terbaca, QWEN membaca tetapi berbeda dari submit driver.',
+                default                         => 'QWEN berbeda dari submit driver.',
+            };
+            if ($wajar) {
+                $catatan .= ' Angka QWEN lolos cek kewajaran: bila driver yang benar, angka ini akan salah terisi seandainya QWEN dipakai mengisi form. Cocokkan dengan foto.';
+            } else {
+                $catatan .= ' Angka QWEN tidak wajar, jadi akan ditolak pemeriksa kewajaran.';
+            }
 
             return $hasil('beda', $lain + ['catatan' => $catatan]);
         }
+        if ($kosong) {
+            return $hasil('kosong', $lain + ['catatan' => $kodeOcr === 'benar'
+                ? 'QWEN tidak menemukan sebagian angka, OCR benar.'
+                : 'QWEN tidak menemukan sebagian angka.']);
+        }
 
-        return $hasil($kosong ? 'kosong' : 'benar', $lain);
+        return $hasil('benar', $lain + ['catatan' => match ($kodeOcr) {
+            'benar'  => 'OCR dan QWEN sama-sama akurat.',
+            'kosong' => 'Diselamatkan QWEN: OCR tidak terbaca, QWEN membaca benar.',
+            'beda'   => 'QWEN benar, OCR salah baca.',
+            default  => 'QWEN sama dengan submit driver.',
+        }]);
     }
 
     /** Perkiraan sebab hasil baca kosong / berbeda, dari teks mentah yang terbaca. */
