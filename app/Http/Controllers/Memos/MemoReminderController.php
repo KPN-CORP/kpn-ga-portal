@@ -8,7 +8,7 @@ use App\Models\Memos\MemoTemplate;
 use App\Models\Memos\MemoTemplateReminder;
 use Illuminate\Http\Request;
 
-/** Pengingat bulanan per template, milik user yang sedang login. */
+/** Pengingat rutin per template (tiap bulan atau bulan pilihan), milik user yang sedang login. */
 class MemoReminderController extends Controller
 {
     public function index()
@@ -31,6 +31,8 @@ class MemoReminderController extends Controller
         $data = $request->validate([
             'day_from'  => 'nullable|integer|between:1,31|required_with:day_until',
             'day_until' => 'nullable|integer|between:1,31',
+            'months'    => 'nullable|array',
+            'months.*'  => 'integer|between:1,12',
         ], [
             'day_from.required_with' => 'Isi tanggal mulai pengingat.',
             '*.between' => 'Tanggal harus antara 1 dan 31.',
@@ -38,14 +40,14 @@ class MemoReminderController extends Controller
         ]);
 
         $from = (int) ($data['day_from'] ?? 0) ?: null;
-        MemoTemplateReminder::setFor($memoTemplate, auth()->id(), $from, (int) ($data['day_until'] ?? 0) ?: null);
+        MemoTemplateReminder::setFor($memoTemplate, auth()->id(), $from, (int) ($data['day_until'] ?? 0) ?: null, $data['months'] ?? []);
 
         return redirect()->route('memo-reminders.index')->with('success', $from
             ? "Pengingat \"{$memoTemplate->name}\" disimpan."
             : "Pengingat \"{$memoTemplate->name}\" dimatikan.");
     }
 
-    /** Selesai untuk bulan ini; bulan berikutnya diingatkan lagi. */
+    /** Selesai untuk periode ini; periode berikutnya diingatkan lagi. */
     public function done(MemoTemplate $memoTemplate)
     {
         $this->guard($memoTemplate);
@@ -53,7 +55,7 @@ class MemoReminderController extends Controller
         MemoTemplateReminder::where('user_id', auth()->id())->where('template_id', $memoTemplate->id)
             ->first()?->finishCurrentPeriod();
 
-        return redirect()->route('memo-reminders.index')->with('success', "\"{$memoTemplate->name}\" selesai untuk bulan ini.");
+        return redirect()->route('memo-reminders.index')->with('success', "\"{$memoTemplate->name}\" selesai untuk periode ini.");
     }
 
     private function guard(?MemoTemplate $template = null): void

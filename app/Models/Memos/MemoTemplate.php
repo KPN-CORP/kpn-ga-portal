@@ -7,6 +7,8 @@ use App\Models\User;
 
 /**
  * Template memo.
+ *  - Ganti nama & timpa isi boleh dilakukan siapa pun yang menerima template (canBeEditedBy);
+ *    menghapus template bersama tetap hanya superadmin (canBeDeletedBy).
  *  - Template bersama: dibuat superadmin (upload draf .docx atau dari form), lalu dibagikan
  *    lewat memo_template_assignments (ke tim / user) atau is_global. Template lama milik tim
  *    (team_id terisi) tetap terlihat oleh anggota timnya.
@@ -26,8 +28,8 @@ class MemoTemplate extends Model
 
     protected $fillable = [
         'team_id', 'name', 'perihal', 'kepada', 'dari', 'instruksi',
-        'bank', 'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka', 'keterangan_label',
-        'dynamic_columns_definition', 'items', 'show_items', 'signers', 'source_file', 'is_global',
+        'bank', 'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka', 'penutup', 'keterangan_label',
+        'dynamic_columns_definition', 'items', 'show_items', 'show_total', 'signers', 'source_file', 'is_global',
         'created_by', 'updated_by',
     ];
 
@@ -38,6 +40,7 @@ class MemoTemplate extends Model
         'sertakan_rekening' => 'boolean',
         'is_global' => 'boolean',
         'show_items' => 'boolean',
+        'show_total' => 'boolean',
     ];
 
     public function team()
@@ -147,7 +150,14 @@ class MemoTemplate extends Model
             && static::query()->whereKey($this->getKey())->personal()->exists();
     }
 
+    /** Ganti nama & timpa isi: superadmin, pemilik template pribadi, atau user yang menerima template ini. */
     public function canBeEditedBy(User $user): bool
+    {
+        return $user->isMemoSuperadmin() || $this->isPersonalOf($user) || $this->isAccessibleBy($user);
+    }
+
+    /** Hapus: hanya superadmin atau pemilik template pribadi (template bersama tidak boleh dihapus user biasa). */
+    public function canBeDeletedBy(User $user): bool
     {
         return $user->isMemoSuperadmin() || $this->isPersonalOf($user);
     }

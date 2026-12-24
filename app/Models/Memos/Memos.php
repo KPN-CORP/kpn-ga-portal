@@ -17,7 +17,7 @@ class Memos extends Model
 
     protected $fillable = [
         'memo_number', 'perihal', 'kepada', 'dari', 'instruksi', 'bank',
-        'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka',
+        'atas_nama', 'no_rek', 'sertakan_rekening', 'paragraf_pembuka', 'penutup',
         'penandatangan', 'jabatan', 'signers', 'total_amount', 'show_total', 'show_items',
         'tagihan_source_column',
         'status', 'business_unit', 'team_id', 'admin_id', 'show_letterhead',

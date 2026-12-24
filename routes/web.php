@@ -892,6 +892,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'show'])->name('memo-templates.show');
             Route::post('/memo-templates', [MemoTemplateController::class, 'store'])->name('memo-templates.store');
             Route::put('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'update'])->name('memo-templates.update');
+            Route::patch('/memo-templates/{memoTemplate}/rename', [MemoTemplateController::class, 'rename'])->name('memo-templates.rename');
             Route::delete('/memo-templates/{memoTemplate}', [MemoTemplateController::class, 'destroy'])->name('memo-templates.destroy');
 
             // Upload .docx & bagikan template: HANYA superadmin e-Memo.
