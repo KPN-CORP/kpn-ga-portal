@@ -2,7 +2,7 @@
 @section('title', 'Manajemen Kode Akses QR')
 
 @section('content')
-<div class="p-4 md:p-6">
+<div class="w-full">
 
     @if(session('success'))
     <div class="mb-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg">
@@ -26,10 +26,7 @@
     </div>
     @endif
 
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Manajemen Kode Akses QR</h1>
-        <p class="text-gray-600">Generate dan kelola kode akses untuk check-in/out mandiri</p>
-    </div>
+    <x-apartemen.page-header title="Manajemen Kode Akses QR" subtitle="Generate dan kelola kode akses untuk check-in/out mandiri" icon="fa-qrcode" />
     
     {{-- Form Generate QR --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">

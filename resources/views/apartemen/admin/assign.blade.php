@@ -1,23 +1,11 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Penugasan Aktif')
 @section('content')
-<div class="p-4 md:p-6">
+<div class="w-full">
 
-    <div class="mb-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-800">Penugasan Aktif</h1>
-                <p class="text-gray-500 text-sm mt-1">Kelola penugasan penghuni apartemen</p>
-            </div>
-            <a href="{{ route('apartemen.admin.index') }}" 
-               class="text-gray-600 hover:text-gray-800 flex items-center text-sm">
-                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Kembali ke Admin
-            </a>
-        </div>
-    </div>
+    <x-apartemen.page-header title="Penugasan Aktif" subtitle="Kelola penugasan penghuni apartemen" icon="fa-user-check">
+        <a href="{{ route('apartemen.admin.index') }}" class="ap-btn ap-btn-lg ap-btn-ghost w-full sm:w-auto"><i class="fas fa-arrow-left"></i>Kembali ke admin</a>
+    </x-apartemen.page-header>
 
     {{-- KARTU KONTEN UTAMA --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
