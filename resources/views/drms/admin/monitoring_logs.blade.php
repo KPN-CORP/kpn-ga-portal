@@ -2,16 +2,16 @@
 @section('title', 'Monitoring Log Driver')
 
 @section('content')
-<div class="container mx-auto px-4 py-6">
-    {{-- Header --}}
+<div class="w-full">
+    {{-- Header: jadi kartu judul otomatis (tema win11), ikon dari menu aktif --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
         <div>
-            <h1 class="text-2xl font-bold">📋 Monitoring Log Driver</h1>
+            <h1 class="text-2xl font-bold">Monitoring Log Driver</h1>
             <p class="text-gray-600 text-sm">Kelola dan verifikasi log perjalanan driver</p>
         </div>
-        <a href="{{ route('drms.admin.operational.dashboard') }}" 
-           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow transition flex items-center gap-2">
-            📊 Dashboard Grafik
+        <a href="{{ route('drms.admin.operational.dashboard') }}"
+           class="inline-flex items-center justify-center gap-2 w-full md:w-auto px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-50 transition">
+            <i class="fas fa-chart-pie text-gray-500" aria-hidden="true"></i> Dashboard Grafik
         </a>
     </div>
 
@@ -51,14 +51,10 @@
                 <x-drms.filter-periode :year="$year" :month="$month"
                     label-class="block text-xs font-medium text-gray-700 mb-1"
                     select-class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-                <div class="flex gap-2">
-                    <button type="submit" class="transition px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
-                        🔍 Filter
-                    </button>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button type="submit" class="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition">Cari</button>
                     @if(request()->anyFilled(['search', 'driver_id', 'status']))
-                        <a href="{{ route('drms.admin.monitoring.logs') }}" class="transition px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
-                            Reset
-                        </a>
+                        <a href="{{ route('drms.admin.monitoring.logs') }}" class="flex-1 sm:flex-none px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 text-center transition">Reset</a>
                     @endif
                 </div>
             </div>
@@ -145,15 +141,15 @@
                             </div>
                         @endif
                     </div>
+                    {{-- Aturan tombol aksi: aksi utama berwarna, Detail bergaris abu (px-3 py-1 text-xs) --}}
                     <div class="flex gap-2">
-                        <a href="{{ route('drms.admin.verify.log', $log->id) }}" 
-                           class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
-                            @if($log->is_submitted && !$log->is_verified)
-                                🔍 Verifikasi
-                            @else
-                                👁️ Detail
-                            @endif
-                        </a>
+                        @if($log->is_submitted && !$log->is_verified)
+                            <a href="{{ route('drms.admin.verify.log', $log->id) }}"
+                               class="inline-flex items-center px-3 py-1 rounded text-xs font-semibold border border-transparent bg-blue-500 hover:bg-blue-600 text-white">Verifikasi</a>
+                        @else
+                            <a href="{{ route('drms.admin.verify.log', $log->id) }}"
+                               class="inline-flex items-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                        @endif
                     </div>
                 </div>
             </div>
