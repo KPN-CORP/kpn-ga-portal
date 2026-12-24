@@ -1,5 +1,6 @@
-{{-- Selesai hari ini (trip multi-hari). Dipakai di dashboard driver dan baris approval admin. Butuh $req. --}}
+{{-- Selesai hari ini (trip multi-hari). Dipakai di dashboard driver dan baris approval admin. Butuh $req. Opsional $gaya = 'garis' (tombol putih bergaris, untuk baris admin). --}}
 @php
+    $garis = ($gaya ?? '') === 'garis';
     $canRelease = $req->canReleaseToday();
     $activeRelease = $canRelease ? $req->releaseToday() : null;
 @endphp
@@ -15,7 +16,7 @@
     </div>
 @elseif($canRelease)
     <details class="inline-block text-xs">
-        <summary class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded font-semibold">🌙 Selesai hari ini</summary>
+        <summary class="cursor-pointer rounded font-semibold whitespace-nowrap {{ $garis ? 'px-3 py-1 bg-white border border-amber-300 text-amber-700 hover:bg-amber-50' : 'bg-amber-500 hover:bg-amber-600 text-white px-3 py-1' }}">🌙 Selesai hari ini</summary>
         <form action="{{ route('drms.requests.release.store', $req->id) }}" method="POST"
               class="mt-2 p-3 bg-white border rounded shadow-sm space-y-2 text-gray-700 w-64">
             @csrf

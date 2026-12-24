@@ -129,9 +129,9 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex space-x-2">
-                                    <a href="{{ route('unit.edit', $unit->id) }}" class="text-indigo-600 hover:text-indigo-800">Edit</a>
+                                    <a href="{{ route('unit.edit', $unit->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                                     @if($unit->status == 'READY' && ($unit->active_assignments ?? 0) == 0)
-                                    <button onclick="deleteUnit({{ $unit->id }}, '{{ $unit->nomor_unit }}')" class="text-red-600 hover:text-red-800">Hapus</button>
+                                    <button onclick="deleteUnit({{ $unit->id }}, '{{ $unit->nomor_unit }}')" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                                     @endif
                                 </div>
                             </td>

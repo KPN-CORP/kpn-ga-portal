@@ -101,7 +101,22 @@ class PermintaanController extends Controller
         $barang = $this->barangUntukArea($userAreaId);
         // =============================================================
 
-        return view('stock-ctl.permintaan.index', compact('permintaan', 'barang'));
+        // Jumlah per status untuk badge tab (milik sendiri, ikut filter cari & tanggal, tanpa filter status)
+        $counts = Permintaan::where('id_user_pemohon', $user->id)
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = $request->search;
+                $q->whereHas('barang', function ($b) use ($search) {
+                    $b->withTrashed()->where('nama_barang', 'like', "%{$search}%")
+                      ->orWhere('kode_barang', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('dari'), fn ($q) => $q->whereDate('tanggal_permintaan', '>=', $request->dari))
+            ->when($request->filled('sampai'), fn ($q) => $q->whereDate('tanggal_permintaan', '<=', $request->sampai))
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return view('stock-ctl.permintaan.index', compact('permintaan', 'barang', 'counts'));
     }
 
     /**

@@ -158,24 +158,22 @@
 
     {{-- TAB STATUS: di HP berbaris ke bawah (grid 2 kolom), di layar lebar berbentuk garis bawah --}}
     <div class="space-y-2">
-        <nav aria-label="Filter status dokumen" class="tr-tabs">
-            @foreach($tabKeys[$arah] as $key)
-                @php
-                    [$text, $pill] = $tabs[$key];
-                    $isActive = $activeTab === $key;
-                    $tabQuery = array_filter(
+        @php
+            $tabItems = [];
+            foreach ($tabKeys[$arah] as $key) {
+                [$text, $pill] = $tabs[$key];
+                $tabItems[$key] = [
+                    'label' => $text,
+                    'href'  => route('track-r.index', array_filter(
                         array_merge(request()->except(['page', 'tab', 'arah']), ['arah' => $arah, 'tab' => $key === 'semua' ? null : $key]),
                         fn ($v) => $v !== null && $v !== ''
-                    );
-                @endphp
-                <a href="{{ route('track-r.index', $tabQuery) }}" title="{{ $tabHelp[$arah][$key] }}"
-                   @if($isActive) aria-current="page" @endif
-                   class="tr-tab {{ $isActive ? 'is-active' : '' }}">
-                    <span>{{ $text }}</span>
-                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums {{ $pill }}">{{ number_format($counts[$key] ?? 0) }}</span>
-                </a>
-            @endforeach
-        </nav>
+                    )),
+                    'count' => (int) ($counts[$key] ?? 0),
+                    'badge' => $pill,
+                ];
+            }
+        @endphp
+        <x-tab-status :tabs="$tabItems" :active="$activeTab" aria-label="Filter status dokumen" />
         <p class="flex items-start gap-2 px-1 text-sm text-slate-600">
             <i class="fas fa-info-circle mt-0.5 text-slate-400" aria-hidden="true"></i>
             <span>{{ $tabHelp[$arah][$activeTab] ?? '' }}</span>
@@ -227,7 +225,7 @@
 
                 <div class="flex gap-2">
                     <button type="submit"
-                            class="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-slate-900 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 sm:h-10 lg:flex-none">
+                            class="inline-flex flex-1 items-center justify-center font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 sm:h-10 lg:flex-none px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                         Cari
                     </button>
                     @if($hasFilter)
@@ -475,22 +473,6 @@
     .tr-cards { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 768px) { .tr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 1024px) { .tr-cards { display: none; } }
-    /* Tab status: HP = grid 2 kolom (turun ke bawah, tanpa geser kiri-kanan); >=640px = garis bawah */
-    .tr-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-    .tr-tabs .tr-tab { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0;
-        padding: .65rem .75rem; border: 1px solid #e2e8f0; border-radius: .5rem; background: #fff;
-        font-size: .875rem; font-weight: 500; color: #64748b; transition: color .15s, background-color .15s, border-color .15s; }
-    .tr-tabs .tr-tab:first-child { grid-column: 1 / -1; }
-    .tr-tabs .tr-tab.is-active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
-    @media (min-width: 640px) {
-        .tr-tabs { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid #e2e8f0; }
-        .tr-tabs .tr-tab { justify-content: flex-start; padding: .25rem .25rem .75rem; border: 0; border-bottom: 2px solid transparent;
-            border-radius: 0; background: transparent; margin-bottom: -1px; }
-        .tr-tabs .tr-tab:first-child { grid-column: auto; }
-        .tr-tabs .tr-tab:hover { border-bottom-color: #cbd5e1; color: #334155; }
-        .tr-tabs .tr-tab.is-active { border-bottom-color: #2563eb; background: transparent; color: #2563eb; }
-    }
-
     /* Pemisah Dokumen Masuk / Keluar */
     .tr-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
     .tr-seg > a { display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .7rem .75rem;

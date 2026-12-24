@@ -88,8 +88,8 @@
                 <input type="date" name="periode_akhir" value="{{ request('periode_akhir') }}" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
             </div>
             <div class="lg:col-span-2 flex flex-col sm:flex-row gap-2 justify-end">
-                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Terapkan</button>
-                <a href="{{ route('idcard.report') }}" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold text-center">Reset</a>
+                <button class="font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Terapkan</button>
+                <a href="{{ route('idcard.report') }}" class="font-semibold text-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             </div>
         </form>
     </div>

@@ -42,7 +42,7 @@
                     <input type="hidden" name="user_id" value="{{ $userId }}">
                 @endif
                 <select name="weeks" onchange="this.form.submit()"
-                        class="w-full sm:w-auto border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-white">
+                        class="w-full sm:w-auto border border-gray-200 bg-white px-3 py-2 rounded-lg text-sm">
                     @foreach(collect([2, 3, 4, 5, 8, 12])->push($weeks)->unique()->sort()->values() as $w)
                         <option value="{{ $w }}" @selected($weeks == $w)>{{ $w }} minggu terakhir</option>
                     @endforeach

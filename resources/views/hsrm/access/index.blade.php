@@ -102,7 +102,7 @@
             <option value="{{ $r }}" {{ request('role') === $r ? 'selected' : '' }}>{{ ucfirst($r) }}</option>
         @endforeach
     </select>
-    <button class="bg-gray-100 border px-4 py-2 rounded-lg text-sm hover:bg-gray-200">Filter</button>
+    <button class="border px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Filter</button>
 </form>
 
 {{-- Daftar akses: Edit (ubah role) / Hapus --}}

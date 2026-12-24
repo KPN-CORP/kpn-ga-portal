@@ -32,7 +32,7 @@
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📌 Status</label>
-                <select name="status" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <select name="status" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm">
                     <option value="">Semua</option>
                     <option value="open" {{ request('status') == 'open' ? 'selected' : '' }}>🟡 Open</option>
                     <option value="progress" {{ request('status') == 'progress' ? 'selected' : '' }}>🔵 Progress</option>
@@ -42,7 +42,7 @@
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Periode</label>
-                <select name="month" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <select name="month" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm">
                     <option value="all" {{ $month === 'all' ? 'selected' : '' }}>Semua</option>
                     <optgroup label="Per Tahun">
                         @foreach($yearOptions as $y)
@@ -60,11 +60,11 @@
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Dari Tanggal</label>
-                <input type="date" name="date_from" value="{{ request('date_from') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <input type="date" name="date_from" value="{{ request('date_from') }}" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm">
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">📅 Sampai Tanggal</label>
-                <input type="date" name="date_to" value="{{ request('date_to') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <input type="date" name="date_to" value="{{ request('date_to') }}" class="w-full border border-gray-300 sm:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 px-3 py-2 rounded-lg text-sm">
             </div>
 
             {-- AKSI --}
@@ -78,12 +78,12 @@
                         </a>
                     @endif
                     <a href="{{ route('drms.repairs.export', request()->query()) }}"
-                       class="inline-flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                       class="inline-flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition border border-transparent">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                         Download Excel
                     </a>
                     <button type="submit"
-                            class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+                            class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 font-semibold transition border border-transparent px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                         🔍 Tampilkan
                     </button>
                 </div>
@@ -161,12 +161,12 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 font-semibold text-red-600">Rp {{ number_format($repair->total_cost, 0, ',', '.') }}</td>
-                        <td class="px-6 py-4 space-x-2">
-                            <a href="{{ route('drms.repairs.show', $repair->id) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
-                            <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="text-green-600 hover:text-green-800 text-sm">Edit</a>
+                        <td class="px-6 py-4 space-x-2 whitespace-nowrap">
+                            <a href="{{ route('drms.repairs.show', $repair->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                            <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                             <!-- <form action="{{ route('drms.repairs.destroy', $repair->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                             </form> -->
                         </td>
                     </tr>
@@ -205,8 +205,8 @@
                     <span class="font-semibold text-red-600 text-sm">Rp {{ number_format($repair->total_cost, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex gap-2 pt-1">
-                    <a href="{{ route('drms.repairs.show', $repair->id) }}" class="flex-1 text-center bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs font-semibold">Detail</a>
-                    <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="flex-1 text-center bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-xs font-semibold">Edit</a>
+                    <a href="{{ route('drms.repairs.show', $repair->id) }}" class="flex-1 text-center px-3 py-2 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                    <a href="{{ route('drms.repairs.edit', $repair->id) }}" class="flex-1 text-center bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-xs font-semibold border border-transparent">Edit</a>
                 </div>
             </div>
             @empty

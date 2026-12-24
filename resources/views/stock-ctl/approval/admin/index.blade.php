@@ -13,10 +13,7 @@
                 </span>
             @endif
         </div>
-        <button id="toggleFilterBtn" type="button"
-                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-            Filters
-        </button>
+        <x-tombol-filter :nama="['search','pemohon','id_bisnis_unit','id_area_kerja','dari','sampai']" />
     </div>
 
     @if(session('success'))
@@ -26,20 +23,18 @@
         <div class="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">{{ $errors->first() }}</div>
     @endif
 
-    {{-- TAB STATUS (sama dengan stock-ctl/permintaan) --}}
-    <div class="flex flex-wrap gap-2">
-        @foreach($statuses as $key => $label)
-            <a href="{{ route('stock-ctl.approval.admin.index', array_merge(request()->except(['status', 'page']), ['status' => $key])) }}"
-               class="px-4 py-2 rounded-lg text-sm font-semibold transition inline-flex items-center gap-2
-                      {{ $status === $key ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' }}">
-                {{ $label }}
-                <span class="px-1.5 py-0.5 rounded-full text-xs font-semibold
-                             {{ $status === $key ? 'bg-white/20 text-white' : 'bg-white text-gray-600' }}">
-                    {{ number_format($counts[$key] ?? 0) }}
-                </span>
-            </a>
-        @endforeach
-    </div>
+    {{-- TAB STATUS (komponen standar, sama dengan DRMS Approval Admin) --}}
+    @php
+        $tabs = [];
+        foreach ($statuses as $key => $label) {
+            $tabs[$key] = [
+                'label' => $label,
+                'href'  => route('stock-ctl.approval.admin.index', array_merge(request()->except(['status', 'page']), ['status' => $key])),
+                'count' => (int) ($counts[$key] ?? 0),
+            ];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabs" :active="$status" />
 
     @if(!empty($defaultBulan))
         <div class="text-xs text-gray-500">
@@ -237,31 +232,31 @@
                     </td>
 
                     <td class="px-4 py-3">
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" @click="openDetail({{ $item->toJson() }})"
-                                    class="px-3 py-1 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700">
-                                Detail
-                            </button>
+                        <div class="flex flex-wrap items-center gap-2" style="flex-wrap:nowrap">
                             @if($bolehAksi)
                             <button onclick="showApproveModal({{ $item->id_permintaan }}, {{ $item->jumlah }}, '{{ addslashes($item->barang->satuan ?? '') }}', {{ Js::from($item->barang->nama_barang ?? '-') }})"
-                                    class="px-3 py-1 bg-green-600 text-white rounded-lg text-xs font-semibold hover:bg-green-700">
+                                    class="px-3 py-1 bg-green-600 text-white rounded text-xs font-semibold hover:bg-green-700 border border-transparent">
                                 Setujui
                             </button>
                             <button onclick="showRejectModal({{ $item->id_permintaan }})"
-                                    class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700">
+                                    class="px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">
                                 Tolak
                             </button>
                             @endif
                             @if($bolehAksiL1)
                             <button type="button" onclick="showApproveL1Modal({{ $item->id_permintaan }}, {{ Js::from($item->no_tampil) }}, {{ Js::from($item->pemohon->profil->approver->name ?? '-') }})"
-                                    class="px-3 py-1 bg-green-600 text-white rounded-lg text-xs font-semibold hover:bg-green-700">
+                                    class="px-3 py-1 bg-green-600 text-white rounded text-xs font-semibold hover:bg-green-700 border border-transparent">
                                 Setujui L1
                             </button>
                             <button type="button" onclick="showRejectL1Modal({{ $item->id_permintaan }})"
-                                    class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700">
+                                    class="px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">
                                 Tolak L1
                             </button>
                             @endif
+                            <button type="button" @click="openDetail({{ $item->toJson() }})"
+                                    class="px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
+                                Detail
+                            </button>
                         </div>
                     </td>
                 </tr>
@@ -307,21 +302,21 @@
                 <div class="text-xs text-gray-600">{{ $item->keterangan }}</div>
             @endif
             <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" @click="openDetail({{ $item->toJson() }})"
-                        class="px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold">Detail</button>
                 @if($bolehAksi)
                 <button onclick="showApproveModal({{ $item->id_permintaan }}, {{ $item->jumlah }}, '{{ addslashes($item->barang->satuan ?? '') }}', {{ Js::from($item->barang->nama_barang ?? '-') }})"
-                        class="px-3 py-2 bg-green-600 text-white rounded-lg text-xs font-semibold">Setujui</button>
+                        class="px-3 py-2 bg-green-600 text-white rounded-lg text-xs font-semibold border border-transparent">Setujui</button>
                 <button onclick="showRejectModal({{ $item->id_permintaan }})"
-                        class="px-3 py-2 bg-red-600 text-white rounded-lg text-xs font-semibold">Tolak</button>
+                        class="px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Tolak</button>
                 @endif
                 @if($bolehAksiL1)
                 <button type="button" onclick="showApproveL1Modal({{ $item->id_permintaan }}, {{ Js::from($item->no_tampil) }}, {{ Js::from($item->pemohon->profil->approver->name ?? '-') }})"
-                        class="px-3 py-2 bg-green-600 text-white rounded-lg text-xs font-semibold">Setujui L1</button>
+                        class="px-3 py-2 bg-green-600 text-white rounded-lg text-xs font-semibold border border-transparent">Setujui L1</button>
                 <button type="button" onclick="showRejectL1Modal({{ $item->id_permintaan }})"
-                        class="px-3 py-2 bg-red-600 text-white rounded-lg text-xs font-semibold">Tolak L1</button>
+                        class="px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Tolak L1</button>
                 @endif
             </div>
+                <button type="button" @click="openDetail({{ $item->toJson() }})"
+                        class="px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
         </div>
         @empty
         <div class="py-10 text-center text-gray-500 bg-white border rounded-xl">

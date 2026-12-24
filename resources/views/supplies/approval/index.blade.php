@@ -36,11 +36,11 @@
                     </td>
                     <td class="px-4 py-3 text-center">
                         <button onclick="showApproveModal({{ $p->id }}, {{ $p->jumlah }}, '{{ $p->barang->satuan }}')" 
-                                class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition mr-1">
+                                class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-xs font-medium transition mr-1 border border-transparent">
                             <i class="fas fa-check mr-1"></i> Setujui
                         </button>
                         <button onclick="showRejectModal({{ $p->id }})" 
-                                class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                class="px-3 py-1 rounded text-xs font-medium transition bg-white border border-red-300 text-red-600 hover:bg-red-50">
                             <i class="fas fa-times mr-1"></i> Tolak
                         </button>
                     </td>
@@ -74,11 +74,11 @@
             </div>
             <div class="mt-3 flex gap-2">
                 <button onclick="showApproveModal({{ $p->id }}, {{ $p->jumlah }}, '{{ $p->barang->satuan }}')" 
-                        class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex-1">
+                        class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex-1 border border-transparent">
                     <i class="fas fa-check mr-1"></i> Setujui
                 </button>
                 <button onclick="showRejectModal({{ $p->id }})" 
-                        class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex-1">
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex-1 bg-white border border-red-300 text-red-600 hover:bg-red-50">
                     <i class="fas fa-times mr-1"></i> Tolak
                 </button>
             </div>

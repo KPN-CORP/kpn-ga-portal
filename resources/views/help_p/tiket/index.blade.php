@@ -22,11 +22,7 @@
                 + New Request 
             </a>
 
-            <button id="toggleFilterBtn"
-                class="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700
-                       rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['search','status','prioritas']" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
@@ -165,9 +161,9 @@
                     </td>
 
                     {{-- Action --}}
-                    <td class="px-4 py-3">
+                    <td class="px-4 py-3 whitespace-nowrap">
                         <a href="{{ route('help.tiket.show', $item) }}"
-                           class="text-blue-600 font-semibold hover:underline">
+                           class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                             Detail
                         </a>
                     </td>

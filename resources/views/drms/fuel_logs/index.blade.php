@@ -169,11 +169,11 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 space-x-2 whitespace-nowrap">
-                            <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-blue-600 hover:text-blue-800 text-sm">Detail</a>
+                            <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                             @if(!$log->is_draft && !$log->is_verified && $log->verifiableBy(auth()->user()))
                                 <form action="{{ route('drms.fuel-logs.verify', $log->id) }}" method="POST" class="inline">
                                     @csrf @method('PATCH')
-                                    <button type="submit" class="text-green-600 hover:text-green-800 text-sm">Verifikasi</button>
+                                    <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-green-600 hover:bg-green-700 text-white border border-transparent">Verifikasi</button>
                                 </form>
                             @endif
                             @if($log->hasActiveUnlock())
@@ -183,13 +183,13 @@
                                 @if($log->hasActiveUnlock())
                                     <form action="{{ route('drms.fuel-logs.lock-edit', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Tutup kembali akses edit log ini?')">
                                         @csrf @method('PATCH')
-                                        <button type="submit" class="text-purple-600 hover:text-purple-800 text-sm">Tutup Akses</button>
+                                        <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Tutup Akses</button>
                                     </form>
                                 @else
                                     <form action="{{ route('drms.fuel-logs.unlock-edit', $log->id) }}" method="POST" class="inline" onsubmit="return askUnlockReason(this)">
                                         @csrf @method('PATCH')
                                         <input type="hidden" name="reason">
-                                        <button type="submit" class="text-purple-600 hover:text-purple-800 text-sm">Buka Akses</button>
+                                        <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Buka Akses</button>
                                     </form>
                                 @endif
                             @endif
@@ -201,7 +201,7 @@
                             @if($log->canBeDeletedBy(auth()->user()))
                                 <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus?')">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
+                                    <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                                 </form>
                             @endif
                         </td>
@@ -255,7 +255,7 @@
                     <span class="text-right font-semibold text-gray-800">{{ $log->total_cost !== null ? 'Rp ' . number_format($log->total_cost, 0, ',', '.') : '-' }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                    <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-center bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded text-xs font-semibold">Detail</a>
+                    <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="text-center px-3 py-2 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                     @if($log->hasActiveUnlock())
                         <span class="col-span-2 text-center text-xs text-purple-700">🔓 Akses edit dibuka s/d {{ $log->edit_unlocked_until->format('d/m H:i') }}</span>
                     @endif
@@ -263,31 +263,31 @@
                         @if($log->hasActiveUnlock())
                             <form action="{{ route('drms.fuel-logs.lock-edit', $log->id) }}" method="POST" onsubmit="return confirm('Tutup kembali akses edit log ini?')">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="w-full text-center bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded text-xs font-semibold">Tutup Akses</button>
+                                <button type="submit" class="w-full text-center px-3 py-2 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Tutup Akses</button>
                             </form>
                         @else
                             <form action="{{ route('drms.fuel-logs.unlock-edit', $log->id) }}" method="POST" onsubmit="return askUnlockReason(this)">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="reason">
-                                <button type="submit" class="w-full text-center bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded text-xs font-semibold">Buka Akses</button>
+                                <button type="submit" class="w-full text-center px-3 py-2 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Buka Akses</button>
                             </form>
                         @endif
                     @endif
                     @if($log->isDraftLocked())
-                        <span class="text-center bg-gray-300 text-gray-600 px-3 py-2 rounded text-xs font-semibold cursor-not-allowed">🔒 Terkunci</span>
+                        <span class="text-center bg-gray-300 text-gray-600 px-3 py-2 rounded text-xs font-semibold cursor-not-allowed border border-transparent">🔒 Terkunci</span>
                     @elseif($log->canBeEditedBy(auth()->user()))
-                        <a href="{{ route('drms.fuel-logs.edit', $log->id) }}" class="text-center {{ $log->is_draft ? 'bg-amber-500 hover:bg-amber-600' : 'bg-green-500 hover:bg-green-600' }} text-white px-3 py-2 rounded text-xs font-semibold">{{ $log->is_draft ? 'Lengkapi' : 'Edit' }}</a>
+                        <a href="{{ route('drms.fuel-logs.edit', $log->id) }}" class="text-center {{ $log->is_draft ? 'bg-amber-500 hover:bg-amber-600' : 'bg-green-500 hover:bg-green-600' }} text-white px-3 py-2 rounded text-xs font-semibold border border-transparent">{{ $log->is_draft ? 'Lengkapi' : 'Edit' }}</a>
                     @endif
                     @if(!$log->is_draft && !$log->is_verified && $log->verifiableBy(auth()->user()))
                         <form action="{{ route('drms.fuel-logs.verify', $log->id) }}" method="POST">
                             @csrf @method('PATCH')
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded text-xs font-semibold">Verifikasi</button>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded text-xs font-semibold border border-transparent">Verifikasi</button>
                         </form>
                     @endif
                     @if($log->canBeDeletedBy(auth()->user()))
                         <form action="{{ route('drms.fuel-logs.destroy', $log->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus?')">
                             @csrf @method('DELETE')
-                            <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-xs font-semibold">Hapus</button>
+                            <button type="submit" class="w-full px-3 py-2 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                         </form>
                     @endif
                 </div>

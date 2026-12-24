@@ -25,29 +25,19 @@
                 + New Request
             </a>
 
-            <button id="toggleFilterBtn"
-                class="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700
-                       rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['kurir','status','search']" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
     {{-- [BU] TAB: Kiriman Saya / Kiriman <nama BU> (khusus admin BU) --}}
     @if($isBuAdmin ?? false)
-    <div class="flex gap-1 border-b border-gray-200">
-        @php
-            $__buLabel = 'Kiriman ' . (($buName ?? null) ? \Illuminate\Support\Str::limit($buName, 24) : 'BU');
-        @endphp
-        @foreach(['saya' => 'Kiriman Saya', 'bu' => $__buLabel] as $k => $label)
-            <a href="{{ route('messenger.index', $k === 'bu' ? ['lingkup' => 'bu'] : []) }}"
-               @if($k === 'bu' && ($buName ?? null)) title="Kiriman {{ $buName }}" @endif
-               class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap
-                      {{ ($lingkup ?? 'saya') === $k ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                {{ $label }}
-            </a>
-        @endforeach
-    </div>
+    @php
+        $__buLabel = 'Kiriman ' . (($buName ?? null) ? \Illuminate\Support\Str::limit($buName, 24) : 'BU');
+    @endphp
+    <x-tab-status :active="$lingkup ?? 'saya'" :tabs="[
+        'saya' => ['label' => 'Kiriman Saya', 'href' => route('messenger.index')],
+        'bu'   => ['label' => $__buLabel, 'href' => route('messenger.index', ['lingkup' => 'bu'])],
+    ]" />
     @endif
 
     {{-- FILTER --}}
@@ -169,9 +159,7 @@
                         Reset
                     </a>
                     <button type="submit"
-                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 px-6
-                                   text-sm font-semibold text-white bg-blue-600 rounded-lg
-                                   hover:bg-blue-700 transition">
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 font-semibold transition px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                         <i class="fas fa-filter text-xs"></i> Terapkan
                     </button>
                 </div>
@@ -347,7 +335,7 @@
                     <td class="px-4 py-3">
                         <div class="flex items-center gap-2">
                             <a href="{{ route('messenger.detail',$item->no_transaksi) }}"
-                               class="text-blue-600 font-semibold hover:underline">
+                               class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                                 Detail
                             </a>
                             @if($isOwner && $item->status=='Dokumen Belum Tersedia')

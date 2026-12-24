@@ -14,7 +14,7 @@
         <form method="GET" action="{{ route('work-reports.targets.index') }}" class="flex items-end gap-2">
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Tahun</label>
-                <select name="year" class="rounded-md border-gray-300 py-1.5 px-3" onchange="this.form.submit()">
+                <select name="year" class="border-gray-300 px-3 py-2 rounded-lg text-sm" onchange="this.form.submit()">
                     @foreach($years as $y)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endforeach
@@ -36,45 +36,47 @@
         @csrf
         <input type="hidden" name="year" value="{{ $year }}">
 
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead>
-                <tr>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kategori</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cara Hitung</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Target / Tahun</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">≈ / Bulan</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase" title="Makin sedikit realisasi makin baik (mis. Corrective Maintenance)">KPI Terbalik</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($categories as $cat)
-                    @php $val = old('target.' . $cat->id, $targets->get($cat->id)); @endphp
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead>
                     <tr>
-                        <td class="px-4 py-3">{{ $cat->name }}</td>
-                        <td class="px-4 py-3">
-                            @php $cara = old('cara.' . $cat->id, $cat->input_angka ? 'angka' : 'laporan'); @endphp
-                            <select name="cara[{{ $cat->id }}]" aria-label="Cara hitung {{ $cat->name }}" class="rounded-md border-gray-300 py-1.5 px-3">
-                                <option value="laporan" {{ $cara === 'laporan' ? 'selected' : '' }}>Per laporan</option>
-                                <option value="angka" {{ $cara === 'angka' ? 'selected' : '' }}>Input angka</option>
-                            </select>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <input type="number" min="0" step="1" inputmode="numeric"
-                                   name="target[{{ $cat->id }}]" value="{{ $val }}"
-                                   data-perbulan="perbulan-{{ $cat->id }}"
-                                   class="target-input w-32 text-right rounded-md border-gray-300 py-1.5 px-3" placeholder="-">
-                        </td>
-                        <td class="px-4 py-3 text-right text-gray-500" id="perbulan-{{ $cat->id }}">-</td>
-                        <td class="px-4 py-3 text-center">
-                            <input type="checkbox" name="inverse[{{ $cat->id }}]" value="1" class="rounded border-gray-300"
-                                   {{ old('inverse.' . $cat->id, $cat->lower_is_better) ? 'checked' : '' }}>
-                        </td>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kategori</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cara Hitung</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Target / Tahun</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">≈ / Bulan</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase" title="Makin sedikit realisasi makin baik (mis. Corrective Maintenance)">KPI Terbalik</th>
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">Belum ada kategori.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($categories as $cat)
+                        @php $val = old('target.' . $cat->id, $targets->get($cat->id)); @endphp
+                        <tr>
+                            <td class="px-4 py-3">{{ $cat->name }}</td>
+                            <td class="px-4 py-3">
+                                @php $cara = old('cara.' . $cat->id, $cat->input_angka ? 'angka' : 'laporan'); @endphp
+                                <select name="cara[{{ $cat->id }}]" aria-label="Cara hitung {{ $cat->name }}" class="rounded-md border-gray-300 py-1.5 px-3">
+                                    <option value="laporan" {{ $cara === 'laporan' ? 'selected' : '' }}>Per laporan</option>
+                                    <option value="angka" {{ $cara === 'angka' ? 'selected' : '' }}>Input angka</option>
+                                </select>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <input type="number" min="0" step="1" inputmode="numeric"
+                                       name="target[{{ $cat->id }}]" value="{{ $val }}"
+                                       data-perbulan="perbulan-{{ $cat->id }}"
+                                       class="target-input w-32 text-right rounded-md border-gray-300 py-1.5 px-3" placeholder="-">
+                            </td>
+                            <td class="px-4 py-3 text-right text-gray-500" id="perbulan-{{ $cat->id }}">-</td>
+                            <td class="px-4 py-3 text-center">
+                                <input type="checkbox" name="inverse[{{ $cat->id }}]" value="1" class="rounded border-gray-300"
+                                       {{ old('inverse.' . $cat->id, $cat->lower_is_better) ? 'checked' : '' }}>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">Belum ada kategori.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
         <div class="mt-6 border-t pt-4">
             <h3 class="text-sm font-semibold text-gray-700">Teks Status KPI</h3>

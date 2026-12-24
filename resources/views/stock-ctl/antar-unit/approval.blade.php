@@ -32,11 +32,11 @@
                     <td class="px-4 py-2">{{ $r->keterangan ?? '-' }}</td>
                     <td class="px-4 py-2 flex gap-2">
                         <button onclick="showApproveModal({{ $r->id }}, {{ $r->jumlah }}, '{{ $r->barang->satuan }}', {{ $r->id_barang }}, {{ $r->id_bisnis_unit_tujuan }})" 
-                                class="bg-green-600 text-white px-3 py-1 rounded-lg text-xs hover:bg-green-700">
+                                class="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700 border border-transparent">
                             Setujui
                         </button>
                         <button onclick="showRejectModal({{ $r->id }})" 
-                                class="bg-red-600 text-white px-3 py-1 rounded-lg text-xs hover:bg-red-700">
+                                class="px-3 py-1 rounded text-xs bg-white border border-red-300 text-red-600 hover:bg-red-50">
                             Tolak
                         </button>
                     </td>

@@ -26,11 +26,11 @@
                     <td class="px-4 py-3">{{ $area->nama_area }}</td>
                     <td class="px-4 py-3">{{ $area->bisnisUnit->nama_bisnis_unit ?? '-' }}</td>
                     <td class="px-4 py-3">
-                        <a href="{{ route('stock-ctl.area.edit', $area->id_area_kerja) }}" class="text-blue-600 hover:underline mr-2">Edit</a>
+                        <a href="{{ route('stock-ctl.area.edit', $area->id_area_kerja) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold mr-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Edit</a>
                         <form action="{{ route('stock-ctl.area.destroy', $area->id_area_kerja) }}" method="POST" class="inline" onsubmit="return confirm('Hapus area?')">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-red-600 hover:underline">Hapus</button>
+                            <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
                         </form>
                     </td>
                 </tr>

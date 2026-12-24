@@ -84,8 +84,8 @@
             <option value="dash" {{ request('rekomendasi') == 'dash' ? 'selected' : '' }}>-</option>
         </select>
 
-        <button type="submit" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm">Filter</button>
-        <a href="{{ route('hsrm.equipments.index') }}" class="text-gray-500 hover:text-gray-700 text-sm">Clear</a>
+        <button type="submit" class="px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Filter</button>
+        <a href="{{ route('hsrm.equipments.index') }}" class="px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Clear</a>
     </form>
 </div>
 
@@ -251,11 +251,11 @@
         </div>
 
         <div class="flex justify-end gap-3 mt-3 pt-2 border-t soft-border">
-            <a href="{{ route('hsrm.equipments.show', $eq) }}" class="text-gray-600 hover:text-gray-800 text-sm" title="Detail">
+            <a href="{{ route('hsrm.equipments.show', $eq) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50" title="Detail">
                 <i class="fas fa-eye mr-1"></i> Detail
             </a>
             @if(\App\Helpers\HsrmRole::canWrite() && (auth()->user()->canEditInArea($eq->area_id) || \App\Helpers\HsrmRole::isAdmin()))
-            <a href="{{ route('hsrm.equipments.edit', $eq) }}" class="text-blue-600 hover:text-blue-800 text-sm" title="Edit">
+            <a href="{{ route('hsrm.equipments.edit', $eq) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50" title="Edit">
                 <i class="fas fa-edit mr-1"></i> Edit
             </a>
             @endif
@@ -263,7 +263,7 @@
             <form action="{{ route('hsrm.equipments.destroy', $eq) }}" method="POST" onsubmit="return confirm('Delete this equipment? This action cannot be undone.');">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="text-red-600 hover:text-red-800 text-sm" title="Delete">
+                <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50" title="Delete">
                     <i class="fas fa-trash mr-1"></i> Delete
                 </button>
             </form>

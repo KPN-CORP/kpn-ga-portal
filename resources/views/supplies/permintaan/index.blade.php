@@ -20,8 +20,8 @@
                 </select>
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
-                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm flex-1 sm:flex-none">Filter</button>
-                <a href="{{ route('supplies.permintaan.index') }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm flex-1 sm:flex-none text-center">Reset</a>
+                <button type="submit" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Filter</button>
+                <a href="{{ route('supplies.permintaan.index') }}" class="flex-1 sm:flex-none text-center px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
             </div>
         </form>
     </div>
@@ -56,8 +56,8 @@
                             <span class="text-xs text-gray-400">Menunggu {{ $p->lama_proses }}</span>
                         @endif
                     </td>
-                    <td class="px-4 py-2">
-                        <a href="{{ route('supplies.permintaan.show', $p->id) }}" class="text-blue-600 hover:underline">Detail</a>
+                    <td class="px-4 py-2 whitespace-nowrap">
+                        <a href="{{ route('supplies.permintaan.show', $p->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
                     </td>
                 </tr>
                 @empty

@@ -16,6 +16,20 @@
         --accent: 0 103 192; --accent-dark: 0 90 170;
     }
     html.w11 body { background: var(--w11-bg); font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', system-ui, sans-serif; }
+    /* [BARU XII-24] class font-sans (Tailwind) ikut huruf halaman; dulu di HP/Mac jadi huruf sistem, beda dengan teks lain */
+    html.w11 .font-sans { font-family: inherit; }
+    /* [BARU XII-24] judul halaman seragam di semua modul (dulu text-lg s.d. text-3xl, semibold/bold campur).
+       Class .w11-judul dipasang JS di bawah pada judul paling atas halaman, bukan judul kartu/dialog. */
+    /* [BARU XII-24] link bergaya tombol (ber-bg, padding, rounded): teks selalu di tengah. Dulu di baris tombol
+       link ikut setinggi tombol lain tapi tulisannya menempel di atas. Link yang sudah flex/block/hidden tidak disentuh. */
+    html.w11 main a[class*="bg-"][class*="px-"][class*="rounded"]:not(:is([class~="flex"], [class~="inline-flex"], [class~="block"], [class~="inline-block"], [class~="grid"], [class~="hidden"], [class~="table"], [class*=":flex"], [class*=":inline-flex"], [class*=":block"], [class*=":inline-block"], [class*=":grid"], [class*=":hidden"])) {
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    /* [BARU XII-24] iPhone/iPad: kolom isian di bawah 16px membuat Safari memperbesar halaman saat diketuk (dan tidak kembali) */
+    @supports (-webkit-touch-callout: none) {
+        html.w11 :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) { font-size: max(16px, 1em); }
+    }
+    html.w11 main .w11-judul { font-size: 1.25rem !important; line-height: 1.75rem !important; font-weight: 600 !important; letter-spacing: normal !important; }
 
     /* ---------- bar atas ---------- */
     /* [UBAH] dulu sticky (selalu memakan tempat & kosong di atas). Sekarang melayang + tersembunyi di posisi atas */
@@ -46,13 +60,20 @@
     .w11-bar .w11-date { margin-left: auto; padding-left: 1rem; flex: none; font-size: .8125rem; font-weight: 400; color: #5f5f5f; }
     .w11-bar.is-titled:not(.is-scrolled) .w11-date { opacity: 0; transform: translateY(6px); }
     html.w11 main:not(main main) { padding-top: 1.5rem !important; }                    /* [UBAH] bar tidak lagi memakan tempat */
+    /* [UBAH XII-24] tablet & HP: bar selalu tampil sebagai header (dulu pita kosong 4.5rem dengan tombol menu mengambang).
+       Tombol menu ada di dalam bar dan sejajar dengan tepi kiri konten. Di posisi atas bar cukup menampilkan nama modul,
+       judul halaman ikut muncul setelah di-scroll (judul di konten sudah tidak terlihat). */
     @media (max-width: 1023px) {
-        html.w11 { --w11-bar-h: 4rem; }
-        .w11-bar { padding-left: 4.5rem; padding-right: 1rem; }
-        html.w11 .mobile-toggle, html.w11 #sidebar-toggle { top: .625rem; }
-        html.w11 main:not(main main) { padding-top: 4.5rem !important; }                /* [BARU] konten tidak tertutup tombol menu HP */
-        .w11-bar .w11-date { display: none; }                               /* [BARU] HP: tanpa tanggal, ruang untuk judul */
+        html.w11 { --w11-bar-h: 3.5rem; --w11-tepi: 1.5rem; }
+        .w11-bar { transform: none; opacity: 1; pointer-events: auto; padding-left: calc(var(--w11-tepi) + 3.25rem); padding-right: var(--w11-tepi); }
+        .w11-bar > span { opacity: 1; transform: none; }
+        .w11-bar.has-modul:not(.is-scrolled) .w11-hal { display: none; }
+        .w11-bar.has-modul:not(.is-scrolled) .w11-modul { color: #1b1b1b; font-weight: 600; }
+        html.w11 .mobile-toggle, html.w11 #sidebar-toggle { top: .5rem; left: var(--w11-tepi); width: 2.5rem; height: 2.5rem; border-radius: .5rem; }
+        html.w11 main:not(main main) { padding: calc(var(--w11-bar-h) + .75rem) var(--w11-tepi) 1.5rem !important; }
+        .w11-bar .w11-date { display: none; }                               /* HP: tanpa tanggal, ruang untuk judul */
     }
+    @media (max-width: 639px) { html.w11 { --w11-tepi: 1rem; } }
     /* panel/header sticky milik halaman berhenti di bawah bar, bukan tertutup */
     html.w11 main [style*="position:sticky"], html.w11 #fdPanel, html.w11 .fd-panel { top: calc(var(--w11-bar-h) + .5rem) !important; }
     html.w11 main .sticky.top-0.shadow-sm { top: var(--w11-bar-h) !important; }
@@ -64,6 +85,7 @@
     html.w11 main .bg-white[class*="rounded"][class*="shadow"] { border: 1px solid var(--w11-line); border-radius: .5rem; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
     html.w11 main button[class*="rounded"]:not([class*="rounded-full"]),
     html.w11 main a[class*="bg-"][class*="rounded"]:not([class*="rounded-full"]) { border-radius: .3rem; }
+    @media (min-width: 768px) { html.w11 main :is(a, button)[class*="md:rounded-none"] { border-radius: 0 !important; } }   /* tab garis bawah: garis lurus, tidak melengkung */
     html.w11 main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
     html.w11 main select, html.w11 main textarea { border-radius: .3rem; }
     html.w11 main input[class*="border"]:focus, html.w11 main select[class*="border"]:focus, html.w11 main textarea[class*="border"]:focus {
@@ -119,8 +141,20 @@
         var bersih = function (t) { return (t || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim(); };
         // nama aplikasi / modul saja bukan judul halaman
         var UMUM = /^(GA Portal|E-Memo System|HSR Management|ID Card|Apartemen|Driver|DRMS|Messenger|Supplies|Work Reports|E-FinGrab)$/i;
-        var dariTab = bersih(document.title).split(/\s+[-|–]\s+/).filter(function (x) { return x && !UMUM.test(x); }).join(' - ');
+        var modulKecil = bersih(window.gaModul || '').toLowerCase();
+        // [UBAH XII-24] bagian judul tab yang sama dengan nama modul dibuang (dulu tampil "E-Stationery · E-Stationery - Judul")
+        var dariTab = bersih(document.title).split(/\s+[-|–]\s+/).filter(function (x) { return x && !UMUM.test(x) && x.toLowerCase() !== modulKecil; }).join(' - ');
         var h1 = Array.prototype.find.call(main.querySelectorAll('h1'), function (el) { return el.getClientRects().length && bersih(el.textContent); });
+        // [BARU XII-24] tandai judul halaman: h1/h2 pertama yang terlihat, di bagian atas konten, minimal seukuran text-lg,
+        // dan bukan bagian dialog/modal -> ukurannya diseragamkan lewat .w11-judul
+        var atasMain = main.getBoundingClientRect().top;
+        var judulHal = Array.prototype.find.call(main.querySelectorAll('h1, h2'), function (el) {
+            if (!el.getClientRects().length || !bersih(el.textContent)) return false;
+            if (el.closest('.fixed, [role="dialog"], .modal')) return false;
+            if (el.getBoundingClientRect().top - atasMain > 260) return false;
+            return el.tagName === 'H1' || parseFloat(getComputedStyle(el).fontSize) >= 17;
+        });
+        if (judulHal) judulHal.classList.add('w11-judul');
         var menu = document.querySelector('.sidebar nav .sidebar-link.active');
         var menuTeks = menu && (menu.querySelector('span:not([class*="badge"])') || menu);
         var judul = dariTab || bersih(h1 && h1.textContent) || bersih(menuTeks && menuTeks.textContent) || bersih(document.title);
@@ -130,10 +164,19 @@
         if (modul) {
             var m = document.createElement('span');
             m.className = 'w11-modul';
-            m.textContent = modul + ' \u00B7 ';
+            m.textContent = modul;
             jalan.appendChild(m);
+            var sep = document.createElement('span');
+            sep.className = 'w11-hal';
+            sep.textContent = ' \u00B7 ';
+            jalan.appendChild(sep);
         }
-        jalan.appendChild(document.createTextNode(judul));
+        var hal = document.createElement('span');
+        hal.className = 'w11-hal';
+        hal.textContent = judul;
+        jalan.appendChild(hal);
+        // judul halaman terlihat di konten -> di HP/tablet bar cukup nama modul
+        if (modul && judulHal) bar.classList.add('has-modul');
         document.title = judul === 'GA Portal' ? judul : judul + (modul ? ' \u00B7 ' + modul : '') + ' - GA Portal';
         // halaman tanpa <h1>: judul di bar selalu tampil
         if (!h1) bar.classList.add('is-titled');
@@ -162,7 +205,11 @@
         if (window.ResizeObserver) new ResizeObserver(cekPanjang).observe(bar);
         else window.addEventListener('resize', cekPanjang);
 
-        var sync = function () { bar.classList.toggle('is-scrolled', window.scrollY > 4); };
+        var sync = function () {
+            var lama = bar.classList.contains('is-scrolled');
+            bar.classList.toggle('is-scrolled', window.scrollY > 4);
+            if (lama !== bar.classList.contains('is-scrolled')) cekPanjang();   // isi bar berubah (HP: judul muncul/hilang)
+        };
         window.addEventListener('scroll', sync, { passive: true });
         sync();
     });

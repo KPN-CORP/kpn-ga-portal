@@ -295,7 +295,9 @@
 <style>
     #hdSplit { contain: inline-size; }
     @media (max-width: 1023px) {
-        #hdSplit { flex-direction: column; }
+        /* stretch: tanpa ini kolom grafik melebar mengikuti min-width grafik dan seluruh halaman ikut lebar di HP */
+        #hdSplit { flex-direction: column; align-items: stretch; }
+        #hdSplit > div { width: 100%; }
         #hdPanel { width: 100% !important; position: static !important; max-height: none !important; }
     }
 </style>

@@ -13,9 +13,9 @@
          text-base di HP supaya iOS tidak otomatis zoom saat kolom diketuk. --}}
     <form method="GET" class="bg-white rounded-xl shadow p-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Nama, NIK, email, no. HP"
-               class="w-full min-w-0 border rounded-lg px-3 py-2 text-base sm:text-sm sm:col-span-2 xl:col-span-1">
+               class="w-full min-w-0 border sm:text-sm sm:col-span-2 xl:col-span-1 px-3 py-2 rounded-lg text-sm">
         @foreach(['bu' => ['Semua BU', $buList], 'dept' => ['Semua departemen', $deptList], 'area' => ['Semua lokasi', $areaList]] as $name => [$label, $list])
-            <select name="{{ $name }}" class="w-full min-w-0 border rounded-lg px-3 py-2 bg-white text-base sm:text-sm">
+            <select name="{{ $name }}" class="w-full min-w-0 border bg-white sm:text-sm px-3 py-2 rounded-lg text-sm">
                 <option value="">{{ $label }}</option>
                 @foreach($list as $item)
                     <option value="{{ $item }}" @selected($filters[$name] === (string) $item)>{{ $item }}</option>
@@ -23,8 +23,8 @@
             </select>
         @endforeach
         <div class="flex gap-2">
-            <button class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-2">Cari</button>
-            <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200">Reset</a>
+            <button class="flex-1 px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Cari</button>
+            <a href="{{ route('employees.index') }}" class="px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">Reset</a>
         </div>
     </form>
 
@@ -53,7 +53,7 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <a href="{{ route('employees.show', $e->id_pelanggan) }}"
-                               class="inline-flex items-center rounded-lg bg-indigo-50 px-3 py-1.5 font-medium text-indigo-600 hover:bg-indigo-100 whitespace-nowrap">Detail</a>
+                               class="inline-flex items-center rounded bg-indigo-50 px-3 py-1 font-medium text-indigo-600 hover:bg-indigo-100 whitespace-nowrap text-xs">Detail</a>
                         </td>
                     </tr>
                 @empty

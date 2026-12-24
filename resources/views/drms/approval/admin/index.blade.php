@@ -123,9 +123,7 @@
             </a>
             @endif
             @unless($isMonitor)
-            <button type="button" @click="filterOpen = !filterOpen" class="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['search','date_from','date_to','bu']" alpine="filterOpen" class="flex-1 sm:flex-none" />
             @endunless
         </div>
     </div>
@@ -264,7 +262,7 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            @include('drms.approval.admin._row_actions', ['req' => $req, 'detailData' => $detailData])
+                            @include('drms.approval.admin._row_actions', ['req' => $req, 'detailData' => $detailData, 'sebaris' => true])
                         </td>
                     </tr>
                     @empty

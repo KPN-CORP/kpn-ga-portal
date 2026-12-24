@@ -78,70 +78,72 @@
         
         <div class="p-6">
             @if($accessCodes->count() > 0)
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead>
-                    <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipe</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Penggunaan</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kadaluarsa</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    @foreach($accessCodes as $code)
-                    <tr>
-                        <td class="px-4 py-3 font-mono">{{ $code->kode_akses }}</td>
-                        <td class="px-4 py-3">{{ $code->nama_akses ?? '-' }}</td>
-                        <td class="px-4 py-3">
-                            @if($code->tipe == 'BOTH')
-                                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs">Check-in/out</span>
-                            @elseif($code->tipe == 'CHECKIN')
-                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Check-in</span>
-                            @else
-                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Check-out</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3">
-                            {{ $code->used_count }} / {{ $code->max_uses ?? '∞' }}
-                        </td>
-                        <td class="px-4 py-3">
-                            @if($code->is_active && $code->isValid())
-                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Aktif</span>
-                            @else
-                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Tidak Aktif</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3">
-                            {{ $code->expired_at ? $code->expired_at->format('d/m/Y H:i') : '-' }}
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex space-x-2">
-                                @if($code->is_active)
-                                <form action="{{ route('apartemen.admin.deactivate-code', $code->id) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-yellow-600 hover:text-yellow-800 text-sm">Nonaktifkan</button>
-                                </form>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipe</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Penggunaan</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kadaluarsa</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        @foreach($accessCodes as $code)
+                        <tr>
+                            <td class="px-4 py-3 font-mono">{{ $code->kode_akses }}</td>
+                            <td class="px-4 py-3">{{ $code->nama_akses ?? '-' }}</td>
+                            <td class="px-4 py-3">
+                                @if($code->tipe == 'BOTH')
+                                    <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs">Check-in/out</span>
+                                @elseif($code->tipe == 'CHECKIN')
+                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Check-in</span>
                                 @else
-                                <form action="{{ route('apartemen.admin.activate-code', $code->id) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-green-600 hover:text-green-800 text-sm">Aktifkan</button>
-                                </form>
+                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Check-out</span>
                                 @endif
+                            </td>
+                            <td class="px-4 py-3">
+                                {{ $code->used_count }} / {{ $code->max_uses ?? '∞' }}
+                            </td>
+                            <td class="px-4 py-3">
+                                @if($code->is_active && $code->isValid())
+                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Aktif</span>
+                                @else
+                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Tidak Aktif</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3">
+                                {{ $code->expired_at ? $code->expired_at->format('d/m/Y H:i') : '-' }}
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="flex space-x-2">
+                                    @if($code->is_active)
+                                    <form action="{{ route('apartemen.admin.deactivate-code', $code->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Nonaktifkan</button>
+                                    </form>
+                                    @else
+                                    <form action="{{ route('apartemen.admin.activate-code', $code->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-green-600 hover:bg-green-700 text-white border border-transparent">Aktifkan</button>
+                                    </form>
+                                    @endif
                                 
-                                <form action="{{ route('apartemen.admin.delete-code', $code->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus kode akses?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:text-red-800 text-sm">Hapus</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                                    <form action="{{ route('apartemen.admin.delete-code', $code->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus kode akses?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Hapus</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
             
             <div class="mt-4">
                 {{ $accessCodes->links() }}

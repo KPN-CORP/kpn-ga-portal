@@ -51,20 +51,14 @@
         <div class="flex flex-wrap gap-2">
             <input id="f_search" type="search" name="search" value="{{ request('search') }}" autocomplete="off"
                    aria-label="Cari dokumen" placeholder="Cari resi, nama, pengirim, ekspedisi..."
-                   class="w-full sm:w-auto sm:flex-1 min-w-0 border rounded-lg px-3 py-3 text-sm">
-            <button type="submit" class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700">
+                   class="w-full sm:w-auto sm:flex-1 min-w-0 border px-3 py-2 rounded-lg text-sm">
+            <button type="submit" class="flex-1 sm:flex-none font-semibold px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">
                 <i class="fas fa-search mr-1"></i> Cari
             </button>
             <button type="button" id="scanBtn" class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">
                 <i class="fas fa-barcode mr-1"></i> Scan
             </button>
-            <button id="toggleFilterBtn" type="button" aria-label="Filter"
-                    aria-controls="filterSection" aria-expanded="{{ $hasFilter ? 'true' : 'false' }}"
-                    class="px-4 py-3 rounded-lg text-sm font-semibold border transition
-                           {{ $hasFilter ? 'bg-blue-100 border-blue-300 text-blue-700' : 'bg-gray-100 hover:bg-gray-200 border-transparent' }}">
-                <i class="fas fa-sliders-h"></i>
-                <i id="filterChevron" class="fas fa-chevron-down text-xs transition-transform {{ $hasFilter ? 'rotate-180' : '' }}"></i>
-            </button>
+            <x-tombol-filter :nama="['search','start_date','end_date','lantai']" />
         </div>
         <p class="text-xs text-gray-500">
             Menampilkan
@@ -112,15 +106,17 @@
         $tabAktif = in_array(request('status'), ['Mailing Room', 'Lantai 47'], true) ? request('status') : '';
         $tabs = ['' => $jumlahStatus->sum(), 'Mailing Room' => $jumlahStatus['Mailing Room'] ?? 0, 'Lantai 47' => $jumlahStatus['Lantai 47'] ?? 0];
     @endphp
-    <div class="flex gap-2 overflow-x-auto">
-        @foreach($tabs as $st => $jml)
-        <a href="{{ route('mailing.proses', array_filter(array_merge(request()->except(['status', 'page']), ['status' => $st]))) }}"
-           @if($tabAktif === $st) aria-current="page" @endif
-           class="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border {{ $tabAktif === $st ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50' }}">
-            {{ $st ?: 'Semua' }} ({{ $jml }})
-        </a>
-        @endforeach
-    </div>
+    @php
+        $tabItems = [];
+        foreach ($tabs as $st => $jml) {
+            $tabItems[$st] = [
+                'label' => $st ?: 'Semua',
+                'href'  => route('mailing.proses', array_filter(array_merge(request()->except(['status', 'page']), ['status' => $st]))),
+                'count' => $jml,
+            ];
+        }
+    @endphp
+    <x-tab-status :tabs="$tabItems" :active="$tabAktif" />
 
     {{-- Dicari, tetapi sudah diserahkan --}}
     @foreach($sudahSelesai as $m)

@@ -18,9 +18,7 @@
             </span>
         </div>
         <div class="flex gap-2 w-full sm:w-auto">
-            <button id="toggleFilterBtn" class="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
-                Filters
-            </button>
+            <x-tombol-filter :nama="['search','status']" class="flex-1 sm:flex-none" />
         </div>
     </div>
 
@@ -48,19 +46,19 @@
         </form>
     </div>
 
-    {{-- TAB SWITCHER --}}
-    <div class="flex gap-2 border-b border-gray-200">
+    {{-- TAB SWITCHER (bentuk sama dengan komponen x-tab-status / DRMS Approval Admin) --}}
+    <div class="grid grid-cols-2 gap-2 md:flex md:gap-1 md:border-b md:border-gray-200">
         <button type="button" @click="setTab('pending')"
-                class="px-4 py-2.5 text-sm font-semibold border-b-2 transition -mb-px"
-                :class="activeTab === 'pending' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
-            Menunggu Persetujuan
-            <span class="ml-1 px-2 py-0.5 rounded-full text-xs {{ $pendingRequests->count() > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-500' }}">{{ $pendingRequests->count() }}</span>
+                class="flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold text-center transition md:flex-row md:gap-0 md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-sm md:-mb-px"
+                :class="activeTab === 'pending' ? 'bg-blue-600 border-blue-600 text-white md:bg-transparent md:text-blue-600' : 'bg-white border-gray-200 text-gray-600 md:bg-transparent md:border-transparent md:text-gray-500 md:hover:text-gray-700'">
+            <span>Menunggu Persetujuan</span>
+            <span class="md:ml-1 px-2 py-0.5 rounded-full text-xs font-semibold {{ $pendingRequests->count() > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-400' }}">{{ $pendingRequests->count() }}</span>
         </button>
         <button type="button" @click="setTab('history')"
-                class="px-4 py-2.5 text-sm font-semibold border-b-2 transition -mb-px"
-                :class="activeTab === 'history' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
-            History Approval
-            <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">{{ $historyRequests->total() }}</span>
+                class="flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold text-center transition md:flex-row md:gap-0 md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-sm md:-mb-px"
+                :class="activeTab === 'history' ? 'bg-blue-600 border-blue-600 text-white md:bg-transparent md:text-blue-600' : 'bg-white border-gray-200 text-gray-600 md:bg-transparent md:border-transparent md:text-gray-500 md:hover:text-gray-700'">
+            <span>History Approval</span>
+            <span class="md:ml-1 px-2 py-0.5 rounded-full text-xs font-semibold {{ $historyRequests->total() > 0 ? 'bg-gray-200 text-gray-700' : 'bg-gray-100 text-gray-400' }}">{{ $historyRequests->total() }}</span>
         </button>
     </div>
 
@@ -130,10 +128,10 @@
                         <td class="px-4 py-3 space-x-2 whitespace-nowrap">
                             <form action="{{ route('drms.approval.l1.approve', $req->id) }}" method="POST" class="inline">
                                 @csrf
-                                <button type="submit" onclick="return confirm('Setujui permintaan ini?')" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs font-semibold">Setujui</button>
+                                <button type="submit" onclick="return confirm('Setujui permintaan ini?')" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-xs font-semibold border border-transparent">Setujui</button>
                             </form>
-                            <button @click="openRejectModal({{ $req->id }})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-xs font-semibold">Tolak</button>
-                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-xs font-semibold">Detail</button>
+                            <button @click="openRejectModal({{ $req->id }})" class="px-3 py-1 rounded text-xs font-semibold bg-white border border-red-300 text-red-600 hover:bg-red-50">Tolak</button>
+                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
                         </td>
                     </tr>
                     @empty
@@ -190,12 +188,12 @@
                         <td class="px-3 pt-3 pb-1">{{ $start }}</td>
                         <td class="px-3 pt-3 pb-1">{{ $req->pickup_location }}</td>
                         <td class="px-3 pt-3 pb-1 text-right">
-                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="text-blue-600 font-semibold">Detail</button>
+                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="px-2 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
                             <form action="{{ route('drms.approval.l1.approve', $req->id) }}" method="POST" class="inline">
                                 @csrf
-                                <button type="submit" onclick="return confirm('Setujui?')" class="bg-green-500 text-white px-2 py-1 rounded text-xs ml-1">Setujui</button>
+                                <button type="submit" onclick="return confirm('Setujui?')" class="bg-green-500 text-white px-2 py-1 rounded text-xs ml-1 border border-transparent">Setujui</button>
                             </form>
-                            <button @click="openRejectModal({{ $req->id }})" class="bg-red-500 text-white px-2 py-1 rounded text-xs ml-1">Tolak</button>
+                            <button @click="openRejectModal({{ $req->id }})" class="px-2 py-1 rounded text-xs ml-1 bg-white border border-red-300 text-red-600 hover:bg-red-50">Tolak</button>
                         </td>
                     </tr>
                     <tr class="bg-gray-50 border-b">
@@ -294,7 +292,7 @@
                             </span>
                         </td>
                         <td class="px-4 py-3">
-                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="text-blue-600 font-semibold hover:underline">Detail</button>
+                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
                         </td>
                     </tr>
                     @empty
@@ -353,7 +351,7 @@
                         <td class="px-3 pt-3 pb-1">{{ $start }}</td>
                         <td class="px-3 pt-3 pb-1">{{ $req->pickup_location }}</td>
                         <td class="px-3 pt-3 pb-1 text-right">
-                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="text-blue-600 font-semibold">Detail</button>
+                            <button @click="openDetailModal({{ json_encode($detailData) }})" class="px-2 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</button>
                         </td>
                     </tr>
                     <tr class="bg-gray-50 border-b">

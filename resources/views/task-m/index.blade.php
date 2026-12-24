@@ -59,17 +59,17 @@
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <form method="GET" action="{{ $baseUrl }}" class="flex items-center gap-2">
             <select name="year" onchange="this.form.submit()"
-                    class="flex-1 sm:flex-none rounded-xl border-gray-200 px-3 py-2.5 text-sm">
+                    class="flex-1 sm:flex-none border-gray-200 px-3 py-2 rounded-lg text-sm">
                 <option value="">Semua Tahun</option>
                 @foreach($availableYears as $y)
                     <option value="{{ $y }}" {{ ($year == $y) ? 'selected' : '' }}>{{ $y }}</option>
                 @endforeach
             </select>
             <noscript>
-                <button type="submit" class="bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm">Filter</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Filter</button>
             </noscript>
             @if($year)
-                <a href="{{ $baseUrl }}" class="shrink-0 bg-gray-200 text-gray-700 px-4 py-2.5 rounded-xl text-sm hover:bg-gray-300">
+                <a href="{{ $baseUrl }}" class="shrink-0 px-4 py-2 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700">
                     Reset
                 </a>
             @endif
