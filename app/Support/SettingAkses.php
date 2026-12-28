@@ -191,6 +191,13 @@ class SettingAkses
                 'field' => ['user_id' => $user()],
                 'unik'  => ['user_id'],
             ],
+            'fingrab-bu' => [
+                'modul' => 'fingrab', 'judul' => 'Cakupan bisnis unit E-FinGrab',
+                'ket'   => 'Menentukan data bisnis unit yang boleh dilihat. KPN Corporation berarti semua bisnis unit, boleh upload BCR dan memperbaiki ID. Centang "Fingrab Dash" di tab Per user juga wajib; tanpa salah satunya, akses ditolak.',
+                'tabel' => 'fingrab_accesbu', 'pk' => 'id', 'stempel' => ['created_at', 'updated_at'],
+                'field' => ['user_id' => $user(), 'bisnis_unit_id' => ['Bisnis unit', 'bu', true]],
+                'unik'  => ['user_id', 'bisnis_unit_id'],
+            ],
             'helpdesk-pic' => [
                 'modul' => 'helpdesk', 'judul' => 'PIC Helpdesk per bisnis unit',
                 'ket'   => 'Menerima email tiket untuk bisnis unit ini.',
