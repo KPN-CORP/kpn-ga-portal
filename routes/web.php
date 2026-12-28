@@ -985,6 +985,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::prefix('supplies')->name('supplies.')->middleware('auth')->group(function () {
         Route::middleware('supplies.access:user')->group(function () {
+            Route::post('permintaan/{id}/batal', [SuppliesPermintaanController::class, 'batal'])->name('permintaan.batal');
             Route::resource('permintaan', SuppliesPermintaanController::class)->only(['index', 'create', 'store', 'show']);
         });
         // Grafik: hanya user yang diceklis supplies_grafik di Setting Access

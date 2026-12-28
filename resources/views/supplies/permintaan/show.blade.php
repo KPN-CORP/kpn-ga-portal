@@ -57,6 +57,10 @@
         </table>
     </div>
 
+    @if($permintaan->status === 'pending')
+    <div class="flex justify-end">@include('supplies.permintaan._batal', ['kelas' => 'px-4 py-2 text-sm'])</div>
+    @endif
+
     <!-- Riwayat: kapan diajukan & kapan diproses -->
     <div class="bg-white rounded-xl border p-6">
         <h3 class="font-semibold mb-4">Riwayat Proses</h3>
@@ -70,10 +74,10 @@
 
             @if($permintaan->approved_at)
             <li class="ml-5">
-                <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full {{ $permintaan->status == 'ditolak' ? 'bg-red-500' : 'bg-green-500' }}"></span>
-                <p class="font-medium">{{ $permintaan->status == 'ditolak' ? 'Ditolak' : 'Disetujui' }}</p>
+                <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full {{ ['ditolak' => 'bg-red-500', 'dibatalkan' => 'bg-gray-400'][$permintaan->status] ?? 'bg-green-500' }}"></span>
+                <p class="font-medium">{{ ucfirst($permintaan->status) }}</p>
                 <p class="text-sm text-gray-600">{{ $permintaan->approved_at->format('d M Y, H:i') }}</p>
-                <p class="text-xs text-gray-400">oleh {{ $permintaan->approver->name ?? '-' }} &middot; diproses dalam {{ $permintaan->lama_proses }}</p>
+                <p class="text-xs text-gray-400">oleh {{ $permintaan->approver->name ?? '-' }} &middot; {{ $permintaan->status == 'dibatalkan' ? 'setelah' : 'diproses dalam' }} {{ $permintaan->lama_proses }}</p>
             </li>
             @else
             <li class="ml-5">

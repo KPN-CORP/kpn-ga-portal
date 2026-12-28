@@ -17,6 +17,7 @@
                     <option value="pending" {{ request('status')=='pending' ? 'selected' : '' }}>Pending</option>
                     <option value="disetujui" {{ request('status')=='disetujui' ? 'selected' : '' }}>Disetujui</option>
                     <option value="ditolak" {{ request('status')=='ditolak' ? 'selected' : '' }}>Ditolak</option>
+                    <option value="dibatalkan" {{ request('status')=='dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
                 </select>
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
@@ -60,6 +61,7 @@
                     </td>
                     <td class="px-4 py-2 whitespace-nowrap">
                         <a href="{{ route('supplies.permintaan.show', $p->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                        @include('supplies.permintaan._batal', ['permintaan' => $p])
                     </td>
                 </tr>
                 @empty
@@ -84,14 +86,15 @@
                 @if($p->jumlah_direvisi)<p class="text-yellow-700">Jumlah disetujui: {{ (float) $p->jumlah_disetujui }} {{ $p->barang->satuan ?? '' }}</p>@endif
                 <p>Diajukan: {{ $p->created_at->format('d M Y H:i') }}</p>
                 @if($p->approved_at)
-                    <p>{{ $p->status == 'ditolak' ? 'Ditolak' : 'Disetujui' }}: {{ $p->approved_at->format('d M Y H:i') }}
+                    <p>{{ ucfirst($p->status) }}: {{ $p->approved_at->format('d M Y H:i') }}
                         <span class="text-xs text-gray-400">(dalam {{ $p->lama_proses }})</span></p>
                 @else
                     <p class="text-gray-400">Menunggu {{ $p->lama_proses }}</p>
                 @endif
             </div>
-            <div class="mt-3">
+            <div class="mt-3 flex items-center justify-between">
                 <a href="{{ route('supplies.permintaan.show', $p->id) }}" class="text-blue-600 hover:underline text-sm">Detail →</a>
+                @include('supplies.permintaan._batal', ['permintaan' => $p, 'kelas' => 'px-3 py-2 text-sm'])
             </div>
         </div>
         @empty

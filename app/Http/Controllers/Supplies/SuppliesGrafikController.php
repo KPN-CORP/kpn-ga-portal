@@ -29,6 +29,7 @@ class SuppliesGrafikController extends Controller
 
         $permintaan = SuppliesPermintaan::with('barang', 'pemohon', 'transaksiKeluar')
             ->whereBetween('created_at', $rentang)
+            ->where('status', '!=', 'dibatalkan')
             ->when($idBarang, fn ($q) => $q->where('id_barang', $idBarang))
             ->orderByDesc('created_at')->get();
 
@@ -61,6 +62,7 @@ class SuppliesGrafikController extends Controller
         // Tahun sebelumnya, untuk garis pembanding: [lantai ('-' = belum diketahui) => [12 bulan]]
         $tahunLalu = [];
         SuppliesPermintaan::whereYear('created_at', $tahun - 1)
+            ->where('status', '!=', 'dibatalkan')
             ->when($idBarang, fn ($q) => $q->where('id_barang', $idBarang))
             ->get(['id', 'id_user_pemohon', 'lantai', 'keterangan', 'created_at'])
             ->each(function ($p) use (&$tahunLalu, $petaLantai) {

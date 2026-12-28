@@ -10,6 +10,7 @@ use App\Support\SuppliesLantai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SuppliesPermintaanController extends Controller
@@ -109,6 +110,32 @@ class SuppliesPermintaanController extends Controller
         return view('supplies.permintaan.show', compact('permintaan'));
     }
 
+    /** Pemohon membatalkan permintaannya sendiri, selama belum diproses admin. */
+    public function batal($id)
+    {
+        $batal = DB::transaction(function () use ($id) {
+            // Dikunci supaya tidak bertabrakan dengan admin yang sedang menyetujui.
+            $permintaan = SuppliesPermintaan::lockForUpdate()->findOrFail($id);
+            abort_if($permintaan->id_user_pemohon != Auth::id(), 403);
+
+            if ($permintaan->status !== 'pending') {
+                return false;
+            }
+
+            return $permintaan->update([
+                'status'      => 'dibatalkan',
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+            ]);
+        });
+
+        $tujuan = redirect()->route('supplies.permintaan.index');
+
+        return $batal
+            ? $tujuan->with('success', "Permintaan #{$id} dibatalkan.")
+            : $tujuan->withErrors("Permintaan #{$id} tidak bisa dibatalkan karena sudah diproses.");
+    }
+
     /**
      * Ajukan satu item. Mengembalikan null bila berhasil, atau pesan alasan bila gagal.
      * Lock per (user, barang) mencegah dua request bersamaan (double-click) lolos bersamaan.
@@ -149,12 +176,13 @@ class SuppliesPermintaanController extends Controller
         }
     }
 
-    /** Sisa detik jeda untuk barang ini oleh user ini di lantai yang sama (0 = boleh mengajukan). Semua status dihitung. */
+    /** Sisa detik jeda untuk barang ini oleh user ini di lantai yang sama (0 = boleh mengajukan). Yang dibatalkan tidak dihitung. */
     private function sisaJeda(int $userId, int $barangId, string $lantai): int
     {
         $terakhir = SuppliesPermintaan::where('id_user_pemohon', $userId)
             ->where('id_barang', $barangId)
             ->where('lantai', $lantai)
+            ->where('status', '!=', 'dibatalkan')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->first(['id', 'created_at']);
