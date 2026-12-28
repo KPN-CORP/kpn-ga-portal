@@ -23,6 +23,9 @@
             if ($log->is_verified) {
                 $isLocked = true;
                 $lockMessage = '✅ Log sudah diverifikasi, tidak dapat diubah.';
+            } elseif ($log->isRejected()) {
+                $isLocked = true;
+                $lockMessage = '❌ Log ditolak admin' . ($log->verification_notes ? ': ' . $log->verification_notes : '') . '. Log tidak dapat diubah atau dikirim ulang.';
             } elseif ($log->is_submitted && !$log->is_verified && !$log->needsRevision()) {
                 $isLocked = true;
                 $lockMessage = '⏳ Log sedang menunggu verifikasi admin, tidak dapat diubah.';
@@ -180,6 +183,23 @@
     var BIG_JUMP      = 3000;    // selisih km finish - start di atas ini diberi peringatan
 
     function field(name) { return document.querySelector('input[name="' + name + '"]'); }
+
+    // Hasil OCR per foto yang diambil di halaman ini, dipakai saat "Kirim ke Admin":
+    // membaca | terbaca (angka) | buram (foto tidak terbaca: wajib foto ulang)
+    // | kecil (angka < Start) | sistem (OCR/server/internet bermasalah: boleh kirim dengan konfirmasi)
+    var NAMA = { photo_before: 'Foto Sebelum', photo_after: 'Foto Sesudah' };
+    var KOLOM = { photo_before: 'odometer_start', photo_after: 'odometer_finish' };
+    var ocrState = {};
+    function setState(id, st, nilai) { ocrState[id] = { st: st, nilai: nilai }; }
+    // Pesan foto tidak terbaca: jelaskan sebabnya dan minta foto ulang (bukan isi manual).
+    function pesanBuram(s) {
+        var r = s.result || {}, teks = r.raw || [];
+        var sebab = r.peringatan ? r.peringatan
+            : (teks.length < 3 ? 'Foto buram, gelap, atau terlalu jauh.'
+                               : 'Angka km (ODO) tidak terlihat jelas atau silau.');
+        return '⚠️ ' + sebab + ' Foto ulang speedometer sampai angka km jelas. Log tidak bisa dikirim sebelum foto terbaca.';
+    }
+    function hasilSistem(s) { return s.status === 'timeout' || !!s.pesan || (s.status === 'failed' && !s.result); }
     function fmt(n) { return Number(n).toLocaleString('id-ID'); }
 
     function mark(input) {
@@ -208,12 +228,19 @@
     async function onBefore(file) {
         var start = field('odometer_start');
         if (!start || start.disabled) return;
+        setState('photo_before', 'membaca');
         var s = await run(start, file, 'odometer', KONTEKS, function (id) { rememberJob('ocr_job_photo_before', id); });
         if (s.status === 'batal') return;
         var res = s.result || {};
-        if (s.status !== 'done' || !res.value) { hint(start, alasan(s, 'odometer'), 'warn', { ulang: function () { onBefore(file); } }); return; }
+        if (s.status !== 'done' || !res.value) {
+            var sistem = hasilSistem(s);
+            setState('photo_before', sistem ? 'sistem' : 'buram');
+            hint(start, sistem ? alasan(s, 'odometer') : pesanBuram(s), sistem ? 'warn' : 'bad', { ulang: function () { onBefore(file); } });
+            return;
+        }
 
         var val = res.value;
+        setState('photo_before', 'terbaca', val);
         if (!start.value) {
             start.value = val; mark(start);
             hint(start, 'Terbaca otomatis dari foto: ' + fmt(val) + ' km. Periksa, ubah jika salah.');
@@ -227,18 +254,26 @@
     async function onAfter(file) {
         var finish = field('odometer_finish');
         if (!finish || finish.disabled) return;
+        setState('photo_after', 'membaca');
         var s = await run(finish, file, 'odometer', KONTEKS, function (id) { rememberJob('ocr_job_photo_after', id); });
         if (s.status === 'batal') return;
         var res = s.result || {};
-        if (s.status !== 'done' || !res.value) { hint(finish, alasan(s, 'odometer'), 'warn', { ulang: function () { onAfter(file); } }); return; }
+        if (s.status !== 'done' || !res.value) {
+            var sistem = hasilSistem(s);
+            setState('photo_after', sistem ? 'sistem' : 'buram');
+            hint(finish, sistem ? alasan(s, 'odometer') : pesanBuram(s), sistem ? 'warn' : 'bad', { ulang: function () { onAfter(file); } });
+            return;
+        }
 
         var startVal = parseInt((field('odometer_start') || {}).value || '', 10);
         var val = pick(res, startVal);
 
         if (!isNaN(startVal) && val < startVal) {
-            hint(finish, 'Foto terbaca ' + fmt(val) + ' km, lebih kecil dari Start (' + fmt(startVal) + '). Periksa foto, isi manual.', 'bad');
+            setState('photo_after', 'kecil', val);
+            hint(finish, '⚠️ Foto terbaca ' + fmt(val) + ' km, lebih kecil dari Start (' + fmt(startVal) + '). Foto ulang speedometer yang benar.', 'bad');
             return;
         }
+        setState('photo_after', 'terbaca', val);
         if (!finish.value) {
             finish.value = val; mark(finish);
             hint(finish, 'Terbaca otomatis dari foto: ' + fmt(val) + ' km. Periksa, ubah jika salah.');
@@ -250,6 +285,40 @@
         if (!isNaN(startVal) && (val - startVal) > BIG_JUMP) {
             hint(finish, 'Selisih ' + fmt(val - startVal) + ' km dari Start sangat besar. Pastikan angkanya benar.', 'warn');
         }
+    }
+
+    // ===== Pemeriksaan saat "Kirim ke Admin" (Simpan Draft tidak diperiksa) =====
+    var formLog = field('odometer_start') ? field('odometer_start').closest('form') : null;
+    var tombolDitekan = null;
+    if (formLog) {
+        formLog.querySelectorAll('button[type="submit"]').forEach(function (b) {
+            b.addEventListener('click', function () { tombolDitekan = b; });
+        });
+        formLog.addEventListener('submit', function (e) {
+            var b = e.submitter || tombolDitekan;
+            if (!b || b.name !== 'submit' || b.value !== '1') return;   // draft: lewat
+
+            var blokir = [], konfirmasi = [];
+            Object.keys(ocrState).forEach(function (id) {
+                var x = ocrState[id], nama = NAMA[id], inp = field(KOLOM[id]);
+                if (x.st === 'membaca') blokir.push(nama + ' masih dibaca. Tunggu sebentar sampai selesai.');
+                else if (x.st === 'buram') blokir.push(nama + ' buram atau angka km tidak terbaca. Foto ulang speedometer sampai angkanya jelas.');
+                else if (x.st === 'kecil') blokir.push(nama + ' terbaca ' + fmt(x.nilai) + ' km, lebih kecil dari Start. Foto ulang speedometer yang benar.');
+                else if (x.st === 'sistem') konfirmasi.push(nama + ' belum bisa diperiksa otomatis (layanan baca foto atau internet sedang bermasalah).');
+                else if (x.st === 'terbaca' && inp && inp.value !== '' && Number(inp.value) !== Number(x.nilai)) {
+                    konfirmasi.push(nama + ': di foto terbaca ' + fmt(x.nilai) + ' km, tapi isian ' + fmt(inp.value) + ' km.');
+                }
+            });
+
+            if (blokir.length) {
+                e.preventDefault();
+                alert('Log belum bisa dikirim:\n\n• ' + blokir.join('\n• '));
+                return;
+            }
+            if (konfirmasi.length && !confirm('Periksa dulu:\n\n• ' + konfirmasi.join('\n• ') + '\n\nKalau tetap dikirim, admin akan melihat tanda ini saat memeriksa log.\nTekan OK kalau angka yang Anda isi sudah benar. Tekan Batal untuk memperbaiki.')) {
+                e.preventDefault();
+            }
+        });
     }
 
     // Titik masuk dari handleFile (satu kali per foto yang dipilih)

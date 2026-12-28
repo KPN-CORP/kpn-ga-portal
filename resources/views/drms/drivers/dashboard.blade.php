@@ -149,9 +149,11 @@
                 $log = $req->tripLog;
                 $needsRevision = $log && $log->needsRevision();
                 $isSubmitted = $log && $log->is_submitted;
+                $logRejected = $log && $log->isRejected();
                 $u = \Carbon\Carbon::parse($req->usage_date);
 
                 if ($needsRevision)                             { $t = 'amber';   $sLabel = 'Perlu Revisi';          $sIcon = 'fa-triangle-exclamation'; }
+                elseif ($logRejected)                           { $t = 'rose';    $sLabel = 'Log Ditolak';           $sIcon = 'fa-circle-xmark'; }
                 elseif ($isSubmitted && !$log->is_verified)     { $t = 'blue';    $sLabel = 'Menunggu Verifikasi';   $sIcon = 'fa-hourglass-half'; }
                 elseif ($log && $log->is_verified)              { $t = 'emerald'; $sLabel = 'Terverifikasi';         $sIcon = 'fa-circle-check'; }
                 else                                            { $t = 'slate';   $sLabel = 'Terjadwal';             $sIcon = 'fa-calendar-day'; }
@@ -239,6 +241,15 @@
                         @endif
                     </div>
 
+                    {{-- Alasan admin jika log ditolak --}}
+                    @if($logRejected && $log->verification_notes)
+                        <div class="mt-3 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-sm">
+                            <i class="fas fa-circle-xmark text-rose-500 mr-1"></i>
+                            <span class="font-semibold text-rose-800">Log ditolak admin:</span>
+                            <span class="text-rose-700">{{ $log->verification_notes }}</span>
+                        </div>
+                    @endif
+
                     {{-- Catatan admin jika revisi --}}
                     @if($needsRevision && $log && $log->revision_note)
                         <div class="mt-3 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-sm">
@@ -262,7 +273,7 @@
                                 <span class="text-xs text-rose-500 italic">
                                     <i class="fas fa-clock mr-1"></i>Batas isi log ({{ \App\Models\Drms\DriverRequest::LOG_FILL_DAYS }} hari) sudah lewat
                                 </span>
-                            @elseif(!$req->logVerified)
+                            @elseif(!$req->logVerified && !$logRejected)
                                 <a href="{{ route(config('ocr.driver_default', true) ? 'drms.ocr_trip_log.create' : 'drms.driver.trip.log.create', $req->id) }}"
                                    class="drv-btn {{ $needsRevision ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700' }} text-white">
                                     <i class="fas fa-pen-to-square"></i> {{ $needsRevision ? 'Perbaiki Log' : 'Isi Log' }}
@@ -305,6 +316,7 @@
             @php
                 $log = $req->tripLog;
                 $needsRevision = $log && $log->needsRevision();
+                $logRejected = $log && $log->isRejected();
                 $u = \Carbon\Carbon::parse($req->usage_date);
                 $isDone = $req->status == 'completed';
                 // Selesai (ditutup otomatis / manual) tapi log tidak pernah dikirim driver.
@@ -336,6 +348,9 @@
                                     @if($logEmpty)
                                         <span class="drv-chip bg-slate-200 text-slate-700"><i class="fas fa-file-circle-xmark"></i> Log tidak diisi</span>
                                     @endif
+                                    @if($logRejected)
+                                        <span class="drv-chip bg-rose-100 text-rose-800"><i class="fas fa-file-circle-xmark"></i> Log ditolak</span>
+                                    @endif
                                     @if($isDone && $req->completed_at)
                                         <span class="text-xs text-gray-400">{{ \Carbon\Carbon::parse($req->completed_at)->format('d M Y, H:i') }}</span>
                                     @endif
@@ -365,6 +380,13 @@
                             <i class="fas fa-thumbtack text-amber-500 mr-1"></i>
                             <span class="font-semibold text-amber-800">Catatan Admin:</span>
                             <span class="text-amber-700">{{ $log->revision_note }}</span>
+                        </div>
+                    @endif
+                    @if($logRejected && $log->verification_notes)
+                        <div class="mt-3 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-sm">
+                            <i class="fas fa-circle-xmark text-rose-500 mr-1"></i>
+                            <span class="font-semibold text-rose-800">Log ditolak admin:</span>
+                            <span class="text-rose-700">{{ $log->verification_notes }}</span>
                         </div>
                     @endif
 

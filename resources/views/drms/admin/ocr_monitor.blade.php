@@ -258,6 +258,9 @@
                                 @if(isset($isian['jumlah']))<div class="text-xs text-gray-500">{{ $angka($isian['jumlah'], 2) }} liter/kWh</div>@endif
                                 @if($diubah)<div class="text-xs text-gray-500">Semula diinput Rp {{ $angka($n['awal']['total'] ?? 0) }}, {{ $angka($n['awal']['jumlah'] ?? 0, 2) }} liter/kWh, lalu dikoreksi</div>@endif
                             @endif
+                            @if(($j->context['isian']['log'] ?? '') === 'trip' && $j->logIsian?->isRejected())
+                                <div class="text-xs text-red-700 mt-1 max-w-xs">Ditolak admin: {{ $j->logIsian->verification_notes }}</div>
+                            @endif
                             @if(($j->context['isian']['log'] ?? '') === 'trip' && $j->logIsian?->needsRevision())
                                 <div class="text-xs text-red-700 mt-1 max-w-xs">Admin meminta revisi: {{ $j->logIsian->verification_notes }}</div>
                             @endif
