@@ -4,6 +4,11 @@
 @section('content')
 <div style="position: relative; height: 100vh; width: 100%;">
     <div id="map" style="height: 100%; width: 100%;"></div>
+    @if(!empty($gpsError))
+        <div role="alert" style="position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:1000; width:calc(100% - 24px); max-width:560px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:10px 14px; font-size:14px; box-shadow:0 6px 20px rgba(0,0,0,.12);">
+            {{ $gpsError }}
+        </div>
+    @endif
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -41,6 +46,7 @@
                 <div style="font-size:16px; font-weight:bold; margin-bottom:8px;">🚗 {{ $plate }}</div>
                 <div>📍 {{ $info['alamat'] ?? '-' }}</div>
                 <div>📡 Status: {{ $info['status'] ?? '-' }}</div>
+                @if(!empty($info['waktu']))<div style="color:#64748b; font-size:12px; margin-top:4px;">🕒 Sinyal GPS terakhir {{ $info['waktu'] }}</div>@endif
             </div>
         `);
         tooltips['{{ $plate }}'] = L.tooltip({ permanent: true, direction: 'right', offset: [15,0] })

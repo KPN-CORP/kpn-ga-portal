@@ -9,3 +9,6 @@
 /storage/logs/*
 !/storage/logs/.gitignore*.orig
 *.bak*
+
+# Sesi login GTrack (server lokal, drms:gps-sync)
+/storage/app/gtrack/
