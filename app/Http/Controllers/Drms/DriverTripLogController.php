@@ -14,6 +14,12 @@ class DriverTripLogController extends Controller
 {
     public function create($requestId)
     {
+        // Form lama (tanpa OCR) diarahkan ke halaman OCR, supaya foto selalu diperiksa.
+        // Halaman OCR memanggil method ini langsung (nama route-nya lain), jadi tidak berputar.
+        if (config('ocr.driver_default', true) && request()->routeIs('drms.driver.trip.log.create')) {
+            return redirect()->route('drms.ocr_trip_log.create', $requestId);
+        }
+
         $request = DriverRequest::with('driver')->findOrFail($requestId);
         
         $driver = Auth::user()->driver;
@@ -32,6 +38,7 @@ class DriverTripLogController extends Controller
         if ($log && $log->is_verified) {
             return redirect()->back()->with('info', 'Log perjalanan ini sudah diverifikasi admin.');
         }
+        // Log yang ditolak tetap bisa dibuka (dilihat beserta alasannya), tapi formnya terkunci.
 
         if ($request->logFillExpired($log)) {
             return redirect()->route('drms.driver.dashboard')
@@ -94,6 +101,9 @@ class DriverTripLogController extends Controller
             if ($log->is_verified) {
                 return back()->withErrors('Log sudah diverifikasi, tidak dapat diubah.');
             }
+            if ($log->isRejected()) {
+                return back()->withErrors('Log sudah ditolak admin dan tidak dapat diubah atau dikirim ulang.');
+            }
             if ($log->is_submitted && !$log->is_verified && !$log->needsRevision()) {
                 return back()->withErrors('Log sedang menunggu verifikasi, tidak dapat diubah.');
             }
@@ -153,6 +163,13 @@ class DriverTripLogController extends Controller
                         : 'Foto Sesudah wajib diisi sebelum mengirim log ke admin.'
                 )->withInput();
             }
+        }
+
+        // Pemeriksaan hasil OCR di server (tidak bisa dilewati dari browser): foto baru yang
+        // masih dibaca atau tidak terbaca (buram) tidak boleh dikirim. Angka beda dengan foto
+        // dan OCR yang gagal karena sistem tetap boleh, admin melihat tandanya.
+        if ($isSubmitting && ($pesanOcr = $this->cekFotoOcr($request))) {
+            return back()->withErrors($pesanOcr)->withInput();
         }
 
         DB::beginTransaction();
@@ -235,6 +252,28 @@ class DriverTripLogController extends Controller
             DB::rollBack();
             return back()->withErrors('Gagal menyimpan log: ' . $e->getMessage());
         }
+    }
+
+    /** Pesan kesalahan bila ada foto baru yang masih dibaca / tidak terbaca OCR, atau null. */
+    protected function cekFotoOcr(Request $request): ?string
+    {
+        foreach (['photo_before' => 'Foto Sebelum', 'photo_after' => 'Foto Sesudah'] as $kolom => $nama) {
+            $id = (int) $request->input('ocr_job_' . $kolom);
+            if (!$request->hasFile($kolom) || !$id) {
+                continue;
+            }
+            $job = \App\Models\Ocr_Job::where('user_id', Auth::id())->where('kind', 'odometer')->find($id);
+            if (!$job) {
+                continue;
+            }
+            if (in_array($job->status, ['pending', 'processing'], true)) {
+                return "{$nama} masih dibaca. Tunggu sebentar sampai selesai, lalu kirim lagi.";
+            }
+            if ($job->status === 'done' && empty(($job->result ?? [])['value'])) {
+                return "{$nama} buram atau angka km tidak terbaca. Foto ulang speedometer sampai angkanya jelas, lalu kirim lagi.";
+            }
+        }
+        return null;
     }
 
     /**

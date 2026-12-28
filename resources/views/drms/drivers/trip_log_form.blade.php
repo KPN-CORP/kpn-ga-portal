@@ -22,6 +22,9 @@
             if ($log->is_verified) {
                 $isLocked = true;
                 $lockMessage = '✅ Log sudah diverifikasi, tidak dapat diubah.';
+            } elseif ($log->isRejected()) {
+                $isLocked = true;
+                $lockMessage = '❌ Log ditolak admin' . ($log->verification_notes ? ': ' . $log->verification_notes : '') . '. Log tidak dapat diubah atau dikirim ulang.';
             } elseif ($log->is_submitted && !$log->is_verified && !$log->needsRevision()) {
                 $isLocked = true;
                 $lockMessage = '⏳ Log sedang menunggu verifikasi admin, tidak dapat diubah.';

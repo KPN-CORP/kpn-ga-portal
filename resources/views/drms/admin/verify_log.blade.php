@@ -5,6 +5,12 @@
 <div class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow">
     <h1 class="text-2xl font-bold mb-4">🔍 Verifikasi Log Perjalanan</h1>
 
+    @if($errors->any())
+        <div class="bg-red-50 border-l-4 border-red-400 text-red-700 p-3 mb-4 rounded text-sm">
+            @foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach
+        </div>
+    @endif
+
     <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded">
         <p class="text-sm text-gray-700">
             <strong>Request:</strong> {{ $log->request->request_no }} &nbsp;|&nbsp;
@@ -105,6 +111,8 @@
         </div>
     </div>
 
+    @include('drms.admin.partials.ocr_tanda', ['log' => $log, 'lengkap' => true])
+
     {{-- FORM VERIFIKASI --}}
     @php
         $isVerified = $log->is_verified;
@@ -114,23 +122,31 @@
     <form method="POST" action="{{ route('drms.admin.verify.log.post', $log->id) }}" class="bg-gray-50 p-4 rounded-xl">
         @csrf
         <div class="mb-4">
-            <label for="verification_notes" class="block text-sm font-medium text-gray-700 mb-1">📝 Catatan Verifikasi</label>
-            <textarea name="verification_notes" id="verification_notes" rows="3" 
+            <label for="verification_notes" class="block text-sm font-medium text-gray-700 mb-1">📝 Catatan / Alasan Penolakan</label>
+            <textarea name="verification_notes" id="verification_notes" rows="3" {{ ($isVerified || $log->isRejected()) ? 'readonly' : '' }}
                       class="w-full border-0 border-b-2 border-gray-300 focus:border-blue-500 bg-transparent px-0 py-2 resize-none"
-                      placeholder="Tambahkan catatan untuk driver (opsional)">{{ old('verification_notes', $log->verification_notes) }}</textarea>
+                      placeholder="Opsional saat menyetujui. Wajib diisi saat menolak, misalnya: foto odometer tidak terbaca">{{ old('verification_notes', $log->verification_notes) }}</textarea>
+            @if(!$isVerified && !$log->isRejected())
+                <p class="text-xs text-gray-500 mt-1">Penolakan bersifat final: log tidak dikembalikan ke driver dan km perjalanan ini tidak ikut laporan.</p>
+            @endif
         </div>
 
         <div class="flex flex-wrap gap-3 justify-between items-center">
             <a href="{{ route('drms.admin.monitoring.logs') }}" class="text-gray-600 hover:text-gray-800">← Kembali</a>
             @if($isVerified)
                 <span class="text-green-600 font-semibold">✅ Log sudah diverifikasi</span>
+            @elseif($log->isRejected())
+                <span class="text-red-600 font-semibold">❌ Log ditolak{{ $log->rejected_at ? ' pada ' . $log->rejected_at->format('d M Y H:i') : '' }}</span>
+            @elseif(!$log->is_submitted)
+                <span class="text-gray-500 font-semibold">📝 Log belum dikirim driver</span>
             @elseif($isRevisionDeadlinePassed)
                 <span class="text-red-600 font-semibold">⛔ Batas waktu revisi 7 hari telah lewat. Log tidak dapat diverifikasi.</span>
             @else
                 <div class="flex flex-wrap gap-3">
-                    <button type="submit" name="action" value="reject" 
+                    <button type="submit" name="action" value="reject"
+                            onclick="var n=document.getElementById('verification_notes'); if(!n.value.trim()){ n.focus(); alert('Isi alasan penolakan dulu, supaya driver tahu kenapa log ditolak.'); return false; } return confirm('Tolak log ini? Penolakan final, driver tidak bisa memperbaiki atau mengirim ulang.');"
                             class="px-6 py-2 bg-red-500 text-white rounded-full font-semibold shadow-md hover:bg-red-600 transition">
-                        ❌ Tolak / Revisi
+                        ❌ Tolak
                     </button>
                     <button type="submit" name="action" value="approve" 
                             class="px-6 py-2 bg-green-500 text-white rounded-full font-semibold shadow-md hover:bg-green-600 transition">

@@ -458,7 +458,8 @@ class AdminOperationalController extends Controller
         // status BELUM difilter di sini) — supaya angkanya total keseluruhan yang cocok
         // dengan filter pencarian/tanggal/bulan, bukan cuma 20 data di halaman yang tampil.
         $totalLogs     = (clone $query)->count();
-        $pendingCount  = (clone $query)->where('is_submitted', 1)->where('is_verified', 0)->count();
+        $pendingCount  = (clone $query)->where('is_submitted', 1)->where('is_verified', 0)->whereNull('rejected_at')->count();
+        $rejectedCount = (clone $query)->whereNotNull('rejected_at')->count();
         $verifiedCount = (clone $query)->where('is_verified', 1)->count();
         $revisionCount = (clone $query)->where('is_submitted', 0)->where('is_verified', 0)->whereNotNull('revision_note')->count();
         $draftCount    = (clone $query)->where('is_submitted', 0)->where('is_verified', 0)->whereNull('revision_note')->count();
@@ -467,7 +468,9 @@ class AdminOperationalController extends Controller
         // supaya statistik tetap menampilkan total keseluruhan walau lagi difilter status tertentu.
         if ($request->has('status')) {
             if ($request->status == 'pending') {
-                $query->where('is_submitted', 1)->where('is_verified', 0);
+                $query->where('is_submitted', 1)->where('is_verified', 0)->whereNull('rejected_at');
+            } elseif ($request->status == 'rejected') {
+                $query->whereNotNull('rejected_at');
             } elseif ($request->status == 'verified') {
                 $query->where('is_verified', 1);
             } elseif ($request->status == 'draft') {
@@ -478,6 +481,7 @@ class AdminOperationalController extends Controller
         }
 
         $logs = $query->latest()->paginate(20)->appends($request->query());
+        TripLog::muatOcr($logs->getCollection());
 
         // Daftar driver untuk dropdown filter (dibatasi BU untuk admin biasa)
         $drivers = Driver::when($businessUnitId, fn($q) => $q->where('business_unit_id', $businessUnitId))
@@ -490,7 +494,7 @@ class AdminOperationalController extends Controller
             ->get(['id', 'plate_number', 'type']);
 
         return view('drms.admin.monitoring_logs', compact(
-            'logs', 'year', 'month', 'totalLogs', 'pendingCount', 'verifiedCount', 'draftCount', 'revisionCount', 'drivers', 'vehicles'
+            'logs', 'year', 'month', 'totalLogs', 'pendingCount', 'verifiedCount', 'draftCount', 'revisionCount', 'rejectedCount', 'drivers', 'vehicles'
         ));
     }
 
@@ -502,6 +506,7 @@ class AdminOperationalController extends Controller
         $log = TripLog::with(['request.requester', 'request.driver', 'request.vehicle'])
             ->findOrFail($logId);
         $this->authorizeLogAccess($log);
+        TripLog::muatOcr(collect([$log]));
         return view('drms.admin.verify_log', compact('log'));
     }
 
@@ -514,7 +519,18 @@ class AdminOperationalController extends Controller
         $this->authorizeLogAccess($log);
 
         $action = $request->input('action');
-        $notes = $request->input('verification_notes');
+        $notes = trim((string) $request->input('verification_notes'));
+
+        // Keputusan admin final: log yang sudah disetujui/ditolak tidak bisa diputuskan ulang.
+        if ($log->is_verified || $log->isRejected()) {
+            return back()->withErrors('Log ini sudah diputuskan sebelumnya.');
+        }
+        if (!$log->is_submitted) {
+            return back()->withErrors('Log belum dikirim driver.');
+        }
+        if ($action !== 'approve' && $notes === '') {
+            return back()->withErrors('Alasan penolakan wajib diisi, supaya driver tahu kenapa log ditolak.')->withInput();
+        }
 
         DB::beginTransaction();
         try {
@@ -527,14 +543,15 @@ class AdminOperationalController extends Controller
                 $log->revision_requested_at = null;
                 $message = 'Log berhasil diverifikasi.';
             } else {
+                // Tolak final: tidak dikembalikan ke driver. Log tetap tercatat sebagai terkirim,
+                // km-nya tidak ikut laporan (laporan hanya memakai log terverifikasi).
                 $log->is_verified = 0;
-                $log->is_submitted = 0;
-                $log->verified_by = null;
-                $log->verified_at = null;
+                $log->rejected_at = now();
+                $log->rejected_by = Auth::id();
                 $log->verification_notes = $notes;
-                $log->revision_note = $notes;
-                $log->revision_requested_at = now();
-                $message = 'Log dikembalikan ke driver untuk revisi.';
+                $log->revision_note = null;
+                $log->revision_requested_at = null;
+                $message = 'Log ditolak.';
             }
             $log->save();
             DB::commit();

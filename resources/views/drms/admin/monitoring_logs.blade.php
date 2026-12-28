@@ -44,8 +44,11 @@
                         <option value="">Semua Status</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>⏳ Menunggu Verifikasi</option>
                         <option value="verified" {{ request('status') == 'verified' ? 'selected' : '' }}>✅ Diverifikasi</option>
+                        <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>❌ Ditolak</option>
                         <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>📝 Draft</option>
-                        <option value="revision" {{ request('status') == 'revision' ? 'selected' : '' }}>🔄 Perlu Revisi</option>
+                        @if($revisionCount > 0 || request('status') == 'revision')
+                            <option value="revision" {{ request('status') == 'revision' ? 'selected' : '' }}>🔄 Perlu Revisi (alur lama)</option>
+                        @endif
                     </select>
                 </div>
                 <x-drms.filter-periode :year="$year" :month="$month"
@@ -79,8 +82,11 @@
             <p class="text-2xl font-bold text-green-600">{{ $verifiedCount }}</p>
         </div>
         <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
-            <p class="text-xs text-gray-500 uppercase">Perlu Revisi</p>
-            <p class="text-2xl font-bold text-red-600">{{ $revisionCount }}</p>
+            <p class="text-xs text-gray-500 uppercase">Ditolak</p>
+            <p class="text-2xl font-bold text-red-600">{{ $rejectedCount }}</p>
+            @if($revisionCount > 0)
+                <p class="text-xs text-gray-500 mt-1">+ {{ $revisionCount }} perlu revisi (alur lama)</p>
+            @endif
         </div>
     </div>
 
@@ -95,6 +101,10 @@
                     $statusText = 'Diverifikasi';
                     $statusColor = 'bg-green-100 text-green-700';
                     $badgeIcon = '✅';
+                } elseif ($log->isRejected()) {
+                    $statusText = 'Ditolak';
+                    $statusColor = 'bg-red-100 text-red-700';
+                    $badgeIcon = '❌';
                 } elseif ($log->is_submitted && !$log->is_verified) {
                     $statusText = 'Menunggu Verifikasi';
                     $statusColor = 'bg-yellow-100 text-yellow-700';
@@ -116,6 +126,7 @@
                             <span class="text-sm text-gray-500">👤 {{ $log->request->driver->name ?? '-' }}</span>
                             <span class="text-sm text-gray-600">🚗 {{ $log->request->vehicle->plate_number ?? '-' }} {{ $log->request->vehicle->type ?? '' }}</span>
                             <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $statusColor }}">{{ $badgeIcon }} {{ $statusText }}</span>
+                            @include('drms.admin.partials.ocr_tanda', ['log' => $log])
                             @if($log->needsRevision() && $revisionDeadline)
                                 <span class="text-xs text-gray-400">
                                     ⏱️ Batas revisi: {{ $revisionDeadline }}
@@ -131,8 +142,8 @@
                             <div><span class="text-gray-500">📅 Dikirim:</span> {{ $log->submitted_at ? $log->submitted_at->format('d M Y H:i') : '-' }}</div>
                         </div>
                         @if($log->verification_notes)
-                            <div class="mt-2 text-sm bg-gray-50 p-2 rounded border border-gray-200">
-                                <span class="font-medium text-gray-600">📝 Catatan:</span> {{ $log->verification_notes }}
+                            <div class="mt-2 text-sm {{ $log->isRejected() ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200' }} p-2 rounded border">
+                                <span class="font-medium {{ $log->isRejected() ? 'text-red-600' : 'text-gray-600' }}">{{ $log->isRejected() ? '❌ Alasan ditolak:' : '📝 Catatan:' }}</span> {{ $log->verification_notes }}
                             </div>
                         @endif
                         @if($log->revision_note)
@@ -143,7 +154,7 @@
                     </div>
                     {{-- Aturan tombol aksi: aksi utama berwarna, Detail bergaris abu (px-3 py-1 text-xs) --}}
                     <div class="flex gap-2">
-                        @if($log->is_submitted && !$log->is_verified)
+                        @if($log->isPending())
                             <a href="{{ route('drms.admin.verify.log', $log->id) }}"
                                class="inline-flex items-center px-3 py-1 rounded text-xs font-semibold border border-transparent bg-blue-500 hover:bg-blue-600 text-white">Verifikasi</a>
                         @else
