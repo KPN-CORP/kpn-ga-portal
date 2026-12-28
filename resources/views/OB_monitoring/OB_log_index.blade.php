@@ -10,8 +10,8 @@
     </form>
     <div class="fd-sec">
         <form class="ob-row" method="GET">
-            <h2 class="ob-grow" style="margin:0">Log saya</h2>
-            <input class="fd-in" type="date" name="tanggal" value="{{ $tanggal }}" max="{{ today()->toDateString() }}" onchange="this.form.submit()" aria-label="Tanggal" style="width:auto;margin:0">
+            <h2 class="ob-grow" style="margin:0;min-width:0">Log saya</h2>
+            <input class="fd-in" type="date" name="tanggal" value="{{ $tanggal }}" max="{{ today()->toDateString() }}" onchange="this.form.submit()" aria-label="Tanggal" style="width:auto;max-width:170px;min-width:0;margin:0">
         </form>
         @forelse($logs as $log)
             <div class="ob-item">

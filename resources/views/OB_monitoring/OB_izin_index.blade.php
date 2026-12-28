@@ -65,7 +65,7 @@
         </div>
         <div class="ob-legend">@foreach($JENIS as $k => $n)<span><span class="fd-chip ob-izin-{{ $k }}">{{ $n }}</span></span>@endforeach<span><i class="ob-dot kurang"></i>Hari libur</span></div>
         <div class="ob-matrix-wrap">
-            <div style="min-width:640px">
+            <div>
                 <div class="ob-cal-h">@foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $h)<div>{{ $h }}</div>@endforeach</div>
                 <div class="ob-cal" style="margin-top:4px">
                     @foreach($hari as $h)
