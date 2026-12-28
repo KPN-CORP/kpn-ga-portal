@@ -1,6 +1,7 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Dashboard Apartemen')
 @section('content')
+@include('partials.drawer')
 <div class="w-full">
 
     <x-apartemen.page-header title="Dashboard Apartemen" subtitle="Ringkasan unit, permintaan, dan agenda penempatan" />
@@ -167,15 +168,15 @@
 </div>
 
 {{-- DETAIL EVENT KALENDER (menggantikan alert bawaan browser) --}}
-<div id="evModal" class="ap-modal" role="dialog" aria-modal="true" aria-labelledby="evTitle">
-    <div class="ap-panel sm">
+<div id="evModal" class="ap-modal pd" role="dialog" aria-modal="true" aria-labelledby="evTitle">
+    <div class="ap-panel sm pd-box">
         <div class="ap-panel-h">
             <span class="ap-tile t-blue"><i class="far fa-calendar-check"></i></span>
             <div class="min-w-0">
                 <h3 id="evTitle">-</h3>
                 <p id="evSub">-</p>
             </div>
-            <button type="button" class="ap-x" onclick="document.getElementById('evModal').classList.remove('is-open')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+            <button data-pd-close type="button" class="ap-x" onclick="document.getElementById('evModal').classList.remove('is-open')" aria-label="Tutup"><i class="fas fa-times"></i></button>
         </div>
         <div class="ap-panel-b"><p id="evBody" class="text-sm text-gray-700 leading-relaxed"></p></div>
         <div class="ap-panel-f">

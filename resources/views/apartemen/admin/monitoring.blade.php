@@ -1,6 +1,7 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Monitoring Penghuni')
 @section('content')
+@include('partials.drawer')
 @php
     $initials = function ($name) {
         $parts = preg_split('/\s+/', trim((string) $name)) ?: [];
@@ -256,8 +257,8 @@
 </div>
 
 {{-- MODAL PINDAH UNIT --}}
-<div id="apPindah" class="ap-modal" role="dialog" aria-modal="true" aria-labelledby="apPindahTitle">
-    <div class="ap-panel">
+<div id="apPindah" class="ap-modal pd" role="dialog" aria-modal="true" aria-labelledby="apPindahTitle">
+    <div class="ap-panel pd-box">
         <form id="pindahUnitForm" method="POST" action="">
             @csrf
             <div class="ap-panel-h">
@@ -266,7 +267,7 @@
                     <h3 id="apPindahTitle">Pindah unit</h3>
                     <p id="pindahNamaPenghuni">-</p>
                 </div>
-                <button type="button" class="ap-x" onclick="apClose('apPindah')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+                <button data-pd-close type="button" class="ap-x" onclick="apClose('apPindah')" aria-label="Tutup"><i class="fas fa-times"></i></button>
             </div>
             <div class="ap-panel-b">
                 <div id="pindahCoResidentNote" class="ap-alert amber hidden mb-3"></div>
@@ -369,15 +370,15 @@
 </div>
 
 {{-- MODAL DETAIL PENGHUNI --}}
-<div id="apDetail" class="ap-modal" role="dialog" aria-modal="true" aria-labelledby="detailNama">
-    <div class="ap-panel">
+<div id="apDetail" class="ap-modal pd" role="dialog" aria-modal="true" aria-labelledby="detailNama">
+    <div class="ap-panel pd-box">
         <div class="ap-panel-h">
             <span id="detailAvatar" class="ap-avatar" style="width:2.6rem;height:2.6rem"></span>
             <div class="min-w-0">
                 <h3 id="detailNama">-</h3>
                 <p data-f="id_karyawan">-</p>
             </div>
-            <button type="button" class="ap-x" onclick="apClose('apDetail')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+            <button data-pd-close type="button" class="ap-x" onclick="apClose('apDetail')" aria-label="Tutup"><i class="fas fa-times"></i></button>
         </div>
         <div class="ap-panel-b">
             <p class="ap-dl-title">Data penghuni</p>

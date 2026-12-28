@@ -2,6 +2,7 @@
 @section('title', 'Jadwal Driver')
 
 @section('content')
+@include('partials.drawer')
 @php
     $now = now();
     $routeName = 'drms.drivers.schedule';
@@ -345,16 +346,16 @@
         @endif
 
         {{-- ============ DETAIL JADWAL (modal di desktop, bottom-sheet di HP) ============ --}}
-        <div x-show="open" x-cloak class="fixed inset-0 z-[100] flex items-end md:items-center justify-center" style="display:none;"
+        <div x-show="open" x-cloak class="fixed inset-0 z-[100] flex items-end md:items-center justify-center pd" style="display:none;"
              role="dialog" aria-modal="true">
             <div class="absolute inset-0 bg-black/40" @click="close()"></div>
-            <div class="relative bg-white w-full md:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-xl md:rounded-xl shadow-xl">
+            <div class="relative bg-white w-full md:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-xl md:rounded-xl shadow-xl pd-box">
                 <div class="sticky top-0 bg-white border-b px-4 py-3 flex items-start justify-between gap-3">
                     <div>
                         <h3 class="font-semibold text-gray-800" x-text="title"></h3>
                         <p class="text-xs text-gray-500" x-text="driverName + ' · ' + trips.length + ' jadwal'"></p>
                     </div>
-                    <button type="button" @click="close()" aria-label="Tutup"
+                    <button data-pd-close type="button" @click="close()" aria-label="Tutup"
                             class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
                 </div>
                 <div class="p-4 space-y-2">

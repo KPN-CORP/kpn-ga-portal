@@ -6,6 +6,7 @@
 @endphp
 
 @section('content')
+@include('partials.drawer')
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow">
     <h1 class="text-2xl font-bold mb-6">Proses Request #{{ $driverRequest->request_no }}</h1>
 
@@ -369,8 +370,8 @@
 </div>
 
 {{-- MODAL FORWARD --}}
-<div id="forwardModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50" style="display: none;">
-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+<div id="forwardModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 pd" style="display: none;">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md pd-box">
         <h3 class="text-lg font-semibold mb-4">Alihkan ke Business Unit Lain</h3>
         <form method="POST" action="{{ route('drms.approval.admin.forward', $driverRequest->id) }}">
             @csrf
@@ -390,7 +391,7 @@
                           placeholder="Tambahkan catatan untuk admin BU tujuan..."></textarea>
             </div>
             <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeForwardModal()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Batal</button>
+                <button data-pd-close type="button" onclick="closeForwardModal()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Batal</button>
                 <button type="submit" class="px-4 py-2 bg-yellow-600 text-white rounded-lg text-sm">Forward</button>
             </div>
         </form>

@@ -1,6 +1,7 @@
 @extends('layouts.app_apartadmin_sidebar')
 @section('title', 'Daftar Apartemen')
 @section('content')
+@include('partials.drawer')
 @php
     $apartemen->appends(request()->query());
     $hasFilter = request()->filled('search');
@@ -114,8 +115,8 @@
 </div>
 
 {{-- MODAL TAMBAH APARTEMEN --}}
-<div id="addModal" class="ap-modal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
-    <div class="ap-panel">
+<div id="addModal" class="ap-modal pd" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="ap-panel pd-box">
         <form id="addForm" method="POST" action="{{ route('apartemen.admin.apartemen.store') }}">
             @csrf
             <div class="ap-panel-h">
@@ -124,7 +125,7 @@
                     <h3 id="addModalTitle">Tambah apartemen</h3>
                     <p>Isi data dasar, unit bisa ditambahkan setelahnya</p>
                 </div>
-                <button type="button" class="ap-x" onclick="hideAddModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+                <button data-pd-close type="button" class="ap-x" onclick="hideAddModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
             </div>
             <div class="ap-panel-b">
                 <div class="ap-field">

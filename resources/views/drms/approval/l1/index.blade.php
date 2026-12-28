@@ -8,6 +8,7 @@
 @endsection
 
 @section('content')
+@include('partials.drawer')
 <div class="space-y-6 text-sm text-gray-800 font-sans" x-data="approvalL1Modal()">
     {{-- Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -402,8 +403,8 @@
     </div>
 
     {{-- MODAL DETAIL (ditambah style="display: none;" untuk mencegah kedipan) --}}
-    <div x-show="detailModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-        <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div x-show="detailModalOpen" x-cloak style="display: none;" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 pd">
+        <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto pd-box pd-wide">
             <h3 class="text-lg font-semibold mb-4 border-b pb-2">Detail Permintaan</h3>
             <table class="w-full text-sm border-collapse">
                 <tbody>
@@ -455,7 +456,7 @@
                 </tbody>
             </table>
             <div class="mt-6 flex justify-end">
-                <button type="button" @click="detailModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Tutup</button>
+                <button data-pd-close type="button" @click="detailModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Tutup</button>
             </div>
         </div>
     </div>

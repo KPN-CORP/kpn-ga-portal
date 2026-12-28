@@ -4,92 +4,83 @@ namespace App\Http\Controllers\Drms;
 
 use App\Http\Controllers\Controller;
 use App\Models\Drms\Vehicle;
-use Illuminate\Support\Facades\Cache;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
+/**
+ * Peta kendaraan DRMS.
+ * Posisi dibaca dari tabel drms_gps_posisi, yang diisi server lokal (php artisan drms:gps-sync)
+ * setelah login ke GTrack. Halaman ini tidak memanggil GTrack, jadi lokal dan Cloud sama.
+ */
 class VehicleMapController extends Controller
 {
+    /** Lewat batas ini (menit) posisi dianggap tidak diperbarui lagi. */
+    private const BATAS_MENIT = 15;
+
     public function index()
     {
-        // Hanya kendaraan yang diaktifkan GPS-nya
         $vehicles = Vehicle::where('gps_enabled', true)->get();
-        $gpsData = $this->fetchGpsData($vehicles->pluck('plate_number')->toArray());
-        return view('drms.vehicles.map', compact('vehicles', 'gpsData'));
+        [$gpsData, $gpsError] = $this->ambilPosisi($vehicles);
+
+        return view('drms.vehicles.map', compact('vehicles', 'gpsData', 'gpsError'));
     }
 
     public function show(Vehicle $vehicle)
     {
-        // Cek apakah kendaraan diizinkan tracking
         if (!$vehicle->gps_enabled) {
             return redirect()->route('drms.vehicles.index')
                 ->with('error', 'Kendaraan ini tidak memiliki GPS tracking aktif.');
         }
 
         $vehicles = Vehicle::where('gps_enabled', true)->get();
-        $gpsData = $this->fetchGpsData([$vehicle->plate_number]);
+        [$gpsData, $gpsError] = $this->ambilPosisi($vehicles);
 
         if (!isset($gpsData[$vehicle->plate_number])) {
-            return redirect()->route('drms.vehicles.index')
-                ->with('error', "Data GPS untuk {$vehicle->plate_number} tidak ditemukan di server.");
+            return redirect()->route('drms.vehicles.index')->with('error', $gpsError
+                ?: "Posisi GPS untuk {$vehicle->plate_number} belum ada. Pastikan platnya sama dengan yang terdaftar di GTrack.");
         }
 
         return view('drms.vehicles.map', [
             'vehicles'   => $vehicles,
             'gpsData'    => $gpsData,
+            'gpsError'   => $gpsError,
             'focusPlate' => $vehicle->plate_number,
         ]);
     }
 
-    /**
-     * Ambil data GPS dari API menggunakan cURL
-     */
-    private function fetchGpsData(array $plateNumbers)
+    /** @return array{0: array, 1: ?string} [posisi per plat, pesan peringatan atau null] */
+    private function ambilPosisi($vehicles): array
     {
-        if (empty($plateNumbers)) return [];
+        if (!Schema::hasTable('drms_gps_posisi') || !Schema::hasTable('drms_gps_sinkron')) {
+            return [[], 'Fitur posisi GPS belum disiapkan di database (tabel drms_gps_posisi belum dibuat). Hubungi admin GA.'];
+        }
 
-        $cacheKey = 'gps_' . md5(implode(',', $plateNumbers));
-        return Cache::remember($cacheKey, 300, function () use ($plateNumbers) {
-            $url = "https://gps.gtrack.id/monitoring/search_vehicle";
-            $result = [];
+        $rows = DB::table('drms_gps_posisi')->whereIn('vehicle_id', $vehicles->pluck('id'))->get();
+        $data = [];
+        foreach ($rows as $r) {
+            $data[$r->plate_number] = [
+                'nopol'  => $r->nopol ?: $r->plate_number,
+                'lat'    => (float) $r->lat,
+                'lng'    => (float) $r->lng,
+                'status' => $r->status ?: '-',
+                'alamat' => $r->alamat ?: '-',
+                'waktu'  => Carbon::parse(!empty($r->waktu_gps) ? $r->waktu_gps : $r->diambil_pada)->format('d/m/Y H:i'),
+            ];
+        }
 
-            foreach ($plateNumbers as $car) {
-                $postData = ['keyword' => $car];
+        $s = DB::table('drms_gps_sinkron')->where('id', 1)->first();
+        $berhasil = $s && $s->terakhir_berhasil ? Carbon::parse($s->terakhir_berhasil) : null;
 
-                $ch = curl_init();
-                curl_setopt_array($ch, [
-                    CURLOPT_URL => $url,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_POST => true,
-                    CURLOPT_POSTFIELDS => http_build_query($postData),
-                    CURLOPT_HTTPHEADER => ['X-Requested-With: XMLHttpRequest'],
-                    CURLOPT_SSL_VERIFYPEER => false,
-                    CURLOPT_TIMEOUT => 10
-                ]);
+        $pesan = null;
+        if (!$berhasil) {
+            $pesan = 'Posisi GPS belum pernah berhasil diambil dari GTrack.'
+                . ($s && $s->pesan_error ? ' Penyebab: ' . $s->pesan_error : '');
+        } elseif ($berhasil->lt(now()->subMinutes(self::BATAS_MENIT))) {
+            $pesan = 'Posisi GPS terakhir diperbarui ' . $berhasil->format('d/m/Y H:i') . ', jadi mungkin sudah tidak sesuai.'
+                . ($s->pesan_error ? ' Penyebab: ' . $s->pesan_error : ' Sinkron dari server lokal sedang tidak berjalan.');
+        }
 
-                $response = curl_exec($ch);
-                curl_close($ch);
-
-                $data = json_decode($response, true);
-                if (!$data) continue;
-
-                foreach ($data as $group) {
-                    if (!isset($group['vehicles'])) continue;
-                    foreach ($group['vehicles'] as $v) {
-                        $alamatRaw = $v[52] ?? '-';
-                        $alamatParts = explode(',', $alamatRaw);
-                        $alamatSimple = implode(', ', array_slice($alamatParts, 0, 3));
-
-                        $result[$car] = [
-                            'nopol'  => $v[17] ?? '-',
-                            'lat'    => (float)($v[3] ?? 0),
-                            'lng'    => (float)($v[2] ?? 0),
-                            'status' => $v[14] ?? '-',
-                            'alamat' => trim($alamatSimple),
-                        ];
-                        break 2;
-                    }
-                }
-            }
-            return $result;
-        });
+        return [$data, $pesan];
     }
 }

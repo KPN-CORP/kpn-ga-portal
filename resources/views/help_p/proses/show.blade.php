@@ -2,6 +2,7 @@
 @section('title', $tiket->judul)
 
 @section('content')
+@include('partials.drawer')
 <div class="p-4 md:p-6">
     <!-- Header Tiket -->
     <div class="bg-white rounded-lg border border-gray-200 p-4 md:p-6 mb-6">
@@ -301,16 +302,16 @@
 
 <!-- MODAL TRANSFER GA CORP -->
 <div id="transferModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="flex items-center justify-center min-h-screen p-4 pd" style="height:100%">
         <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onclick="closeTransferModal()"></div>
-        <div class="relative bg-white rounded-lg w-full max-w-md transform transition-all">
+        <div class="pd-box relative bg-white rounded-lg w-full max-w-md transform transition-all">
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-semibold text-gray-900 flex items-center">
                         <i class="fas fa-exchange-alt text-indigo-600 mr-2"></i>
                         Alihkan Tiket ke GA Corp
                     </h3>
-                    <button type="button" onclick="closeTransferModal()" class="text-gray-400 hover:text-gray-600">
+                    <button data-pd-close type="button" onclick="closeTransferModal()" class="text-gray-400 hover:text-gray-600">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -347,16 +348,16 @@
 
 <!-- MODAL SERAHKAN KE VENDOR -->
 <div id="vendorModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="flex items-center justify-center min-h-screen p-4 pd" style="height:100%">
         <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onclick="closeVendorModal()"></div>
-        <div class="relative bg-white rounded-lg w-full max-w-md transform transition-all">
+        <div class="pd-box relative bg-white rounded-lg w-full max-w-md transform transition-all">
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-semibold text-gray-900 flex items-center">
                         <i class="fas fa-truck text-orange-600 mr-2"></i>
                         Serahkan Tiket ke Vendor
                     </h3>
-                    <button type="button" onclick="closeVendorModal()" class="text-gray-400 hover:text-gray-600">
+                    <button data-pd-close type="button" onclick="closeVendorModal()" class="text-gray-400 hover:text-gray-600">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -400,16 +401,16 @@
 
 <!-- MODAL REASSIGN -->
 <div id="reassignModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="flex items-center justify-center min-h-screen p-4 pd" style="height:100%">
         <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onclick="closeReassignModal()"></div>
-        <div class="relative bg-white rounded-lg w-full max-w-md transform transition-all">
+        <div class="pd-box relative bg-white rounded-lg w-full max-w-md transform transition-all">
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-semibold text-gray-900 flex items-center">
                         <i class="fas fa-user-edit text-purple-600 mr-2"></i>
                         Alihkan Tanggung Jawab
                     </h3>
-                    <button type="button" onclick="closeReassignModal()" class="text-gray-400 hover:text-gray-600">
+                    <button data-pd-close type="button" onclick="closeReassignModal()" class="text-gray-400 hover:text-gray-600">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>

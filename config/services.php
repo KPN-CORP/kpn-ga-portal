@@ -40,4 +40,11 @@ return [
             'enabled' => env('DARWINBOX_SSO_ENABLED', true),
         ],
 
+    // GPS kendaraan DRMS. Hanya diisi di .env server lokal (yang menjalankan drms:gps-sync).
+    'gtrack' => [
+        'url'      => env('GTRACK_URL', 'https://gps.gtrack.id'),
+        'username' => env('GTRACK_USERNAME'),
+        'password' => env('GTRACK_PASSWORD'),
+    ],
+
 ];
