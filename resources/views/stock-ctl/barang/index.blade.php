@@ -2,6 +2,7 @@
 @section('title', 'Master Barang')
 
 @section('content')
+@include('partials.drawer')
 <div class="space-y-6 text-sm text-gray-800 font-sans" x-data="barangModal()">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h2 class="text-xl font-semibold text-gray-800">Master Barang</h2>
@@ -83,14 +84,14 @@
     @endif
 
     {{-- Modal Create --}}
-    <div x-show="createModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50" x-cloak>
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+    <div x-show="createModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 pd" x-cloak>
+        <div class="bg-white rounded-lg p-6 w-full max-w-md pd-box">
             <h3 class="text-lg font-semibold mb-4">Tambah Barang</h3>
             <form method="POST" action="{{ route('stock-ctl.barang.store') }}" enctype="multipart/form-data">
                 @csrf
                 @include('stock-ctl.barang._form', ['barang' => null])
                 <div class="flex justify-end gap-2 mt-4">
-                    <button type="button" @click="createModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
+                    <button data-pd-close type="button" @click="createModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Simpan</button>
                 </div>
             </form>
@@ -98,8 +99,8 @@
     </div>
 
     {{-- Modal Edit --}}
-    <div x-show="editModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50" x-cloak>
-        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+    <div x-show="editModalOpen" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 pd" x-cloak>
+        <div class="bg-white rounded-lg p-6 w-full max-w-md pd-box">
             <h3 class="text-lg font-semibold mb-4">Edit Barang</h3>
             <form method="POST" :action="'{{ url('stock-ctl/barang') }}/' + editedItem.id_barang" enctype="multipart/form-data">
                 @csrf
@@ -182,7 +183,7 @@
                     <p class="text-xs text-gray-500 mt-1">JPG, PNG, atau WebP, maksimal 2 MB. Foto dikecilkan otomatis.</p>
                 </div>
                 <div class="flex justify-end gap-2 mt-4">
-                    <button type="button" @click="editModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
+                    <button data-pd-close type="button" @click="editModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Update</button>
                 </div>
             </form>

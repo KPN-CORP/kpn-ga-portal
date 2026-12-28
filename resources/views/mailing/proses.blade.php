@@ -3,6 +3,7 @@
 @section('title', 'Proses Mailing Room')
 
 @section('content')
+@include('partials.drawer')
 @php
     // Filter dianggap aktif hanya jika nilainya terisi (bukan sekadar ada di URL)
     $activeCount = collect(['start_date', 'end_date', 'search', 'lantai'])->filter(fn ($k) => request()->filled($k))->count();
@@ -264,8 +265,8 @@
 </div>
 
 {{-- [file name]: proses.blade.php - Bagian modal bulk complete --}}
-<div id="bulkCompleteModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl w-full max-w-md max-h-[95vh] overflow-y-auto">
+<div id="bulkCompleteModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4 pd">
+    <div class="bg-white rounded-xl w-full max-w-md max-h-[95vh] overflow-y-auto pd-box">
         <div class="p-6">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
@@ -433,7 +434,7 @@
                 </div>
 
                 <div class="flex gap-3 pt-6">
-                    <button type="button" id="cancelBulkComplete" class="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
+                    <button data-pd-close type="button" id="cancelBulkComplete" class="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
                         Batal
                     </button>
                     <button type="submit" id="submitBulkComplete" class="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
@@ -446,8 +447,8 @@
 </div>
 
 {{-- BULK MOVE MODAL - SUPER SIMPLE --}}
-<div id="bulkMoveModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl w-full max-w-md">
+<div id="bulkMoveModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4 pd">
+    <div class="bg-white rounded-xl w-full max-w-md pd-box">
         <div class="p-6">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
@@ -471,7 +472,7 @@
                     <div id="hiddenMoveIdsContainer"></div>
                     
                     <div class="flex gap-3">
-                        <button type="button" id="cancelBulkMove" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
+                        <button data-pd-close type="button" id="cancelBulkMove" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
                             Batal
                         </button>
                         <button type="submit" id="confirmBulkMove" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">

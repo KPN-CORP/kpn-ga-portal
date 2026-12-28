@@ -2,6 +2,7 @@
 @section('title', 'Proses Messenger')
 
 @section('content')
+@include('partials.drawer')
 <style>
     [x-cloak]{display:none!important;}
 </style>
@@ -309,8 +310,8 @@
 @if($row->status=='Proses Pengiriman' && $row->kurir == $kurir_id)
 <tr x-show="selesai" x-cloak>
 <td colspan="5">
-<div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-<div class="bg-white p-6 rounded-xl w-full max-w-md" @click.outside="selesai=false">
+<div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 pd">
+<div class="pd-box bg-white p-6 rounded-xl w-full max-w-md" @click.outside="selesai=false">
     <h3 class="font-semibold mb-4 text-lg">Upload Bukti Terkirim</h3>
     
     <form method="POST" 
@@ -368,7 +369,7 @@
         
         {{-- Tombol Aksi --}}
         <div class="flex justify-end gap-2 pt-4">
-            <button type="button" @click="selesai=false" 
+            <button data-pd-close type="button" @click="selesai=false" 
                     class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition">
                 Batal
             </button>
@@ -648,9 +649,9 @@
     {{-- MODAL SELESAIKAN MOBILE --}}
     @if($row->status=='Proses Pengiriman' && $row->kurir == $kurir_id)
     <div x-show="selesai" x-cloak
-         class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+         class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 pd">
          
-        <div class="bg-white p-4 rounded-xl w-full max-w-sm">
+        <div class="pd-box bg-white p-4 rounded-xl w-full max-w-sm">
             <h3 class="font-semibold mb-4 text-base">Upload Bukti Terkirim</h3>
             
             <form method="POST" 
@@ -711,7 +712,7 @@
                 </div>
                 
                 <div class="flex justify-end gap-2 pt-4">
-                    <button type="button" 
+                    <button data-pd-close type="button" 
                             @click="selesai=false" 
                             class="px-4 py-2 border rounded-lg hover:bg-gray-50 transition">
                         Batal

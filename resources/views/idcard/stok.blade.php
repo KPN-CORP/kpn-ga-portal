@@ -1,6 +1,7 @@
 @extends('layouts.app-sidebar-card')
 @section('title', 'Stok Semua Admin')
 @section('content')
+@include('partials.drawer')
 <style>[x-cloak]{display:none !important}</style>
 @php
     $badge = [
@@ -211,8 +212,8 @@
     </div>
 
     {{-- Modal: stok masuk --}}
-    <div x-show="m === 'masuk'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.stok.masuk') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+    <div x-show="m === 'masuk'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 pd" @click.self="close()">
+        <form method="POST" action="{{ route('idcard.stok.masuk') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 pd-box">
             @csrf
             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
             <input type="hidden" name="item_id" :value="item.id">
@@ -227,15 +228,15 @@
                 <input type="text" name="catatan" maxlength="200" placeholder="Contoh: PO 123 / vendor" class="w-full border rounded-lg px-3 py-2 text-sm">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
+                <button data-pd-close type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
             </div>
         </form>
     </div>
 
     {{-- Modal: opname --}}
-    <div x-show="m === 'opname'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.stok.opname') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+    <div x-show="m === 'opname'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 pd" @click.self="close()">
+        <form method="POST" action="{{ route('idcard.stok.opname') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 pd-box">
             @csrf
             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
             <input type="hidden" name="item_id" :value="item.id">
@@ -250,15 +251,15 @@
                 <input type="text" name="catatan" maxlength="150" placeholder="Contoh: stok awal / hasil opname bulanan" class="w-full border rounded-lg px-3 py-2 text-sm">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
+                <button data-pd-close type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
             </div>
         </form>
     </div>
 
     {{-- Modal: stok minimum --}}
-    <div x-show="m === 'minimum'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.stok.minimum') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+    <div x-show="m === 'minimum'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 pd" @click.self="close()">
+        <form method="POST" action="{{ route('idcard.stok.minimum') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 pd-box">
             @csrf
             <input type="hidden" name="owner_id" value="{{ $owner->id }}">
             <input type="hidden" name="item_id" :value="item.id">
@@ -269,7 +270,7 @@
                 <input type="number" name="min_stok" min="0" required :value="item.min" class="w-full border rounded-lg px-3 py-2 text-sm">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
+                <button data-pd-close type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
             </div>
         </form>

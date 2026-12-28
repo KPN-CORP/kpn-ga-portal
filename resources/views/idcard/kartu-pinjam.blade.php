@@ -1,6 +1,7 @@
 @extends('layouts.app-sidebar-card')
 @section('title', 'Kartu Pinjam')
 @section('content')
+@include('partials.drawer')
 <style>[x-cloak]{display:none !important}</style>
 @php
     $statusUi = [
@@ -152,8 +153,8 @@
     @endif
 
     {{-- Modal tambah --}}
-    <div x-show="add" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" action="{{ route('idcard.kartu-pinjam.store') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+    <div x-show="add" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 pd" @click.self="close()">
+        <form method="POST" action="{{ route('idcard.kartu-pinjam.store') }}" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 pd-box">
             @csrf
             <h3 class="text-lg font-semibold">Tambah Kartu Pinjam</h3>
             <div>
@@ -173,15 +174,15 @@
                 <input type="text" name="keterangan" maxlength="255" class="w-full border rounded-lg px-3 py-2 text-sm">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
+                <button data-pd-close type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
             </div>
         </form>
     </div>
 
     {{-- Modal ubah --}}
-    <div x-show="edit" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="close()">
-        <form method="POST" :action="'{{ url('/idcard/kartu-pinjam') }}/' + form.id" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+    <div x-show="edit" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 pd" @click.self="close()">
+        <form method="POST" :action="'{{ url('/idcard/kartu-pinjam') }}/' + form.id" class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 pd-box">
             @csrf
             @method('PUT')
             <h3 class="text-lg font-semibold">Ubah Kartu <span class="font-mono" x-text="form.nomor"></span></h3>
@@ -202,7 +203,7 @@
                 <span>Kartu masih beredar<br><span class="text-xs text-gray-500">Hilangkan centang bila kartu rusak atau hilang. Kartu yang sedang digunakan tidak bisa ditarik.</span></span>
             </label>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
+                <button data-pd-close type="button" @click="close()" class="px-4 py-2 bg-gray-200 rounded-lg text-sm font-semibold">Batal</button>
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Simpan</button>
             </div>
         </form>

@@ -3,6 +3,7 @@
 @section('title', 'User')
 
 @section('content')
+@include('partials.drawer')
 <div class="space-y-6 text-sm text-gray-800 font-sans">
     <div>
         <h2 class="text-xl font-semibold text-gray-800">Profil User ATK</h2>
@@ -65,8 +66,8 @@
 </div>
 
 {{-- Modal Edit Profil --}}
-<div id="editModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+<div id="editModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 pd">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md pd-box">
         <h3 class="text-lg font-semibold mb-4">Edit Profil User</h3>
         <form id="editForm" method="POST">
             @csrf
@@ -99,7 +100,7 @@
                 </select>
             </div>
             <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
+                <button data-pd-close type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
                 <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Simpan</button>
             </div>
         </form>

@@ -2,6 +2,7 @@
 @section('title', 'Request')
 
 @section('content')
+@include('partials.drawer')
 <style>[x-cloak]{display:none !important}</style>
 <div class="space-y-6 text-sm text-gray-800 font-sans" x-data="permintaanModal()">
     {{-- HEADER --}}
@@ -344,8 +345,8 @@
     </div>
 
     {{-- MODAL DETAIL --}}
-    <div x-show="detailModalOpen" style="display:none" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4" x-cloak>
-        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div x-show="detailModalOpen" style="display:none" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4 pd" x-cloak>
+        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto pd-box">
             <h3 class="text-base sm:text-lg font-semibold mb-4">Request Details</h3>
             <table class="w-full text-xs sm:text-sm">
                 <tr><td class="py-2 text-gray-600 w-1/3">No. Permintaan</td><td class="py-2 font-medium"><span x-text="detailItem.no_tampil"></span></td></tr>
@@ -392,7 +393,7 @@
                         x-show="detailItem.status == 'pending_l1' && detailItem.id_user_pemohon == authId"
                         @click="detailModalOpen = false; openCancelModal(detailItem.id_permintaan, detailItem.no_tampil)"
                         class="px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg text-sm hover:bg-red-100">Batalkan Permintaan</button>
-                <button type="button" @click="detailModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Tutup</button>
+                <button data-pd-close type="button" @click="detailModalOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Tutup</button>
             </div>
         </div>
     </div>

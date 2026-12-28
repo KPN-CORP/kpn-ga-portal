@@ -1,6 +1,7 @@
 @extends('layouts.app_stock_sidebar')
 @section('title', 'Approval Permintaan Antar Unit')
 @section('content')
+@include('partials.drawer')
 <div class="space-y-6">
     <h2 class="text-xl font-semibold">Approval Permintaan Antar Unit</h2>
     @if($pendingCount > 0)
@@ -48,8 +49,8 @@
 </div>
 
 <!-- Modal Approve -->
-<div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+<div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4 pd">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md pd-box">
         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan Antar Unit</h3>
         <p class="text-sm text-gray-600 mb-3">Pilih area di unit pengirim (Anda) yang akan diambil stoknya.</p>
 
@@ -89,7 +90,7 @@
             </div>
 
             <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeModal('approveModal')" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
+                <button data-pd-close type="button" onclick="closeModal('approveModal')" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
                 <button type="submit" id="approveSubmitBtn" class="px-4 py-2 bg-green-600 text-white rounded-lg">Setujui</button>
             </div>
         </form>

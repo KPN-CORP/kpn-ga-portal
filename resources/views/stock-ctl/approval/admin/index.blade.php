@@ -2,6 +2,7 @@
 @section('title', 'Approval Admin')
 
 @section('content')
+@include('partials.drawer')
 <div class="space-y-6 text-sm text-gray-800 font-sans" x-data="adminDetail()">
     {{-- HEADER --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -331,9 +332,9 @@
 
     {{-- MODAL DETAIL --}}
     <div x-show="detailOpen" style="display:none" x-cloak
-         class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4"
+         class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4 pd"
          @keydown.escape.window="detailOpen = false" @click.self="detailOpen = false">
-        <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="pd-box bg-white rounded-lg p-4 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <h3 class="text-base sm:text-lg font-semibold mb-4">Detail Permintaan</h3>
             <table class="w-full text-sm">
                 <tr><td class="py-2 text-gray-600 w-1/3">No. Permintaan</td><td class="py-2 font-medium font-mono" x-text="d.no_tampil"></td></tr>
@@ -392,15 +393,15 @@
                 </template>
             </table>
             <div class="mt-6 flex justify-end">
-                <button type="button" @click="detailOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Tutup</button>
+                <button data-pd-close type="button" @click="detailOpen = false" class="px-4 py-2 bg-gray-200 rounded-lg text-sm">Tutup</button>
             </div>
         </div>
     </div>
 </div>
 
 {{-- Modal Approve (AJAX version) --}}
-<div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[92vh] overflow-y-auto">
+<div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4 pd">
+    <div class="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[92vh] overflow-y-auto pd-box">
         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan</h3>
         <p class="text-sm text-gray-600 mb-3">Anda dapat mengubah jumlah yang disetujui.</p>
         
@@ -423,7 +424,7 @@
                 <textarea name="catatan" rows="2" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" placeholder="Tambahkan catatan untuk pemohon..."></textarea>
             </div>
             <div class="mt-6 flex flex-wrap justify-end gap-2">
-                <button type="button" onclick="closeModal('approveModal')" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
+                <button data-pd-close type="button" onclick="closeModal('approveModal')" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
                 <button type="button" id="approveGantiBtn" onclick="bukaGantiDariApprove()" class="hidden px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600">Ganti Barang</button>
                 <button type="submit" id="approveSubmitBtn" class="px-4 py-2 bg-green-600 text-white rounded-lg">Setujui</button>
             </div>
@@ -432,8 +433,8 @@
 </div>
 
 {{-- Modal Ganti Barang (Substitusi) --}}
-<div id="substitusiModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-lg p-4 sm:p-5 w-full max-w-xl max-h-[92vh] overflow-y-auto">
+<div id="substitusiModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4 pd">
+    <div class="bg-white rounded-lg p-4 sm:p-5 w-full max-w-xl max-h-[92vh] overflow-y-auto pd-box pd-wide">
         <h3 class="text-lg font-semibold mb-1">Ganti Barang</h3>
         <p class="text-sm text-gray-600 mb-3">Pilih barang pengganti dari katalog. Permintaan akan langsung disetujui dengan barang pengganti, tanpa persetujuan tambahan dari pemohon.</p>
 
@@ -485,7 +486,7 @@
             </div>
 
             <div class="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                <button type="button" onclick="closeModal('substitusiModal')" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
+                <button data-pd-close type="button" onclick="closeModal('substitusiModal')" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</button>
                 <button type="submit" id="subSubmitBtn" class="px-4 py-2 bg-amber-500 text-white rounded-lg disabled:opacity-50" disabled>Ganti &amp; Setujui</button>
             </div>
         </form>

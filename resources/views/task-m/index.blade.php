@@ -3,6 +3,7 @@
 @section('title', isset($user) ? 'Project - ' . $user->name : 'Project Monitor')
 
 @section('content')
+@include('partials.drawer')
 @php
     $userId  = isset($user) ? $user->id : Auth::id();
     $baseUrl = isset($user) ? route('task-m.user.projects', $user->id) : route('task-m.index');
@@ -148,11 +149,11 @@
 </div>
 
 {{-- Modal Buat Project --}}
-<div id="createModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4" onclick="if(event.target === this) closeCreateModal()">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-screen overflow-y-auto p-5 sm:p-6">
+<div id="createModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4 pd" onclick="if(event.target === this) closeCreateModal()">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-screen overflow-y-auto p-5 sm:p-6 pd-box">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg sm:text-xl font-bold text-gray-800">Buat Project Baru</h3>
-            <button type="button" onclick="closeCreateModal()" aria-label="Tutup"
+            <button data-pd-close type="button" onclick="closeCreateModal()" aria-label="Tutup"
                     class="w-10 h-10 -mr-2 flex items-center justify-center text-2xl text-gray-400 hover:text-gray-600">&times;</button>
         </div>
         <form action="{{ route('task-m.store') }}" method="POST">
