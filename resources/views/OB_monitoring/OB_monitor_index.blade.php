@@ -59,7 +59,7 @@
         </div>
         <div class="ob-matrix-wrap">
             <table class="ob-matrix">
-                <thead><tr><th>Lantai</th>@foreach($SHIFT as $s => $nama)<th><span class="ob-shdot ob-sh-{{ $s }}"><i class="fas {{ $s === 'pagi' ? 'fa-sun' : 'fa-cloud-sun' }}"></i></span>{{ $nama }}<small>{{ \App\Models\OB\OB_Setting::rentangShift($s) }}</small></th>@endforeach</tr></thead>
+                <thead><tr><th>Lantai</th>@foreach($SHIFT as $s => $nama)<th><span class="ob-shdot ob-sh-{{ $s }}"><i class="fas {{ $s === 'pagi' ? 'fa-sun' : 'fa-cloud-sun' }}"></i></span>{{ $nama }}<small title="Jam bawaan; OB yang punya jam kerja sendiri mengikuti jamnya">{{ \App\Models\OB\OB_Setting::rentangShift($s) }}</small></th>@endforeach</tr></thead>
                 <tbody>
                 @foreach($lantai as $l)
                     <tr>

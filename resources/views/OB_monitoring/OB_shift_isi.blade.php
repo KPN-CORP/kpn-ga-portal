@@ -24,7 +24,9 @@
     @if($bukanLantaiSaya && !$laporan)
         <div class="ob-warn"><i class="fas fa-location-dot"></i><span class="ob-grow"><b>{{ $lantai->nama }} shift {{ $namaShift }}</b> bukan lantai penempatan Anda. Lanjutkan bila Anda memang membantu di sini.</span><a href="{{ route('OB_shift.index', ['shift' => $shift]) }}">Kembali</a></div>
     @endif
-    @if($shift !== $sekarang && !$laporan)
+    @if($lembur && !$laporan)
+        <div class="ob-rekan"><i class="fas fa-moon"></i><span>Lembur shift {{ $namaShift }}: laporan ini tetap tercatat sebagai shift {{ $namaShift }} hari ini.</span></div>
+    @elseif($shift !== $sekarang && !$laporan)
         <div class="ob-warn"><i class="fas fa-triangle-exclamation"></i><span class="ob-grow">Sekarang waktunya shift <b>{{ \App\Models\OB\OB_Kerjaan::SHIFT[$sekarang] }}</b>. Pastikan Anda memang mengisi shift {{ $namaShift }}.</span><a href="{{ route('OB_shift.isi', ['shift' => $sekarang, 'lantai' => $lantai->id]) }}">Pindah</a></div>
     @endif
 

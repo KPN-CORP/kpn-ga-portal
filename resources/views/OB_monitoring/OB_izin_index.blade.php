@@ -1,16 +1,18 @@
 @extends('layouts.OB_sidebar')
 @php($JENIS = \App\Models\OB\OB_Izin::JENIS)
 @section('title', 'Jadwal OB')
-@section('sub', 'Penempatan lantai, cuti/izin, dan hari libur: dasar perhitungan Monitor & KPI')
+@section('sub', 'Penempatan lantai, jam kerja, cuti/izin, dan hari libur: dasar perhitungan Monitor & KPI')
 @section('content')
     <nav class="fd-seg" aria-label="Jadwal">
-        @foreach(['penempatan' => 'Penempatan', 'cuti' => 'Cuti & Izin', 'libur' => 'Hari Libur'] as $k => $n)
+        @foreach(['penempatan' => 'Penempatan', 'jam' => 'Jam Kerja', 'cuti' => 'Cuti & Izin', 'libur' => 'Hari Libur'] as $k => $n)
             <a href="{{ route('OB_izin.index', ['tab' => $k, 'bulan' => $bulan->format('Y-m')]) }}" @class(['on' => $tab === $k])>{{ $n }}</a>
         @endforeach
     </nav>
 
     @if($tab === 'penempatan')
         @include('OB_monitoring.OB_penempatan')
+    @elseif($tab === 'jam')
+        @include('OB_monitoring.OB_jam_kerja')
     @elseif($tab === 'libur')
         @include('OB_monitoring.OB_izin_libur')
     @else

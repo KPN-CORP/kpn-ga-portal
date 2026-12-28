@@ -1,5 +1,6 @@
 {{-- Tab Penempatan: matriks OB x lantai, centang Pagi / Siang --}}
 @php($SHIFT = \App\Models\OB\OB_Kerjaan::SHIFT)
+@php($jamPer = $jamKerja->groupBy('shift'))
 @php($punya = fn ($u, $l, $s) => $penempatan->contains(fn ($p) => $p['user_id'] === $u && $p['lantai_id'] === $l && $p['shift'] === $s))
 @if($daftarOb->isEmpty() || $lantai->isEmpty())
     <div class="fd-sec"><p class="fd-mt">{{ $daftarOb->isEmpty() ? 'Belum ada akun OB. Superadmin menambahkannya di menu Akses.' : 'Belum ada lantai untuk Laporan Shift. Superadmin menambahkannya di menu Master.' }}</p></div>
@@ -8,13 +9,13 @@
     @csrf @method('PUT')
     <div class="ob-row" style="flex-wrap:wrap">
         <div class="ob-grow" style="min-width:240px"><h2>Penempatan lantai &amp; shift</h2>
-            <p class="fd-mt">Centang <b class="ob-shtxt ob-sh-pagi">P</b> untuk shift Pagi dan <b class="ob-shtxt ob-sh-siang">S</b> untuk shift Siang. OB melihat lantainya di urutan teratas, tugas khususnya hanya ditagih di sini, dan kepatuhan per OB dihitung dari jadwal ini. OB tanpa centang dianggap bebas (semua lantai).</p></div>
+            <p class="fd-mt">Centang <b class="ob-shtxt ob-sh-pagi">P</b> untuk shift Pagi dan <b class="ob-shtxt ob-sh-siang">S</b> untuk shift Siang. OB melihat lantainya di urutan teratas, tugas khususnya hanya ditagih di sini, dan kepatuhan per OB dihitung dari jadwal ini. OB tanpa centang dianggap bebas (semua lantai).@if($jamKerja->isNotEmpty()) Kolom <b>Jam</b> memilih jam kerja OB per shift; kosong = jam bawaan ({{ \App\Models\OB\OB_JamKerja::rentang(null, 'pagi') }} / {{ \App\Models\OB\OB_JamKerja::rentang(null, 'siang') }}).@else Jam kerja per OB bisa diatur setelah membuat jam kerja di tab <a href="{{ route('OB_izin.index', ['tab' => 'jam']) }}">Jam Kerja</a>.@endif</p></div>
         <button class="fd-btn"><i class="fas fa-floppy-disk"></i>Simpan penempatan</button>
     </div>
     <div class="ob-matrix-wrap">
         <table class="ob-tbl ob-place">
             <thead>
-                <tr><th>OB</th>@foreach($lantai as $l)<th>{{ preg_replace('/^lantai\s*/i', 'Lt ', $l->nomor) }}</th>@endforeach<th>Total</th></tr>
+                <tr><th>OB</th>@if($jamKerja->isNotEmpty())@foreach($SHIFT as $s => $nama)<th>Jam {{ $nama }}</th>@endforeach @endif @foreach($lantai as $l)<th>{{ preg_replace('/^lantai\s*/i', 'Lt ', $l->nomor) }}</th>@endforeach<th>Total</th></tr>
             </thead>
             <tbody>
             @foreach($daftarOb as $u)
@@ -22,6 +23,14 @@
                 <tr>
                     <th scope="row"><input type="hidden" name="ob[]" value="{{ $u->id }}">{{ $u->name }}
                         @if($izinU)<span class="fd-chip ob-izin-{{ $izinU->jenis }}" title="Hari ini">{{ \App\Models\OB\OB_Izin::JENIS[$izinU->jenis] }}</span>@endif</th>
+                    @if($jamKerja->isNotEmpty())
+                        @foreach($SHIFT as $s => $nama)
+                            <td><select class="fd-in ob-sh-{{ $s }}" name="j[{{ $u->id }}][{{ $s }}]" aria-label="Jam kerja {{ $u->name }} shift {{ $nama }}" style="min-width:120px;padding:6px 8px">
+                                <option value="">Bawaan</option>
+                                @foreach($jamPer->get($s, collect()) as $j)<option value="{{ $j->id }}" @selected(($jamOb[$u->id][$s]['id'] ?? null) === $j->id)>{{ $j->nama }}</option>@endforeach
+                            </select></td>
+                        @endforeach
+                    @endif
                     @foreach($lantai as $l)
                         <td>
                             <div class="ob-ps">
@@ -36,7 +45,7 @@
             @endforeach
             </tbody>
             <tfoot>
-                <tr><th>Jumlah OB</th>
+                <tr><th>Jumlah OB</th>@if($jamKerja->isNotEmpty())<td></td><td></td>@endif
                     @foreach($lantai as $l)
                         <td class="fd-mt">@foreach($SHIFT as $s => $nama)<span class="ob-shtxt ob-sh-{{ $s }}">{{ mb_substr($nama, 0, 1) }} {{ $penempatan->where('lantai_id', $l->id)->where('shift', $s)->count() }}</span> @endforeach</td>
                     @endforeach

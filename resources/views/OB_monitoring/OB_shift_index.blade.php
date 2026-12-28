@@ -19,14 +19,16 @@
             @foreach(\App\Models\OB\OB_Kerjaan::SHIFT as $k => $nama)
                 <a href="{{ route('OB_shift.index', ['shift' => $k]) }}" @class(['ob-sh-' . $k, 'on' => $shift === $k]) aria-current="{{ $shift === $k ? 'true' : 'false' }}">
                     <i class="fas {{ $k === 'pagi' ? 'fa-sun' : 'fa-cloud-sun' }}"></i>
-                    <span class="ob-grow"><b>Shift {{ $nama }}</b><small>{{ \App\Models\OB\OB_Setting::rentangShift($k) }}</small></span>
+                    <span class="ob-grow"><b>Shift {{ $nama }}</b><small>{{ \App\Models\OB\OB_JamKerja::rentang(auth()->id(), $k) }}</small></span>
                     @if($k === $sekarang)<em>Sekarang</em>@endif
                     @if(($sayaKirim[$k] ?? 0) > 0)<small class="ob-cnt" title="Laporan Anda hari ini">{{ $sayaKirim[$k] }} sudah lapor</small>@endif
                     <i class="fas fa-circle-check ob-on"></i>
                 </a>
             @endforeach
         </div>
-        @if($shift !== $sekarang)
+        @if($lembur)
+            <div class="ob-rekan"><i class="fas fa-moon"></i><span>Lembur shift {{ \App\Models\OB\OB_Kerjaan::SHIFT[$shift] }}? Laporannya masih bisa dikirim sampai pukul {{ \App\Models\OB\OB_Setting::jamAkhirSiang() }} besok pagi.</span></div>
+        @elseif($shift !== $sekarang)
             <div class="ob-warn"><i class="fas fa-triangle-exclamation"></i><span class="ob-grow">Anda membuka shift <b>{{ \App\Models\OB\OB_Kerjaan::SHIFT[$shift] }}</b>, padahal sekarang waktunya shift {{ \App\Models\OB\OB_Kerjaan::SHIFT[$sekarang] }}.</span><a href="{{ route('OB_shift.index', ['shift' => $sekarang]) }}">Pindah</a></div>
         @endif
     </section>
