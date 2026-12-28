@@ -765,27 +765,6 @@ class MailingController extends Controller
         }
     }
 
-    public function lantai47Get($id)
-    {
-        $this->authorizeMailingAdmin();
-        try {
-            $mailing = Mailing::findOrFail($id);
-            if ($mailing->mailing_status !== 'Mailing Room') return back()->with('error', 'Status harus "Mailing Room"');
-            DB::table('tb_mailing')->where('id_mailing', $id)->update(['mailing_status' => 'Lantai 47', 'mailing_tanggal_ob47' => now(), 'mailing_ob47_by' => auth()->id()]);
-            return back()->with('success', 'Status berhasil diperbarui ke Lantai 47');
-        } catch (\Exception $e) {
-            return back()->with('error', 'Gagal: ' . $e->getMessage());
-        }
-    }
-
-    public function selesaiGet($id)
-    {
-        $this->authorizeMailingAdmin();
-        $mailing = Mailing::findOrFail($id);
-        $pelanggans = Pelanggan::orderBy('nama_pelanggan')->get();
-        return view('mailing.complete-form', compact('mailing', 'pelanggans'));
-    }
-
     public function getPelanggans()
     {
         $this->authorizeMailingAdmin();

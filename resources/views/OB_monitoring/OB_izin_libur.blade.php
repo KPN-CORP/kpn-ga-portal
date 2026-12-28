@@ -1,7 +1,7 @@
         {{-- Libur nasional --}}
         <section class="fd-sec" style="max-width:780px">
             <h2>Hari libur {{ $bulan->year }}</h2>
-            <form class="ob-filter-row" method="POST" action="{{ route('OB_izin.libur.store') }}" style="grid-template-columns:150px 1fr auto">
+            <form class="ob-filter-row" method="POST" action="{{ route('OB_izin.libur.store') }}" style="grid-template-columns:minmax(140px,170px) minmax(160px,1fr) auto">
                 @csrf
                 <label class="fd-l">Tanggal<input class="fd-in" type="date" name="tanggal" required value="{{ old('tanggal') }}"></label>
                 <label class="fd-l">Nama<input class="fd-in" name="nama" required maxlength="100" value="{{ old('nama') }}" placeholder="Misal: Natal"></label>

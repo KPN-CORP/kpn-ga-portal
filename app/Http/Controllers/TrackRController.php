@@ -183,11 +183,6 @@ class TrackRController extends Controller
     /* =========================
        DELETE FOTO – DISABLED
     ========================= */
-    public function deleteFoto($documentId, $fotoId)
-    {
-        abort(403, 'Fitur hapus foto tidak diizinkan.');
-    }
-
     /* =========================
        TERIMA
        Hanya pemegang saat ini, hanya saat status menunggu (dikirim/diteruskan).

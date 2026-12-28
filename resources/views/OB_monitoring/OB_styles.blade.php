@@ -8,6 +8,9 @@
 .fd-chip.ob-abu{background:var(--ph);color:var(--mut)}
 .ob-row{display:flex;flex-direction:row;align-items:center;gap:10px}.ob-grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .ob-g2,.ob-g3{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.ob-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ob-g3.ob-lipat{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+/* Tombol berdampingan: di HP sama lebar, di layar lebar rapat kiri */
+.ob-aksi{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:768px){.ob-aksi{display:flex;flex-wrap:wrap}}
 .ob-stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .ob-kartu{display:grid;gap:16px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 .ob-item{padding:11px 0;border-top:1px solid var(--ln);font-size:14px}.ob-item:first-child{border-top:0}
@@ -45,7 +48,7 @@
 .ob-shiftpick .ob-on{display:none;position:absolute;top:10px;right:10px;color:var(--sh);font-size:18px}
 .ob-shiftpick a.on{border-color:var(--sh);background:var(--sht);box-shadow:0 0 0 3px color-mix(in srgb,var(--sh) 18%,transparent)}.ob-shiftpick a.on .ob-on{display:block}
 .ob-shiftpick a.on>i:first-child{background:var(--sh);color:#fff}
-@media(max-width:420px){.ob-shiftpick a{flex-direction:column;align-items:flex-start;gap:8px;padding:14px}}
+@media(max-width:420px){.ob-shiftpick a{flex-direction:column;align-items:flex-start;gap:8px;padding:14px}.ob-shiftpick .ob-cnt{position:static;margin-top:-4px}}
 
 /* Pilih lantai: ubin besar */
 .ob-flr{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
@@ -129,6 +132,7 @@
 .ob-filter{gap:12px}.ob-presets{display:flex;flex-wrap:wrap;gap:6px}
 .ob-presets a{padding:6px 12px;border-radius:99px;border:1px solid var(--ln);font-size:13px;color:var(--ink);text-decoration:none}.ob-presets a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .ob-filter-row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end}
+@media(max-width:520px){.ob-filter-row[style*=grid-template-columns]{grid-template-columns:1fr!important}}
 .ob-kpi-top{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:1100px){.ob-kpi-top{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 .ob-score{flex-direction:row!important;align-items:center;gap:20px!important}
@@ -149,6 +153,8 @@
 .ob-bar>div{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:#E2E8F0}
 .ob-bar.cuti>div{background:#A5B4FC}.ob-dot.cuti{background:#A5B4FC}.ob-bar.baik>div{background:#16A34A}.ob-bar.cukup>div{background:#D97706}.ob-bar.kurang>div{background:#DC2626}
 .ob-bar small{font-size:10.5px;color:var(--mut);height:14px}
+/* HP: tren panjang cukup tampilkan tiap 3 tanggal supaya angka tidak bertumpuk */
+@media(max-width:640px){.ob-trend{gap:2px}.ob-trend:has(>.ob-bar:nth-child(15))>.ob-bar:not(:nth-child(3n+1)) small{visibility:hidden}}
 .ob-rank td:last-child,.ob-rank th:last-child{text-align:right}
 .ob-hbar{display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--ln);font-size:14px}.ob-hbar:first-of-type{border-top:0}
 .fd-chip.ob-sifat-kurangi{background:var(--rt);color:var(--red)}.fd-chip.ob-sifat-abaikan{background:var(--ph);color:var(--mut)}.fd-chip.ob-sifat-vendor{background:var(--it);color:var(--ind)}
@@ -185,6 +191,7 @@ button.ob-cell:disabled{cursor:default}button.ob-cell:disabled:hover{filter:none
 .ob-cal>div{min-height:64px;border:1px solid var(--ln);border-radius:10px;padding:5px 6px;font-size:11.5px;background:var(--sf);overflow:hidden}
 .ob-cal>div.luar{opacity:.35}.ob-cal>div.libur{background:#FEF2F2;border-color:#FECACA}.ob-cal>div.hari-ini{outline:2px solid var(--pri)}
 .ob-cal>div b{display:block;font-size:12.5px}.ob-cal>div span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:0 4px;margin-top:2px}
+@media(max-width:640px){.ob-cal{gap:3px}.ob-cal>div{min-height:50px;padding:3px 4px;font-size:10px;border-radius:8px}.ob-cal>div b{font-size:11.5px}.ob-cal>div span{padding:0 2px}.ob-cal-h{gap:3px;font-size:10.5px}}
 .ob-cal-h{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:11.5px;color:var(--mut);font-weight:600;text-align:center}
 
 /* Penempatan */

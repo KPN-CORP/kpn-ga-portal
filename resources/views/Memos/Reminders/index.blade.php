@@ -48,7 +48,7 @@
                       x-data="reminderRow(@js($rem ? $rem->monthList() : []))">
                     @csrf
                     <div class="flex flex-wrap items-center gap-3">
-                        <span class="flex-1 min-w-0 font-medium text-gray-800">
+                        <span class="w-full sm:w-auto sm:flex-1 min-w-0 font-medium text-gray-800">
                             {{ $t->name }}
                             @if($rem && $rem->nextStart())
                                 <span class="block text-xs font-normal text-gray-400">Berikutnya mulai {{ $rem->nextStart()->locale('id')->translatedFormat('d M Y') }}</span>

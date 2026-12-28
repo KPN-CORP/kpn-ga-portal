@@ -13,6 +13,12 @@
     });
     window.addEventListener('pageshow', () => document.querySelectorAll('button[disabled]').forEach(b => { b.disabled = false; }));
 
+    // ---- Tab yang bisa digeser (HP): tab aktif digeser ke tengah supaya terlihat ----
+    document.querySelectorAll('.fd-seg').forEach(seg => {
+        const on = seg.querySelector('.on');
+        if (on && seg.scrollWidth > seg.clientWidth) seg.scrollLeft += on.getBoundingClientRect().left - seg.getBoundingClientRect().left - (seg.clientWidth - on.offsetWidth) / 2;
+    });
+
     // ---- Laporan shift: saklar, alasan, ringkasan sebelum kirim ----
     const formShift = document.getElementById('OB_form_shift');
     if (formShift) {

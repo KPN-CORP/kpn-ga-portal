@@ -430,11 +430,11 @@
 
 @if($mailings->hasPages())
 <div class="bg-white rounded-xl border border-gray-200 p-4">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="text-sm text-gray-600">
             Menampilkan {{ $mailings->firstItem() }} - {{ $mailings->lastItem() }} dari {{ $mailings->total() }} data
         </div>
-        <div>
+        <div class="min-w-0 overflow-x-auto">
             {{ $mailings->links() }}
         </div>
     </div>

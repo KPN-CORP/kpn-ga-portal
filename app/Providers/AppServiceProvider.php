@@ -113,9 +113,6 @@ class AppServiceProvider extends ServiceProvider
             if (!$isGAAdmin) {
                 $helpMenu[] = ['title' => 'Buat Tiket', 'icon' => 'fas fa-plus-circle', 'url' => route('help.tiket.create'), 'active' => request()->is('help/tiket/buat')];
             }
-            if ($isGAAdmin) {
-                $helpMenu[] = ['title' => 'Log Sistem', 'icon' => 'fas fa-history', 'url' => route('help.log.index'), 'active' => request()->is('help/log*')];
-            }
 
             $atkMenu = [];
             if (!empty($access)) {

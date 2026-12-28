@@ -39,7 +39,7 @@
         @if($sabtu->sudahSubmit())
             <button class="fd-btn block" name="aksi" value="submit">Simpan perubahan</button>
         @else
-            <div class="ob-g2">
+            <div class="ob-aksi">
                 <button class="fd-btn gh block" name="aksi" value="draft">Simpan draft</button>
                 <button class="fd-btn block" name="aksi" value="submit" data-tanya="Submit laporan? Pekerjaan jenis khusus otomatis masuk GA Report.">Submit</button>
             </div>

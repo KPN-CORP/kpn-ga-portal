@@ -386,6 +386,11 @@
       top:50%;
       transform:translateY(-50%);
     }
+    /* Panel tren tetap menampilkan ringkasan saat diperkecil: tombol tetap di pojok kanan atas, tidak menimpa teks */
+    #efg .p.hid:has(.mtn:not(:empty)) .tb {
+      top:10px;
+      transform:none;
+    }
     #efg .p.hid:hover {
       background:var(--bg);
     }

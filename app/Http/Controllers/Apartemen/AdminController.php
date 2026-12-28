@@ -1555,14 +1555,6 @@ class AdminController extends Controller
     // METHOD UNTUK BISNIS UNIT & GAMBAR 360° (BARU)
     // =================================================================
 
-    /**
-     * Mengambil data unit untuk form edit (AJAX)
-     */
-    public function getUnitEditData($id)
-    {
-        $unit = ApartemenUnit::findOrFail($id);
-        return response()->json($unit);
-    }
     
     public function editUnitForm($id)
     {

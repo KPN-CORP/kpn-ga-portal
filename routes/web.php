@@ -281,10 +281,6 @@ Route::middleware(['auth'])->group(function () {
 
         // Dashboard tiket selesai per BU: khusus superadmin (dicek di controller)
         Route::get('/dashboard', [HelpProsesController::class, 'dashboard'])->name('dashboard');
-
-        Route::get('/log-sistem', [HelpTiketController::class, 'logSistem'])
-            ->name('log-sistem')
-            ->middleware('ga.help.admin');
     });
 
     Route::middleware(['auth', 'stock.ctl:user'])->prefix('stock-ctl')->name('stock-ctl.')->group(function () {
@@ -312,7 +308,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('approval/admin/cari-pengganti/{id}', [ApprovalAdminController::class, 'cariPengganti'])->name('approval.admin.cari-pengganti');
             Route::post('approval/admin/{id}/substitusi', [ApprovalAdminController::class, 'substitusi'])->name('approval.admin.substitusi');
 
-            Route::resource('barang', BarangController::class);
+            Route::resource('barang', BarangController::class)->only(['index', 'store', 'update', 'destroy']);
             Route::get('stok', [StokController::class, 'index'])->name('stok.index');
             Route::put('stok/{id}/minimum', [StokController::class, 'updateMinimum'])->name('stok.minimum');
             Route::get('stok/awal', [StokController::class, 'createAwal'])->name('stok.awal');
@@ -325,7 +321,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('transaksi/transfer', [TransaksiController::class, 'storeTransfer'])->name('transaksi.transfer.store');
             Route::post('transaksi/{id}/batalkan', [TransaksiController::class, 'batalkan'])->name('transaksi.batalkan');
             Route::get('cek-stok', [App\Http\Controllers\StockCtl\TransaksiController::class, 'cekStok'])->name('cek-stok');
-            Route::resource('opname', OpnameController::class);
+            Route::resource('opname', OpnameController::class)->except(['destroy']);
             Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
             Route::post('laporan/excel', [LaporanController::class, 'excel'])->name('laporan.excel');
             Route::post('laporan/preview', [LaporanController::class, 'preview'])->name('laporan.preview');
@@ -334,7 +330,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::middleware('stock.ctl:superadmin')->group(function () {
-            Route::resource('area-kerja', SuperadminController::class)->parameters(['area-kerja' => 'area'])->names('area');
+            Route::resource('area-kerja', SuperadminController::class)->except(['show'])->parameters(['area-kerja' => 'area'])->names('area');
             Route::get('user-profil', [SuperadminController::class, 'userProfilIndex'])->name('user-profil.index');
             Route::get('user-profil/{id}', [SuperadminController::class, 'getUserProfil'])->name('user-profil.get');
             Route::post('user-profil/{id}', [SuperadminController::class, 'userProfilUpdate'])->name('user-profil.update');
@@ -416,7 +412,7 @@ Route::middleware(['auth'])->group(function () {
         Route::middleware(['can:isDrmsAdmin'])->group(function () {
             Route::get('drivers/schedule', [DriverController::class, 'schedule'])->name('drivers.schedule');
             Route::resource('drivers', DriverController::class)->except(['show']);
-            Route::resource('vehicles', VehicleController::class);  // ← resource di bawah custom route
+            Route::resource('vehicles', VehicleController::class)->except(['show']);  // ← resource di bawah custom route
 
             // ===== VOUCHER UPLOAD (HARUS DI ATAS RESOURCE) =====
             Route::get('vouchers/upload', [VoucherController::class, 'uploadForm'])->name('vouchers.upload.form');
@@ -424,7 +420,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('vouchers/template/{type}', [VoucherController::class, 'downloadTemplate'])->name('vouchers.template');
 
             // Hanya SATU resource, dengan constraint numerik (opsional tapi disarankan)
-            Route::resource('vouchers', VoucherController::class)
+            Route::resource('vouchers', VoucherController::class)->except(['show'])
                 ->where(['voucher' => '[0-9]+']);
         });
 
@@ -924,12 +920,7 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/{memoTeam}', [\App\Http\Controllers\Memos\MemoTeamController::class, 'show'])->name('memo-teams.show');
                 Route::delete('/{memoTeam}', [\App\Http\Controllers\Memos\MemoTeamController::class, 'destroy'])->name('memo-teams.destroy');
 
-                // ===== REVISI: Rute letterhead =====
-                // 1. Menampilkan halaman letterhead (GET) — tanpa duplikasi segmen
-                Route::get('/{memoTeam}/letterhead', [\App\Http\Controllers\Memos\MemoTeamController::class, 'letterhead'])
-                    ->name('memo-teams.letterhead');
-
-                // 2. Menyimpan perubahan letterhead (PATCH)
+                // Menyimpan letterhead tim (form di halaman detail tim)
                 Route::patch('/{memoTeam}/letterhead', [\App\Http\Controllers\Memos\MemoTeamController::class, 'updateLetterhead'])
                     ->name('memo-teams.letterhead.update');
 
@@ -1002,8 +993,6 @@ Route::middleware(['auth'])->group(function () {
             Route::get('lantai-pemohon', [SuppliesLantaiPemohonController::class, 'index'])->name('lantai-pemohon.index');
             Route::put('lantai-pemohon', [SuppliesLantaiPemohonController::class, 'update'])->name('lantai-pemohon.update');
             Route::get('laporan', [SuppliesLaporanController::class, 'index'])->name('laporan.index');
-            Route::post('laporan/pdf', [SuppliesLaporanController::class, 'pdf'])->name('laporan.pdf');
-            Route::get('laporan/history', [SuppliesLaporanController::class, 'history'])->name('laporan.history');
             Route::post('laporan/export', [SuppliesLaporanController::class, 'export'])->name('laporan.export');
         });
     });
@@ -1066,9 +1055,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/no-access', function () {
         return view('no-access');
     })->name('no-access');
-
-    Route::get('/upload', [ImageController::class, 'index'])->name('image.form');
-    Route::post('/upload', [ImageController::class, 'upload'])->name('image.upload');
 });
 
 require __DIR__.'/budget_web.php';

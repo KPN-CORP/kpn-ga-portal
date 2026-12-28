@@ -7,7 +7,7 @@
         @foreach(\App\Models\OB\OB_Kerjaan::SHIFT as $s => $nama)<option value="{{ $s }}" @selected($n('shift', 'pagi') === $s)>{{ $nama }}</option>@endforeach
     </select></label>
 </div>
-<div class="ob-g2" style="grid-template-columns:1fr 1fr 1fr">
+<div class="ob-g3 ob-lipat">
     <label class="fd-l">Mulai<input class="fd-in" type="time" name="mulai" required value="{{ $n('mulai') }}"></label>
     <label class="fd-l">Selesai<input class="fd-in" type="time" name="selesai" required value="{{ $n('selesai') }}"></label>
     <label class="fd-l">Batas kirim<input class="fd-in" type="time" name="batas" value="{{ $n('batas') }}"></label>

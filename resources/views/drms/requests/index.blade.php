@@ -177,7 +177,7 @@
     </div>
 
     {{-- MOBILE & TABLET --}}
-    <div class="block md:hidden bg-white border rounded-xl overflow-hidden">
+    <div class="block md:hidden bg-white border rounded-xl overflow-x-auto">
         <table class="w-full text-xs border-collapse">
             <thead class="bg-gray-50 text-gray-600">
                 <tr>

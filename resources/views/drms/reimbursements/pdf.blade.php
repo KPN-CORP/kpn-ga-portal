@@ -33,13 +33,13 @@
     $fuels = $items->where('source_type', 'fuel')->values();
     $byCat = $items->groupBy('category')->map->sum('amount');
     $catLabels = \App\Models\Drms\ReimbursementItem::CATEGORIES;
-    $logo = public_path('KPN123.png');
+    $logo = resource_path('pdf/KPN12.png'); // di resources supaya ikut ter-deploy (deploy Cloud hanya menyalin public/build)
 @endphp
 
 <table class="head">
     <tr>
         <td style="width:60%">
-            @if(is_file($logo))<img src="{{ $logo }}" style="height:28px; margin-bottom:4px;"><br>@endif
+            @if(is_file($logo))<img src="{{ $logo }}" style="height:58px; margin:-10px 0 0 -14px;"><br>@endif
             <h1>Pengajuan Reimburse Driver</h1>
             <span class="muted">{{ $reimb->reimburse_no }}</span>
         </td>

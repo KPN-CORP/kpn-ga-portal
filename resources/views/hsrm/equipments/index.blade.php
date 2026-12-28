@@ -18,7 +18,7 @@
 
     <form method="GET" action="{{ route('hsrm.equipments.index') }}" class="flex flex-wrap gap-2 items-center w-full md:w-auto">
         <input type="text" name="search" placeholder="Search..." value="{{ request('search') }}" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 flex-1 min-w-[120px]">
-        <select name="status_verif" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="status_verif" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 max-w-full">
             <option value="">All Status</option>
             <option value="pending" {{ request('status_verif') == 'pending' ? 'selected' : '' }}>Pending</option>
             <option value="verified" {{ request('status_verif') == 'verified' ? 'selected' : '' }}>Verified</option>
@@ -39,7 +39,7 @@
         </div>
 
         {{-- 🔽 FILTER TYPE --}}
-        <select name="equipment_type_id" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="equipment_type_id" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 max-w-full">
             <option value="">All Types</option>
             @foreach($equipmentTypes as $type)
                 <option value="{{ $type->id }}" {{ request('equipment_type_id') == $type->id ? 'selected' : '' }}>
@@ -59,7 +59,7 @@
         </datalist>
 
         {{-- 🔽 FILTER CAPACITY --}}
-        <select name="capacity" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="capacity" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 max-w-full">
             <option value="">All Capacity</option>
             @foreach($capacities as $cap)
                 <option value="{{ $cap }}" {{ (string) request('capacity') === (string) $cap ? 'selected' : '' }}>{{ $cap }}</option>
@@ -70,7 +70,7 @@
         <input type="date" name="expired_to" value="{{ request('expired_to') }}" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" placeholder="Expired To">
 
         {{-- FILTER STATUS (Active/Warning/Expired) --}}
-        <select name="status" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="status" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 max-w-full">
             <option value="">All Status (Expiry)</option>
             <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
             <option value="warning" {{ request('status') == 'warning' ? 'selected' : '' }}>Warning</option>
@@ -78,7 +78,7 @@
         </select>
 
         {{-- FILTER RECOMMENDATION --}}
-        <select name="rekomendasi" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="rekomendasi" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 max-w-full">
             <option value="">All Recommendation</option>
             <option value="recommended" {{ request('rekomendasi') == 'recommended' ? 'selected' : '' }}>Recommended</option>
             <option value="dash" {{ request('rekomendasi') == 'dash' ? 'selected' : '' }}>-</option>

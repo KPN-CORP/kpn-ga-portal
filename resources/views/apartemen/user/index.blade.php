@@ -19,7 +19,9 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 lg:gap-3 w-full lg:w-auto">
+            {{-- HP: tombol cepat cukup lebar supaya teksnya tidak terpotong; yang tidak muat turun ke baris berikutnya --}}
+            <style>@media(max-width:767px){.apt-qa>button{min-width:150px}}@media(max-width:639px){.apt-qa>button{min-width:100%}}</style>
+            <div class="apt-qa flex flex-wrap items-center gap-2 lg:gap-3 w-full lg:w-auto">
                 @php
                     $activeCount = $activeAssignments->count();
                 @endphp
