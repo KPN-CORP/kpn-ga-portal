@@ -42,7 +42,9 @@
             </div>
 
             {{-- Quick Actions --}}
-            <div class="flex flex-wrap items-center gap-2 lg:gap-3 w-full lg:w-auto">
+            {{-- HP: tombol cepat cukup lebar supaya teksnya tidak terpotong; yang tidak muat turun ke baris berikutnya --}}
+            <style>@media(max-width:767px){.apt-qa>button{min-width:150px}}@media(max-width:639px){.apt-qa>button{min-width:100%}}</style>
+            <div class="apt-qa flex flex-wrap items-center gap-2 lg:gap-3 w-full lg:w-auto">
                 {{-- Status Aktif --}}
                 <button onclick="window.location.href='{{ route('apartemen.user.index') }}'" 
                        class="inline-flex items-center px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex-1 lg:flex-none justify-center min-w-[100px] md:min-w-0">

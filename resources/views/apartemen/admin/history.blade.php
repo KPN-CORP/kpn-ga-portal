@@ -427,6 +427,8 @@
     .ap-prevtop b{font-weight:600;color:#0f172a}
 
     .ap-hist td.c-real{min-width:15rem}
+    /* Tablet: tabel boleh digeser ke samping daripada kolom Status terjepit */
+    @media (min-width:768px){.ap-hist{min-width:960px}.ap-hist td.c-status{min-width:9.5rem}}
     @media (max-width:767px){
         .ap-hist td.c-mess,.ap-hist td.c-jadwal,.ap-hist td.c-real{grid-column:1/-1;margin-top:.6rem;padding-top:.6rem;border-top:1px solid #eef1f5;min-width:0}
     }

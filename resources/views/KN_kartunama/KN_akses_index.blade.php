@@ -2,7 +2,7 @@
 @section('title', 'Akses Kartu Nama')
 @section('content')
     @if($super)
-        <div class="fd-lst"><table class="fd-tbl"><thead><tr><th>BU</th><th>Admin</th><th>Draf aktif</th><th>Pemohon</th><th></th></tr></thead><tbody>
+        <div class="fd-lst" style="overflow-x:auto"><table class="fd-tbl"><thead><tr><th>BU</th><th>Admin</th><th>Draf aktif</th><th>Pemohon</th><th></th></tr></thead><tbody>
             @foreach($siap as $s)
                 <tr style="cursor:default"><td><b>{{ $s['nama'] }}</b></td><td>{{ $s['admin'] }}</td><td>{{ $s['draf'] }}</td><td>{{ $s['pemohon'] }}</td>
                     <td>@if($s['draf'] && $s['pemohon'])<span class="fd-chip">Siap</span>@else<span class="fd-chip w">Belum siap</span>@endif</td></tr>

@@ -41,17 +41,17 @@
                             <label class="block text-sm font-medium mb-1">Alamat Asal <span class="text-red-500">*</span></label>
                             <div class="flex gap-2">
                                 <input type="text" name="alamat_asal" id="alamat_asal" 
-                                    class="flex-1 border border-gray-300 p-2 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                                    class="flex-1 min-w-0 border border-gray-300 p-2 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
                                     value="{{ old('alamat_asal', 'Gama Tower, DKI Jakarta, Indonesia') }}" required>
                                 <button type="button" onclick="openMaps(document.getElementById('alamat_asal').value)" 
-                                        class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded-lg text-sm" title="Buka Google Maps">
+                                        class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded-lg text-sm whitespace-nowrap" style="flex:none" title="Buka Google Maps">
                                     🗺️ Maps
                                 </button>
                             </div>
                             <div class="mt-2 text-gray-500 text-xs flex items-center gap-1">
                                 <span>🔗</span>
                                 <input type="url" name="maps_asal" id="maps_asal" 
-                                    class="flex-1 border rounded-lg px-3 py-2 text-sm bg-gray-50" 
+                                    class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm bg-gray-50" 
                                     placeholder="Link Google Maps (otomatis)">
                             </div>
                             @error('maps_asal')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
@@ -62,17 +62,17 @@
                             <label class="block text-sm font-medium mb-1">Alamat Tujuan <span class="text-red-500">*</span></label>
                             <div class="flex gap-2">
                                 <input type="text" name="alamat_tujuan" id="alamat_tujuan" 
-                                    class="flex-1 border border-gray-300 p-2 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                                    class="flex-1 min-w-0 border border-gray-300 p-2 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
                                     value="{{ old('alamat_tujuan') }}" placeholder="Masukkan alamat tujuan lengkap" required>
                                 <button type="button" onclick="openMaps(document.getElementById('alamat_tujuan').value)" 
-                                        class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded-lg text-sm" title="Buka Google Maps">
+                                        class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded-lg text-sm whitespace-nowrap" style="flex:none" title="Buka Google Maps">
                                     🗺️ Maps
                                 </button>
                             </div>
                             <div class="mt-2 text-gray-500 text-xs flex items-center gap-1">
                                 <span>🔗</span>
                                 <input type="url" name="maps_tujuan" id="maps_tujuan" 
-                                    class="flex-1 border rounded-lg px-3 py-2 text-sm bg-gray-50" 
+                                    class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm bg-gray-50" 
                                     placeholder="Link Google Maps (otomatis)">
                             </div>
                             @error('maps_tujuan')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
