@@ -18,6 +18,7 @@
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Pemohon</th>
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Barang</th>
                     <th class="px-4 py-3 text-right font-semibold text-gray-600">Jumlah</th>
+                    <th class="px-4 py-3 text-left font-semibold text-gray-600">Lantai</th>
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Keterangan</th>
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Tgl Pengajuan</th>
                     <th class="px-4 py-3 text-center font-semibold text-gray-600">Aksi</th>
@@ -29,6 +30,7 @@
                     <td class="px-4 py-3">{{ $p->pemohon->name }}</td>
                     <td class="px-4 py-3">{{ $p->barang->nama_barang }} ({{ $p->barang->kode_barang }})</td>
                     <td class="px-4 py-3 text-right font-medium">{{ number_format($p->jumlah) }} {{ $p->barang->satuan }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">{{ $p->lantai ?? '-' }}</td>
                     <td class="px-4 py-3">{{ $p->keterangan ?? '-' }}</td>
                     <td class="px-4 py-3 whitespace-nowrap">
                         {{ $p->created_at->format('d/m/Y H:i') }}
@@ -47,7 +49,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="py-10 text-center text-gray-500">
+                    <td colspan="7" class="py-10 text-center text-gray-500">
                         <i class="fas fa-inbox text-3xl mb-2 opacity-40 block"></i>
                         Tidak ada permintaan pending
                     </td>
@@ -69,6 +71,7 @@
                 <span class="text-sm font-medium">{{ number_format($p->jumlah) }} {{ $p->barang->satuan }}</span>
             </div>
             <div class="mt-2 text-sm text-gray-500">
+                <p>Lantai: {{ $p->lantai ?? '-' }}</p>
                 <p>Keterangan: {{ $p->keterangan ?? '-' }}</p>
                 <p>Diajukan: {{ $p->created_at->format('d/m/Y H:i') }} <span class="text-xs text-gray-400">(menunggu {{ $p->lama_proses }})</span></p>
             </div>
@@ -96,12 +99,12 @@
 <div id="approveModal" class="fixed inset-0 bg-black bg-opacity-30 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-xl p-6 w-full max-w-md">
         <h3 class="text-lg font-semibold mb-4">Setujui Permintaan</h3>
-        <p class="text-sm text-gray-600 mb-3">Anda dapat merevisi jumlah yang disetujui.</p>
+        <p class="text-sm text-gray-600 mb-3">Jumlah boleh dikurangi, tidak boleh melebihi yang diminta.</p>
         <form id="approveForm" method="POST">
             @csrf
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah Disetujui</label>
-                <input type="number" step="0.01" name="jumlah_setuju" id="approveJumlah" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" required>
+                <input type="number" step="0.01" min="0.01" name="jumlah_setuju" id="approveJumlah" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" required>
                 <span id="approveSatuan" class="text-xs text-gray-500"></span>
             </div>
             <div class="mb-4">
@@ -137,6 +140,7 @@
 function showApproveModal(id, maxJumlah, satuan) {
     document.getElementById('approveForm').action = '/supplies/approval/' + id + '/approve';
     document.getElementById('approveJumlah').value = maxJumlah;
+    document.getElementById('approveJumlah').max = maxJumlah;
     document.getElementById('approveSatuan').innerText = satuan ? 'Satuan: ' + satuan : '';
     document.getElementById('approveModal').classList.remove('hidden');
     document.getElementById('approveModal').classList.add('flex');

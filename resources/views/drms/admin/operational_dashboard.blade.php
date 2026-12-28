@@ -178,28 +178,42 @@
     </script>
 
     {{-- STATISTIK BIAYA (warna sama dengan warna batang di grafik) --}}
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4 mb-2">
         <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-gray-700 col-span-2 lg:col-span-1">
             <p class="text-xs text-gray-500 uppercase">Total Biaya</p>
             <p class="mt-1 text-lg md:text-xl font-bold break-words text-gray-800">Rp {{ number_format($stats['total_operational_cost'] ?? 0, 0, ',', '.') }}</p>
+            @include('drms.admin.partials.cost_comparison', ['key' => 'total'])
         </div>
         <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
             <p class="text-xs text-gray-500 uppercase">BBM/Charge</p>
             <p class="mt-1 text-lg md:text-xl font-bold break-words text-blue-600">Rp {{ number_format($stats['total_fuel_cost'] ?? 0, 0, ',', '.') }}</p>
+            @include('drms.admin.partials.cost_comparison', ['key' => 'fuel'])
         </div>
         <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
             <p class="text-xs text-gray-500 uppercase">Service Rutin</p>
             <p class="mt-1 text-lg md:text-xl font-bold break-words text-orange-600">Rp {{ number_format($stats['total_service_cost'] ?? 0, 0, ',', '.') }}</p>
+            @include('drms.admin.partials.cost_comparison', ['key' => 'service'])
         </div>
         <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-500">
             <p class="text-xs text-gray-500 uppercase">Perbaikan</p>
             <p class="mt-1 text-lg md:text-xl font-bold break-words text-red-600">Rp {{ number_format($stats['total_repair_cost'] ?? 0, 0, ',', '.') }}</p>
+            @include('drms.admin.partials.cost_comparison', ['key' => 'repair'])
         </div>
         <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-teal-500" title="Tol, parkir, cuci mobil, dan lainnya dari Reimburse yang sudah disetujui">
             <p class="text-xs text-gray-500 uppercase">Tol, Parkir, Cuci &amp; Lainnya</p>
             <p class="mt-1 text-lg md:text-xl font-bold break-words text-teal-600">Rp {{ number_format($stats['total_other_cost'] ?? 0, 0, ',', '.') }}</p>
+            @include('drms.admin.partials.cost_comparison', ['key' => 'other'])
         </div>
     </div>
+    {{-- Keterangan periode pembanding: satu baris untuk semua kartu --}}
+    <p class="text-xs text-gray-400 mb-6">
+        @if($comparison && $comparison['has_data'])
+            Dibandingkan dengan {{ $comparison['label'] }}
+        @elseif($comparison)
+            Belum ada data pembanding untuk {{ $comparison['label'] }}@if($period === 'year').
+            <a href="{{ route('drms.admin.operational.dashboard', array_merge(request()->except('month'), ['period' => 'month', 'year' => $year, 'month' => $year == now()->year ? now()->month : 12])) }}" class="underline">Bandingkan per bulan</a>@endif
+        @endif
+    </p>
 
     {{-- TREN BIAYA (2/3) + DISTRIBUSI TRANSPORTASI (1/3) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">

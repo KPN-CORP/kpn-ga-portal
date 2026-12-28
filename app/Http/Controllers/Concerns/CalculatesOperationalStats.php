@@ -63,7 +63,11 @@ trait CalculatesOperationalStats
         });
     }
 
-    private function getOperationalStats($buId, $dateFrom, $dateTo, $vehicleId = null, $driverId = null)
+    /**
+     * Total biaya BBM/charge, service, dan perbaikan untuk satu rentang tanggal.
+     * Dipakai ringkasan utama dan periode pembandingnya, supaya rumusnya selalu sama.
+     */
+    private function getCostTotals($buId, $dateFrom, $dateTo, $vehicleId = null, $driverId = null)
     {
         $fuelQuery = FuelLog::where('is_verified', 1)
             ->whereBetween('filling_date', [$dateFrom, $dateTo]);
@@ -81,6 +85,18 @@ trait CalculatesOperationalStats
         if ($buId) $repairQuery->whereHas('vehicle', fn ($q) => $q->where('business_unit_id', $buId));
         if ($vehicleId) $repairQuery->where('vehicle_id', $vehicleId);
         $totalRepair = $repairQuery->sum('total_cost');
+
+        return [
+            'fuel'    => $totalFuel,
+            'service' => $totalService,
+            'repair'  => $totalRepair,
+        ];
+    }
+
+    private function getOperationalStats($buId, $dateFrom, $dateTo, $vehicleId = null, $driverId = null)
+    {
+        ['fuel' => $totalFuel, 'service' => $totalService, 'repair' => $totalRepair]
+            = $this->getCostTotals($buId, $dateFrom, $dateTo, $vehicleId, $driverId);
 
         $pendingLogs = TripLog::where('is_submitted', 1)->where('is_verified', 0)
             ->when($buId, fn ($q) => $q->whereHas('request', fn ($q2) => $this->applyBusinessUnitFilter($q2, $buId)))

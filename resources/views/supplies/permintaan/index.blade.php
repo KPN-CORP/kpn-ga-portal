@@ -17,6 +17,7 @@
                     <option value="pending" {{ request('status')=='pending' ? 'selected' : '' }}>Pending</option>
                     <option value="disetujui" {{ request('status')=='disetujui' ? 'selected' : '' }}>Disetujui</option>
                     <option value="ditolak" {{ request('status')=='ditolak' ? 'selected' : '' }}>Ditolak</option>
+                    <option value="dibatalkan" {{ request('status')=='dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
                 </select>
             </div>
             <div class="flex gap-2 w-full sm:w-auto">
@@ -46,7 +47,9 @@
                     <td class="px-4 py-2">#{{ $p->id }}</td>
                     <td class="px-4 py-2 whitespace-nowrap">{{ $p->created_at->format('d M Y H:i') }}</td>
                     <td class="px-4 py-2">{{ $p->barang->nama_barang ?? '-' }}</td>
-                    <td class="px-4 py-2">{{ number_format($p->jumlah) }} {{ $p->barang->satuan ?? '' }}</td>
+                    <td class="px-4 py-2">{{ number_format($p->jumlah) }} {{ $p->barang->satuan ?? '' }}
+                        @if($p->jumlah_direvisi)<div class="text-xs text-yellow-700">disetujui {{ (float) $p->jumlah_disetujui }}</div>@endif
+                    </td>
                     <td class="px-4 py-2">@include('supplies.permintaan._status', ['status' => $p->status])</td>
                     <td class="px-4 py-2 whitespace-nowrap">
                         @if($p->approved_at)
@@ -58,6 +61,7 @@
                     </td>
                     <td class="px-4 py-2 whitespace-nowrap">
                         <a href="{{ route('supplies.permintaan.show', $p->id) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
+                        @include('supplies.permintaan._batal', ['permintaan' => $p])
                     </td>
                 </tr>
                 @empty
@@ -79,16 +83,18 @@
             </div>
             <div class="mt-2 text-sm text-gray-600 space-y-0.5">
                 <p>Barang: {{ $p->barang->nama_barang ?? '-' }} ({{ number_format($p->jumlah) }} {{ $p->barang->satuan ?? '' }})</p>
+                @if($p->jumlah_direvisi)<p class="text-yellow-700">Jumlah disetujui: {{ (float) $p->jumlah_disetujui }} {{ $p->barang->satuan ?? '' }}</p>@endif
                 <p>Diajukan: {{ $p->created_at->format('d M Y H:i') }}</p>
                 @if($p->approved_at)
-                    <p>{{ $p->status == 'ditolak' ? 'Ditolak' : 'Disetujui' }}: {{ $p->approved_at->format('d M Y H:i') }}
+                    <p>{{ ucfirst($p->status) }}: {{ $p->approved_at->format('d M Y H:i') }}
                         <span class="text-xs text-gray-400">(dalam {{ $p->lama_proses }})</span></p>
                 @else
                     <p class="text-gray-400">Menunggu {{ $p->lama_proses }}</p>
                 @endif
             </div>
-            <div class="mt-3">
+            <div class="mt-3 flex items-center justify-between">
                 <a href="{{ route('supplies.permintaan.show', $p->id) }}" class="text-blue-600 hover:underline text-sm">Detail →</a>
+                @include('supplies.permintaan._batal', ['permintaan' => $p, 'kelas' => 'px-3 py-2 text-sm'])
             </div>
         </div>
         @empty

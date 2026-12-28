@@ -71,6 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'mobile.only' => \App\Http\Middleware\MobileOnly::class,
             'ga.agent' => \App\Http\Middleware\GaAgentToken::class,
             'OB_access' => \App\Http\Middleware\OB_AccessMiddleware::class,
+            'KN_access' => \App\Http\Middleware\KN_AccessMiddleware::class,
         ]);
 
         // Middleware groups

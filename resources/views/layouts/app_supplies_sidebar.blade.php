@@ -179,7 +179,7 @@
                         }
                     @endphp
 
-                    @if(!empty($suppliesAccess) && ($suppliesAccess['is_user'] || $suppliesAccess['is_admin']))
+                    @if(!empty($suppliesAccess) && ($suppliesAccess['is_user'] || $suppliesAccess['is_admin'] || ($suppliesAccess['is_grafik'] ?? false)))
 
                         {{-- ===================== MANAGEMENT (DROPDOWN) - Admin Only ===================== --}}
                         @if($suppliesAccess['is_admin'])
@@ -216,8 +216,15 @@
                                         </a>
                                     </li>
                                     <li>
+                                        <a href="{{ route('supplies.lantai-pemohon.index') }}"
+                                           class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('supplies.lantai-pemohon.*') ? 'active' : '' }}">
+                                            <i class="fas fa-user-tag w-4 mr-3"></i>
+                                            <span>Lantai Pemohon</span>
+                                        </a>
+                                    </li>
+                                    <li>
                                         <a href="{{ route('supplies.laporan.index') }}"
-                                           class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('supplies.laporan.*') ? 'active' : '' }}">
+                                           class="sidebar-link flex items-center rounded-lg {{ request()->routeIs('supplies.laporan.*') && !request()->routeIs('supplies.laporan.grafik') ? 'active' : '' }}">
                                             <i class="fas fa-file-alt w-4 mr-3"></i>
                                             <span>Laporan</span>
                                         </a>
@@ -228,6 +235,7 @@
                         @endif
 
                         {{-- ===================== REQUEST (DROPDOWN) ===================== --}}
+                        @if($suppliesAccess['is_user'] || $suppliesAccess['is_admin'])
                         <li class="nav-group" :class="{ open: openGroup === 'request' }">
                             <div @click="toggleGroup('request')" title="Request"
                                  class="dropdown-toggle flex items-center justify-between p-3 rounded-lg text-gray-700">
@@ -259,6 +267,8 @@
                             </div>
                         </li>
 
+                        @endif
+
                         {{-- ===================== APPROVAL (LINK LANGSUNG) ===================== --}}
                         @if($suppliesAccess['is_admin'])
                         <li>
@@ -269,6 +279,17 @@
                                 @if($pendingApprovalCount > 0)
                                     <span class="badge-count ml-auto text-white text-xs rounded-full px-2 py-0.5">{{ $pendingApprovalCount }}</span>
                                 @endif
+                            </a>
+                        </li>
+                        @endif
+
+                        {{-- ===================== GRAFIK - hanya yang diceklis supplies_grafik di Setting Access ===================== --}}
+                        @if($suppliesAccess['is_grafik'] ?? false)
+                        <li>
+                            <a href="{{ route('supplies.laporan.grafik') }}" title="Dashboard Grafik"
+                               class="sidebar-link flex items-center p-3 rounded-lg text-gray-700 {{ request()->routeIs('supplies.laporan.grafik') ? 'active' : '' }}">
+                                <i class="fas fa-chart-pie w-5 mr-3 text-gray-400"></i>
+                                <span>Dashboard Grafik</span>
                             </a>
                         </li>
                         @endif
@@ -324,6 +345,7 @@
                 @hasSection('breadcrumb')
                     <div class="text-sm text-gray-500 mb-4">@yield('breadcrumb')</div>
                 @endif
+                @include('supplies._pesan')
                 @yield('content')
             </main>
         </div>
@@ -341,13 +363,15 @@
                         // Tentukan group mana yang terbuka berdasarkan path
                         const managementPaths = [
                             '/supplies/barang', '/supplies/stok', '/supplies/laporan',
-                            '/supplies/stok-masuk'
+                            '/supplies/stok-masuk', '/supplies/lantai-pemohon'
                         ];
                         const requestPaths = [
                             '/supplies/permintaan'
                         ];
 
-                        if (managementPaths.some(p => path.startsWith(p))) {
+                        if (path.startsWith('/supplies/laporan/grafik')) {
+                            this.openGroup = null;
+                        } else if (managementPaths.some(p => path.startsWith(p))) {
                             this.openGroup = 'management';
                         } else if (requestPaths.some(p => path.startsWith(p))) {
                             this.openGroup = 'request';

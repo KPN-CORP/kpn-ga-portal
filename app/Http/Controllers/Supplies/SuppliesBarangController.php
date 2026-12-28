@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Supplies;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Supplies\SuppliesBarang;
+use Illuminate\Validation\Rule;
 
 class SuppliesBarangController extends Controller
 {
@@ -34,15 +35,7 @@ class SuppliesBarangController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'kode_barang' => 'required|unique:supplies_barang,kode_barang',
-            'nama_barang' => 'required',
-            'satuan' => 'nullable|string|max:20',
-            'lokasi_rak' => 'nullable|string|max:100',
-            'stok_minimum' => 'nullable|numeric|min:0',
-        ]);
-
-        SuppliesBarang::create($request->all());
+        SuppliesBarang::create($this->isian($request));
         return redirect()->route('supplies.barang.index')->with('success', 'Barang berhasil ditambahkan.');
     }
 
@@ -55,11 +48,7 @@ class SuppliesBarangController extends Controller
     public function update(Request $request, $id)
     {
         $barang = SuppliesBarang::findOrFail($id);
-        $request->validate([
-            'kode_barang' => 'required|unique:supplies_barang,kode_barang,'.$id,
-            'nama_barang' => 'required',
-        ]);
-        $barang->update($request->all());
+        $barang->update($this->isian($request, $barang));
         return redirect()->route('supplies.barang.index')->with('success', 'Barang diperbarui.');
     }
 
@@ -71,5 +60,24 @@ class SuppliesBarangController extends Controller
         }
         $barang->delete();
         return redirect()->route('supplies.barang.index')->with('success', 'Barang dihapus.');
+    }
+
+    /** Isian form yang sudah divalidasi. Harga / stok minimum yang dikosongkan dianggap 0 (kolomnya NOT NULL). */
+    private function isian(Request $request, ?SuppliesBarang $barang = null): array
+    {
+        $data = $request->validate([
+            'kode_barang'  => ['required', 'string', 'max:50', Rule::unique('supplies_barang', 'kode_barang')->ignore($barang?->id)],
+            'nama_barang'  => 'required|string|max:200',
+            'satuan'       => 'nullable|string|max:20',
+            'harga'        => 'nullable|numeric|min:0|max:9999999999999',
+            'lokasi_rak'   => 'nullable|string|max:100',
+            'stok_minimum' => 'nullable|numeric|min:0|max:9999999999999',
+            'deskripsi'    => 'nullable|string',
+        ]);
+
+        $data['harga']        = $data['harga'] ?? 0;
+        $data['stok_minimum'] = $data['stok_minimum'] ?? 0;
+
+        return $data;
     }
 }

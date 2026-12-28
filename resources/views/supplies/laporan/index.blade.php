@@ -6,6 +6,9 @@
     <div class="flex flex-wrap justify-between items-center gap-3">
         <h2 class="text-xl font-semibold text-gray-800">Laporan Mutasi Supplies</h2>
         <div class="flex flex-wrap gap-2">
+            @if(session('supplies_access.is_grafik'))
+            <a href="{{ route('supplies.laporan.grafik') }}" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-3 py-2 md:px-4 rounded-lg text-sm transition"><i class="fas fa-chart-pie mr-1"></i> Dashboard Grafik</a>
+            @endif
             <form action="{{ route('supplies.laporan.export') }}" method="POST" target="_blank">
                 @csrf
                 <input type="hidden" name="tanggal_awal" value="{{ request('tanggal_awal', $tanggalAwal) }}">

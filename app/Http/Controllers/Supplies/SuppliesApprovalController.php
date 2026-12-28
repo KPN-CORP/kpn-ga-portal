@@ -29,15 +29,20 @@ class SuppliesApprovalController extends Controller
 
         DB::beginTransaction();
         try {
-            $permintaan = SuppliesPermintaan::with(['barang', 'pemohon'])->findOrFail($id);
+            // Baris dikunci supaya dua admin yang memproses bersamaan tidak memotong stok dua kali.
+            $permintaan = SuppliesPermintaan::with(['barang', 'pemohon'])->lockForUpdate()->findOrFail($id);
             
             if ($permintaan->status != 'pending') {
                 throw new \Exception('Permintaan sudah diproses.');
             }
             
             $jumlahSetuju = $request->jumlah_setuju;
+
+            if ($jumlahSetuju > $permintaan->jumlah) {
+                throw new \Exception('Jumlah disetujui tidak boleh melebihi yang diminta (' . (float) $permintaan->jumlah . " {$permintaan->barang->satuan}).");
+            }
             
-            $stok = SuppliesStok::where('id_barang', $permintaan->id_barang)->first();
+            $stok = SuppliesStok::where('id_barang', $permintaan->id_barang)->lockForUpdate()->first();
                 
             if (!$stok || $stok->jumlah < $jumlahSetuju) {
                 $tersedia = $stok ? $stok->jumlah : 0;
@@ -78,8 +83,27 @@ class SuppliesApprovalController extends Controller
     public function reject(Request $request, $id)
     {
         $request->validate(['alasan' => 'required|string']);
-        $permintaan = SuppliesPermintaan::findOrFail($id);
-        $permintaan->update(['status' => 'ditolak', 'approved_by' => Auth::id(), 'approved_at' => now(), 'alasan_tolak' => $request->alasan]);
+
+        $ditolak = DB::transaction(function () use ($request, $id) {
+            $permintaan = SuppliesPermintaan::lockForUpdate()->findOrFail($id);
+
+            // Yang sudah disetujui tidak boleh jadi ditolak: stoknya sudah terpotong.
+            if ($permintaan->status !== 'pending') {
+                return false;
+            }
+
+            return $permintaan->update([
+                'status' => 'ditolak',
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+                'alasan_tolak' => $request->alasan,
+            ]);
+        });
+
+        if (! $ditolak) {
+            return redirect()->route('supplies.approval.index')->withErrors('Gagal menolak: permintaan sudah diproses.');
+        }
+
         return redirect()->route('supplies.approval.index')->with('success', 'Permintaan ditolak.');
     }
 }

@@ -78,6 +78,7 @@ class AdminOperationalController extends Controller
             ->get();
         $stats['total_other_cost'] = (float) $otherItems->sum('amount');
         $stats['total_operational_cost'] += $stats['total_other_cost'];
+        $comparison = $this->getCostComparison($stats, $period, $year, $month, $businessUnitId, $filterVehicleId, $filterDriverId);
         $chartData = $this->getMonthlyChartData($businessUnitId, $filterVehicleId, $filterDriverId, $period, $year, $month);
         $efficiencyData = $this->getEfficiencyData($businessUnitId, $filterVehicleId, $filterDriverId);
         $transportDistribution = $this->getTransportDistribution($businessUnitId, $periodStart, $periodEnd, $filterVehicleId, $filterDriverId);
@@ -178,7 +179,7 @@ class AdminOperationalController extends Controller
         $monthSelect = $month;
 
         return view('drms.admin.operational_dashboard', compact(
-            'stats', 'chartData', 'efficiencyData',
+            'stats', 'comparison', 'chartData', 'efficiencyData',
             'transportDistribution', 'months', 'years', 'month', 'year',
             'recentLogs', 'isSuperAdmin', 'isAllMonths', 'monthSelect', 'period', 'periodLabel',
             'vehicleStats', 'totals', 'otherByCategory',
@@ -717,6 +718,54 @@ class AdminOperationalController extends Controller
         }
 
         return compact('period', 'year', 'month', 'periodStart', 'periodEnd', 'periodLabel');
+    }
+
+    /**
+     * Perbandingan biaya dengan periode sebelumnya (bulan lalu / tahun lalu).
+     * Periode yang masih berjalan dibandingkan sampai tanggal yang sama, supaya adil:
+     * 1-28 Desember vs 1-28 November, bukan vs November penuh.
+     * null = tidak ada pembanding (Semua Periode, atau periode yang belum mulai).
+     */
+    private function getCostComparison(array $stats, $period, $year, $month, $buId, $vehicleId, $driverId): ?array
+    {
+        if ($period === 'all') return null;
+
+        $isYear = $period === 'year';
+        $start = \Carbon\Carbon::create($year, $isYear ? 1 : $month, 1)->startOfDay();
+        $end = $isYear ? $start->copy()->endOfYear() : $start->copy()->endOfMonth();
+        if ($start->isFuture()) return null;
+
+        $prevStart = $isYear ? $start->copy()->subYear() : $start->copy()->subMonth();
+        $prevEnd = $isYear ? $prevStart->copy()->endOfYear() : $prevStart->copy()->endOfMonth();
+        // Hari terakhir periode dianggap sudah penuh.
+        if (now()->lt($end->copy()->startOfDay())) {
+            // NoOverflow: 30 Maret -> akhir Februari, 29 Februari -> 28 Februari.
+            $prevEnd = ($isYear ? now()->subYearNoOverflow() : now()->subMonthNoOverflow())->endOfDay();
+        }
+
+        $from = $prevStart->toDateString();
+        $to = $prevEnd->format('Y-m-d 23:59:59');
+        $prev = $this->getCostTotals($buId, $from, $to, $vehicleId, $driverId);
+        $prev['other'] = (float) $this->otherCostQuery($buId, $vehicleId, $driverId)
+            ->whereBetween('item_date', [$from, $to])
+            ->sum('amount');
+        $prev['total'] = array_sum($prev);
+
+        $items = [];
+        foreach ($prev as $key => $value) {
+            $current = (float) $stats[$key === 'total' ? 'total_operational_cost' : "total_{$key}_cost"];
+            $items[$key] = [
+                'prev'    => (float) $value,
+                'percent' => $value > 0 ? ($current - $value) / $value * 100 : null,
+            ];
+        }
+
+        return [
+            'has_data' => $prev['total'] > 0,
+            'label'    => $prevStart->locale('id')->translatedFormat($isYear ? 'j F' : 'j')
+                . '–' . $prevEnd->locale('id')->translatedFormat('j F Y'),
+            'items'    => $items,
+        ];
     }
 
     /**

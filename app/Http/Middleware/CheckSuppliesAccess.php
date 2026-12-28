@@ -36,10 +36,18 @@ class CheckSuppliesAccess
             }
         }
 
+        // Halaman grafik: hanya yang diceklis supplies_grafik di Setting Access, apa pun role Supplies-nya
+        elseif ($role === 'grafik') {
+            if (!($access->supplies_grafik ?? false)) {
+                abort(403, 'Akses grafik Supplies diperlukan. Minta superadmin mencentang supplies_grafik di Setting Access.');
+            }
+        }
+
         session([
             'supplies_access' => [
                 'is_user' => (bool)$access->supplies_user,
                 'is_admin' => (bool)$access->supplies_admin,
+                'is_grafik' => (bool)($access->supplies_grafik ?? false),
                 'username' => $user->username,
                 'user_id' => $user->id,
             ]

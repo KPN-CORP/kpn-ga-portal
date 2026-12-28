@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Supplies\SuppliesBarang;
 use App\Models\Supplies\SuppliesPermintaan;
 use App\Models\Supplies\SuppliesStok;
+use App\Support\SuppliesLantai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class SuppliesPermintaanController extends Controller
 {
@@ -22,7 +25,7 @@ class SuppliesPermintaanController extends Controller
 
     public function index(Request $request)
     {
-        $query = SuppliesPermintaan::with('barang')
+        $query = SuppliesPermintaan::with('barang', 'transaksiKeluar')
             ->where('id_user_pemohon', Auth::id());
 
         if ($request->filled('status')) {
@@ -37,7 +40,8 @@ class SuppliesPermintaanController extends Controller
     public function create()
     {
         return view('supplies.permintaan.create', [
-            'barang'    => SuppliesBarang::all(),
+            'barang'    => SuppliesBarang::withSum('stok', 'jumlah')->orderBy('nama_barang')->get(),
+            'lantai'    => SuppliesLantai::pilihan(),
             'jedaMenit' => self::JEDA_MENIT,
         ]);
     }
@@ -45,10 +49,15 @@ class SuppliesPermintaanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'lantai'             => ['required', 'string', Rule::in(SuppliesLantai::pilihan())],
             'items'              => 'required|array|min:1|max:5',
             'items.*.id_barang'  => 'required|exists:supplies_barang,id',
             'items.*.jumlah'     => 'required|numeric|min:0.01',
             'items.*.keterangan' => 'nullable|string',
+        ], [], [
+            'items.*.id_barang'  => 'barang',
+            'items.*.jumlah'     => 'jumlah',
+            'items.*.keterangan' => 'keterangan',
         ]);
 
         $userId        = Auth::id();
@@ -66,7 +75,7 @@ class SuppliesPermintaanController extends Controller
             }
             $barangDiForm[] = $barang->id;
 
-            $error = $this->ajukan($userId, $barang, $item);
+            $error = $this->ajukan($userId, $barang, $item, $request->lantai);
 
             if ($error === null) {
                 $berhasil++;
@@ -92,7 +101,7 @@ class SuppliesPermintaanController extends Controller
 
     public function show($id)
     {
-        $permintaan = SuppliesPermintaan::with('barang', 'pemohon', 'approver')->findOrFail($id);
+        $permintaan = SuppliesPermintaan::with('barang', 'pemohon', 'approver', 'transaksiKeluar')->findOrFail($id);
 
         if ($permintaan->id_user_pemohon != Auth::id()) {
             abort(403);
@@ -101,11 +110,37 @@ class SuppliesPermintaanController extends Controller
         return view('supplies.permintaan.show', compact('permintaan'));
     }
 
+    /** Pemohon membatalkan permintaannya sendiri, selama belum diproses admin. */
+    public function batal($id)
+    {
+        $batal = DB::transaction(function () use ($id) {
+            // Dikunci supaya tidak bertabrakan dengan admin yang sedang menyetujui.
+            $permintaan = SuppliesPermintaan::lockForUpdate()->findOrFail($id);
+            abort_if($permintaan->id_user_pemohon != Auth::id(), 403);
+
+            if ($permintaan->status !== 'pending') {
+                return false;
+            }
+
+            return $permintaan->update([
+                'status'      => 'dibatalkan',
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+            ]);
+        });
+
+        $tujuan = redirect()->route('supplies.permintaan.index');
+
+        return $batal
+            ? $tujuan->with('success', "Permintaan #{$id} dibatalkan.")
+            : $tujuan->withErrors("Permintaan #{$id} tidak bisa dibatalkan karena sudah diproses.");
+    }
+
     /**
      * Ajukan satu item. Mengembalikan null bila berhasil, atau pesan alasan bila gagal.
      * Lock per (user, barang) mencegah dua request bersamaan (double-click) lolos bersamaan.
      */
-    private function ajukan(int $userId, SuppliesBarang $barang, array $item): ?string
+    private function ajukan(int $userId, SuppliesBarang $barang, array $item, string $lantai): ?string
     {
         $lock = Cache::lock("supplies:permintaan:{$userId}:{$barang->id}", 10);
 
@@ -114,7 +149,7 @@ class SuppliesPermintaanController extends Controller
         }
 
         try {
-            $sisaDetik = $this->sisaJeda($userId, $barang->id);
+            $sisaDetik = $this->sisaJeda($userId, $barang->id, $lantai);
             if ($sisaDetik > 0) {
                 return 'baru saja diajukan, bisa diajukan lagi dalam ' . $this->formatDurasi($sisaDetik);
             }
@@ -131,6 +166,7 @@ class SuppliesPermintaanController extends Controller
                 'id_barang'       => $barang->id,
                 'jumlah'          => $item['jumlah'],
                 'keterangan'      => $item['keterangan'] ?? '',
+                'lantai'          => $lantai,
                 'status'          => 'pending',
             ]);
 
@@ -140,11 +176,13 @@ class SuppliesPermintaanController extends Controller
         }
     }
 
-    /** Sisa detik jeda untuk barang ini oleh user ini (0 = boleh mengajukan). Semua status dihitung. */
-    private function sisaJeda(int $userId, int $barangId): int
+    /** Sisa detik jeda untuk barang ini oleh user ini di lantai yang sama (0 = boleh mengajukan). Yang dibatalkan tidak dihitung. */
+    private function sisaJeda(int $userId, int $barangId, string $lantai): int
     {
         $terakhir = SuppliesPermintaan::where('id_user_pemohon', $userId)
             ->where('id_barang', $barangId)
+            ->where('lantai', $lantai)
+            ->where('status', '!=', 'dibatalkan')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->first(['id', 'created_at']);
