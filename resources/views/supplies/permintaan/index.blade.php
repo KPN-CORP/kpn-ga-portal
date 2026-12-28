@@ -46,7 +46,9 @@
                     <td class="px-4 py-2">#{{ $p->id }}</td>
                     <td class="px-4 py-2 whitespace-nowrap">{{ $p->created_at->format('d M Y H:i') }}</td>
                     <td class="px-4 py-2">{{ $p->barang->nama_barang ?? '-' }}</td>
-                    <td class="px-4 py-2">{{ number_format($p->jumlah) }} {{ $p->barang->satuan ?? '' }}</td>
+                    <td class="px-4 py-2">{{ number_format($p->jumlah) }} {{ $p->barang->satuan ?? '' }}
+                        @if($p->jumlah_direvisi)<div class="text-xs text-yellow-700">disetujui {{ (float) $p->jumlah_disetujui }}</div>@endif
+                    </td>
                     <td class="px-4 py-2">@include('supplies.permintaan._status', ['status' => $p->status])</td>
                     <td class="px-4 py-2 whitespace-nowrap">
                         @if($p->approved_at)
@@ -79,6 +81,7 @@
             </div>
             <div class="mt-2 text-sm text-gray-600 space-y-0.5">
                 <p>Barang: {{ $p->barang->nama_barang ?? '-' }} ({{ number_format($p->jumlah) }} {{ $p->barang->satuan ?? '' }})</p>
+                @if($p->jumlah_direvisi)<p class="text-yellow-700">Jumlah disetujui: {{ (float) $p->jumlah_disetujui }} {{ $p->barang->satuan ?? '' }}</p>@endif
                 <p>Diajukan: {{ $p->created_at->format('d M Y H:i') }}</p>
                 @if($p->approved_at)
                     <p>{{ $p->status == 'ditolak' ? 'Ditolak' : 'Disetujui' }}: {{ $p->approved_at->format('d M Y H:i') }}

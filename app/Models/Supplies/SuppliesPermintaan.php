@@ -16,7 +16,7 @@ class SuppliesPermintaan extends Model
 
     protected $fillable = [
         'id_user_pemohon', 'id_barang', 'jumlah',
-        'keterangan', 'status', 'approved_by', 'approved_at', 'alasan_tolak'
+        'keterangan', 'lantai', 'status', 'approved_by', 'approved_at', 'alasan_tolak'
     ];
 
     protected $casts = [
@@ -37,6 +37,28 @@ class SuppliesPermintaan extends Model
     public function approver()
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /** Mutasi keluar dari approval: menyimpan jumlah yang disetujui dan catatan admin. */
+    public function transaksiKeluar()
+    {
+        return $this->hasOne(SuppliesTransaksi::class, 'id_permintaan')->where('jenis', 'keluar');
+    }
+
+    /** Jumlah yang disetujui, null bila belum/tidak disetujui. */
+    public function getJumlahDisetujuiAttribute(): ?float
+    {
+        if ($this->status !== 'disetujui' || ! $this->transaksiKeluar) {
+            return null;
+        }
+
+        return (float) $this->transaksiKeluar->jumlah;
+    }
+
+    /** True bila admin menyetujui jumlah yang berbeda dari yang diminta. */
+    public function getJumlahDirevisiAttribute(): bool
+    {
+        return $this->jumlah_disetujui !== null && $this->jumlah_disetujui != (float) $this->jumlah;
     }
 
     /**

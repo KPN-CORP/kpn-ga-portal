@@ -19,9 +19,27 @@
                 <td class="py-2">{{ $permintaan->barang->nama_barang ?? '-' }} ({{ $permintaan->barang->kode_barang ?? '-' }})</td>
             </tr>
             <tr class="border-b">
-                <td class="py-2 text-gray-600">Jumlah</td>
+                <td class="py-2 text-gray-600">Jumlah Diminta</td>
                 <td class="py-2">{{ number_format($permintaan->jumlah) }} {{ $permintaan->barang->satuan ?? '' }}</td>
             </tr>
+            @if($permintaan->jumlah_disetujui !== null)
+            <tr class="border-b">
+                <td class="py-2 text-gray-600">Jumlah Disetujui</td>
+                <td class="py-2 {{ $permintaan->jumlah_direvisi ? 'text-yellow-700 font-semibold' : '' }}">{{ (float) $permintaan->jumlah_disetujui }} {{ $permintaan->barang->satuan ?? '' }}</td>
+            </tr>
+            @endif
+            @if($permintaan->status == 'disetujui' && $permintaan->transaksiKeluar?->keterangan)
+            <tr class="border-b">
+                <td class="py-2 text-gray-600">Catatan Admin</td>
+                <td class="py-2">{{ $permintaan->transaksiKeluar->keterangan }}</td>
+            </tr>
+            @endif
+            @if($permintaan->lantai)
+            <tr class="border-b">
+                <td class="py-2 text-gray-600">Untuk Lantai</td>
+                <td class="py-2">{{ $permintaan->lantai }}</td>
+            </tr>
+            @endif
             <tr class="border-b">
                 <td class="py-2 text-gray-600">Keterangan</td>
                 <td class="py-2">{{ $permintaan->keterangan ?: '-' }}</td>

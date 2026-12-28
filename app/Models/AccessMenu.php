@@ -50,6 +50,7 @@ class AccessMenu extends Model
         'OB_supervisor',  // Monitoring OB: Monitor, Laporan Sabtu, Setting Kerjaan
         'OB_superadmin',  // Monitoring OB: data master & akses
         'hsrm_data_ganda', // HSRM: halaman Duplicate Data (cek & hapus data dobel)
+        'supplies_grafik', // Supplies: halaman Grafik Laporan
     ];
     
     protected $casts = [
@@ -93,5 +94,6 @@ class AccessMenu extends Model
         'OB_supervisor' => 'boolean',
         'OB_superadmin' => 'boolean',
         'hsrm_data_ganda' => 'boolean',
+        'supplies_grafik' => 'boolean',
     ];
 }

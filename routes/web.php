@@ -79,6 +79,8 @@ use App\Http\Controllers\Supplies\SuppliesStokController;
 use App\Http\Controllers\Supplies\SuppliesPermintaanController;
 use App\Http\Controllers\Supplies\SuppliesApprovalController;
 use App\Http\Controllers\Supplies\SuppliesLaporanController;
+use App\Http\Controllers\Supplies\SuppliesGrafikController;
+use App\Http\Controllers\Supplies\SuppliesLantaiPemohonController;
 use App\Http\Controllers\Drms\DriverTripLogController;
 use App\Http\Controllers\Drms\Ocr_TripLogController; // OCR-TRIP
 use App\Http\Controllers\Drms\AdminOperationalController;
@@ -985,6 +987,9 @@ Route::middleware(['auth'])->group(function () {
         Route::middleware('supplies.access:user')->group(function () {
             Route::resource('permintaan', SuppliesPermintaanController::class)->only(['index', 'create', 'store', 'show']);
         });
+        // Grafik: hanya user yang diceklis supplies_grafik di Setting Access
+        Route::get('laporan/grafik', [SuppliesGrafikController::class, 'index'])
+            ->middleware('supplies.access:grafik')->name('laporan.grafik');
         Route::middleware('supplies.access:admin')->group(function () {
             Route::resource('barang', SuppliesBarangController::class)->except(['show']);
             Route::get('stok', [SuppliesStokController::class, 'index'])->name('stok.index');
@@ -993,6 +998,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('approval', [SuppliesApprovalController::class, 'index'])->name('approval.index');
             Route::post('approval/{id}/approve', [SuppliesApprovalController::class, 'approve'])->name('approval.approve');
             Route::post('approval/{id}/reject', [SuppliesApprovalController::class, 'reject'])->name('approval.reject');
+            Route::get('lantai-pemohon', [SuppliesLantaiPemohonController::class, 'index'])->name('lantai-pemohon.index');
+            Route::put('lantai-pemohon', [SuppliesLantaiPemohonController::class, 'update'])->name('lantai-pemohon.update');
             Route::get('laporan', [SuppliesLaporanController::class, 'index'])->name('laporan.index');
             Route::post('laporan/pdf', [SuppliesLaporanController::class, 'pdf'])->name('laporan.pdf');
             Route::get('laporan/history', [SuppliesLaporanController::class, 'history'])->name('laporan.history');
