@@ -26,7 +26,7 @@
 
     {{-- FILTER: HP satu kolom, tablet dua kolom, desktop sebaris --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border mb-4">
-        <form method="GET" action="{{ route('drms.vehicles.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-3 lg:items-end">
+        <form id="vehicleFilterForm" method="GET" action="{{ route('drms.vehicles.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-3 lg:items-end">
             <!-- <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">🔍 Cari</label>
                 <input type="text" name="search" value="{{ request('search') }}" 
@@ -91,11 +91,12 @@
 
     {{-- QUICK STATS --}}
     @php
-        $total = $vehicles->total();
-        $available = $vehicles->where('status', 'available')->count();
-        $inUse = $vehicles->where('status', 'in_use')->count();
-        $maintenance = $vehicles->where('status', 'maintenance')->count();
-        $gpsActive = $vehicles->where('gps_enabled', 1)->count();
+        // Dari semua hasil filter (controller), bukan hanya 20 baris di halaman ini
+        $total = (int) ($ringkas->total ?? $vehicles->total());
+        $available = (int) ($ringkas->available ?? 0);
+        $inUse = (int) ($ringkas->in_use ?? 0);
+        $maintenance = (int) ($ringkas->maintenance ?? 0);
+        $gpsActive = (int) ($ringkas->gps_aktif ?? 0);
 
         // Warna badge (dipakai tabel desktop dan kartu HP)
         $fuelClass = function ($fuel) {
@@ -133,11 +134,11 @@
         </div>
     </div>
 
-    {{-- Toggle filter GPS (tetap dipertahankan) --}}
+    {{-- Pintasan filter GPS: sama dengan pilihan GPS = Aktif di atas, berlaku untuk semua halaman --}}
     <div class="mb-3">
         <label class="inline-flex items-start cursor-pointer">
-            <input type="checkbox" id="toggleGpsOnly" class="form-checkbox h-4 w-4 mt-0.5 text-blue-600 rounded">
-            <span class="ml-2 text-sm text-gray-700">Hanya tampilkan kendaraan dengan GPS aktif (filter client-side)</span>
+            <input type="checkbox" id="toggleGpsOnly" class="form-checkbox h-4 w-4 mt-0.5 text-blue-600 rounded" {{ request('gps') === '1' ? 'checked' : '' }}>
+            <span class="ml-2 text-sm text-gray-700">Hanya tampilkan kendaraan dengan GPS aktif</span>
         </label>
     </div>
 
@@ -261,19 +262,12 @@
     </div>
 </div>
 
-{{-- Script untuk toggle GPS (berlaku untuk baris tabel desktop dan kartu HP) --}}
+{{-- Checkbox GPS = pilihan GPS di form filter, lalu kirim ulang (semua halaman ikut tersaring) --}}
 <script>
-    document.getElementById('toggleGpsOnly').addEventListener('change', function(e) {
-        const rows = document.querySelectorAll('.vehicle-row');
-        const onlyGps = e.target.checked;
-        rows.forEach(row => {
-            const gpsActive = row.getAttribute('data-gps-enabled') === 'yes';
-            if (onlyGps && !gpsActive) {
-                row.style.display = 'none';
-            } else {
-                row.style.display = '';
-            }
-        });
+    document.getElementById('toggleGpsOnly').addEventListener('change', function (e) {
+        const form = document.getElementById('vehicleFilterForm');
+        form.querySelector('select[name="gps"]').value = e.target.checked ? '1' : '';
+        form.submit();
     });
 </script>
 @endsection

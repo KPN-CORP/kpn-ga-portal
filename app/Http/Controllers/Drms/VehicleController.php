@@ -57,21 +57,36 @@ class VehicleController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Filter: GPS Aktif
-        if ($request->filled('gps_enabled')) {
-            $query->where('gps_enabled', $request->gps_enabled == '1');
+        // Filter: GPS (form mengirim "gps"; "gps_enabled" tetap diterima untuk tautan lama)
+        $gps = $request->input('gps', $request->input('gps_enabled'));
+        if ($gps === '1' || $gps === '0') {
+            $query->where('gps_enabled', $gps === '1');
         }
 
-        // Filter: Bahan Bakar
+        // Filter: Bahan Bakar ("none" = bahan bakar belum diisi)
         if ($request->filled('fuel_type')) {
-            $query->where('fuel_type', $request->fuel_type);
+            if ($request->fuel_type === 'none') {
+                $query->where(fn ($q) => $q->whereNull('fuel_type')->orWhere('fuel_type', ''));
+            } else {
+                $query->where('fuel_type', $request->fuel_type);
+            }
         }
+
+        // Ringkasan dihitung dari semua hasil filter, bukan hanya halaman yang sedang dibuka
+        $ringkas = (clone $query)->reorder()->toBase()
+            ->selectRaw("COUNT(*) AS total,
+                SUM(status = 'available') AS available,
+                SUM(status = 'in_use') AS in_use,
+                SUM(status = 'maintenance') AS maintenance,
+                SUM(gps_enabled = 1) AS gps_aktif")
+            ->first();
 
         // ========== URUTAN ==========
         if ($request->filled('sort_by')) {
             // Jika user memilih sorting sendiri
-            $sortBy = $request->get('sort_by');
-            $sortOrder = $request->get('sort_order', 'asc');
+            $sortBy = in_array($request->get('sort_by'), ['plate_number', 'type', 'status', 'fuel_type', 'capacity', 'gps_enabled', 'business_unit_id', 'created_at'], true)
+                ? $request->get('sort_by') : 'business_unit_id';
+            $sortOrder = $request->get('sort_order') === 'desc' ? 'desc' : 'asc';
             $query->orderBy($sortBy, $sortOrder);
         } else {
             // Default: urutkan berdasarkan Business Unit (ID) lalu Tipe
@@ -97,7 +112,8 @@ class VehicleController extends Controller
         return view('drms.vehicles.index', compact(
             'vehicles',
             'businessUnits',
-            'fuelTypes'
+            'fuelTypes',
+            'ringkas'
         ));
     }
 
