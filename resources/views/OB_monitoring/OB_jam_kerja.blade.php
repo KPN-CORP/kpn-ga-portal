@@ -56,7 +56,7 @@
             </div>
             <div class="ob-row ob-bobot">
                 <div class="ob-grow"><b>Lembur shift Siang sampai pukul (esok hari)</b><div class="fd-mt">Laporan yang diisi antara tengah malam sampai jam ini tetap tercatat di tanggal kerja kemarin. Isi 00:00 bila tidak ada lembur lewat tengah malam.</div></div>
-                <input class="fd-in" type="time" name="jam_siang_akhir" required value="{{ $v('jam_siang_akhir') }}" style="width:130px" aria-label="Akhir lembur shift Siang">
+                <input class="fd-in" type="time" name="jam_siang_akhir" required value="{{ $v('jam_siang_akhir') }}" style="width:150px;flex:none" aria-label="Akhir lembur shift Siang">
             </div>
             <button class="fd-btn block"><i class="fas fa-floppy-disk"></i>Simpan jam bawaan</button>
         </form>
