@@ -51,6 +51,9 @@ class AccessMenu extends Model
         'OB_superadmin',  // Monitoring OB: data master & akses
         'hsrm_data_ganda', // HSRM: halaman Duplicate Data (cek & hapus data dobel)
         'supplies_grafik', // Supplies: halaman Grafik Laporan
+        'KN_user',        // Kartu Nama: mengajukan
+        'KN_admin',       // Kartu Nama: admin BU (BU-nya di KN_akses_bu)
+        'KN_superadmin',  // Kartu Nama: semua BU & menunjuk admin
     ];
     
     protected $casts = [
@@ -95,5 +98,8 @@ class AccessMenu extends Model
         'OB_superadmin' => 'boolean',
         'hsrm_data_ganda' => 'boolean',
         'supplies_grafik' => 'boolean',
+        'KN_user' => 'boolean',
+        'KN_admin' => 'boolean',
+        'KN_superadmin' => 'boolean',
     ];
 }

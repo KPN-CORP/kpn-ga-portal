@@ -38,6 +38,7 @@ class SettingAkses
         'budgeting' => 'Budgeting',
         'kompres'   => 'Kompres File',
         'ob'        => 'Monitoring OB',
+        'kartunama' => 'Kartu Nama',
         'lainnya'   => 'Sistem & lainnya',
     ];
 
@@ -64,6 +65,7 @@ class SettingAkses
         'budgeting' => '/^budgeting_/',
         'kompres'   => '/^kompres_/',
         'ob'        => '/^OB_/',
+        'kartunama' => '/^KN_/',
     ];
 
     public static function modulKolom(string $kolom): string
@@ -209,6 +211,7 @@ class SettingAkses
             'hsrm'      => [['Role HSRM', 'hsrm.superadmin.access.index']],
             'budgeting' => [['Akses Budgeting', 'budgeting.akses']],
             'apartemen' => [['Kode akses Apartemen', 'apartemen.admin.access-codes']],
+            'kartunama' => [['Admin BU dan pemohon Kartu Nama', 'KN_akses.index']],
         ];
     }
 }

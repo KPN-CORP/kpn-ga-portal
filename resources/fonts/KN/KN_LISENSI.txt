@@ -1,0 +1,20 @@
+Font modul Kartu Nama (subset latin, diunduh dari fontsource.org). Semua berlisensi bebas:
+- caladea: OFL-1.1
+- carlito: OFL-1.1
+- cousine: OFL-1.1
+- dancing-script: OFL-1.1
+- gelasio: OFL-1.1
+- inter: OFL-1.1
+- lato: OFL-1.1
+- merriweather: OFL-1.1
+- montserrat: OFL-1.1
+- nunito: OFL-1.1
+- open-sans: OFL-1.1
+- oswald: OFL-1.1
+- playfair-display: OFL-1.1
+- poppins: OFL-1.1
+- raleway: OFL-1.1
+- roboto: OFL-1.1
+- source-sans-3: OFL-1.1
+- tinos: OFL-1.1
+Teks lisensi: https://openfontlicense.org
