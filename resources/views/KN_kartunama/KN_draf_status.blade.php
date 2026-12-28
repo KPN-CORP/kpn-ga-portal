@@ -5,3 +5,8 @@
         <button class="fd-btn" name="status" value="aktif">Aktifkan</button>
     @endif
 </form>
+@if($d->bolehDihapus(auth()->user()))
+<form method="POST" action="{{ route('KN_draf.destroy', $d->id) }}">@csrf @method('DELETE')
+    <button class="fd-btn dng" data-tanya="Hapus draf {{ $d->nama }}? Tidak bisa dikembalikan. Pengajuan yang sudah masuk tetap aman."><i class="fas fa-trash"></i>Hapus</button>
+</form>
+@endif

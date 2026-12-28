@@ -3,6 +3,8 @@
 namespace App\Models\KN;
 
 use App\Models\BisnisUnit;
+use App\Models\User;
+use App\Support\KN\KN_Akses;
 use Illuminate\Database\Eloquent\Model;
 
 class KN_Draf extends Model
@@ -23,11 +25,17 @@ class KN_Draf extends Model
         'fields', 'versi', 'created_by', 'updated_by',
     ];
 
-    protected $casts = ['fields' => 'array', 'lebar_mm' => 'float', 'tinggi_mm' => 'float', 'versi' => 'integer'];
+    protected $casts = ['fields' => 'array', 'lebar_mm' => 'float', 'tinggi_mm' => 'float', 'versi' => 'integer', 'created_by' => 'integer'];
 
     public function bu()
     {
         return $this->belongsTo(BisnisUnit::class, 'bisnis_unit_id', 'id_bisnis_unit');
+    }
+
+    /** Admin menghapus draf buatannya sendiri; superadmin semua draf. Hak atas BU dicek terpisah. */
+    public function bolehDihapus(User $user): bool
+    {
+        return $this->created_by === $user->id || KN_Akses::superadmin($user);
     }
 
     /** Yang masih kurang sebelum draf boleh diaktifkan. */

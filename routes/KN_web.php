@@ -56,9 +56,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/tambah', 'create')->name('create');
             Route::post('/', 'store')->name('store');
+            Route::get('/contoh/{kunci}/{kolom}', 'gambarContoh')->name('contoh');
+            Route::post('/contoh/{kunci}/duplikat', 'duplikatContoh')->name('contoh.duplikat');
+            Route::post('/{draf}/duplikat', 'duplikat')->whereNumber('draf')->name('duplikat');
             Route::get('/{draf}/ubah', 'edit')->whereNumber('draf')->name('edit');
             Route::put('/{draf}', 'update')->whereNumber('draf')->name('update');
             Route::put('/{draf}/field', 'field')->whereNumber('draf')->name('field');
+            Route::delete('/{draf}', 'destroy')->whereNumber('draf')->name('destroy');
             Route::patch('/{draf}/status', 'status')->whereNumber('draf')->name('status');
         });
 

@@ -10,7 +10,8 @@
         </ol></div>
     @endif
     <div class="fd-sec"><h2>Admin: menyiapkan draf</h2><ol class="kn-langkah">
-        <li><b>Siapkan empat gambar</b>Contoh jadi dan desain kosong, masing-masing depan dan belakang.</li>
+        <li><b>Cara cepat: duplikat contoh</b>Di menu Draf, pilih "Contoh siap pakai", tekan Duplikat, sesuaikan, lalu aktifkan. Draf buatan sendiri bisa dihapus.</li>
+        <li><b>Atau siapkan empat gambar</b>Contoh jadi dan desain kosong, masing-masing depan dan belakang.</li>
         <li><b>Tambah draf</b>Isi nama, ukuran kartu, lalu unggah gambarnya.</li>
         <li><b>Buat field</b>Teks, Unggah gambar, atau QR kontak. Geser ke posisinya, tarik sudutnya untuk besar kecil, lalu simpan.</li>
         <li><b>Atur QR kontak</b>Pada field teks, pilih "Isi QR": Nama, Jabatan, Telepon, atau Email.</li>

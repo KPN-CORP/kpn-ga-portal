@@ -7,8 +7,10 @@ use App\Models\BisnisUnit;
 use App\Models\KN\KN_Draf;
 use App\Services\KN\KN_GambarService;
 use App\Support\KN\KN_Akses;
+use App\Support\KN\KN_Contoh;
 use App\Support\KN\KN_Desain;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 /** Draf kartu per BU: data & gambar, lalu field buatan admin. */
@@ -19,7 +21,7 @@ class KN_DrafController extends Controller
         $draf = KN_Draf::with('bu')->whereIn('bisnis_unit_id', KN_Akses::buAdmin($request->user()))
             ->orderByRaw("FIELD(status,'aktif','draf','nonaktif')")->orderBy('nama')->get()->groupBy(fn ($d) => $d->bu?->nama_bisnis_unit ?? '-')->sortKeys();
 
-        return view('KN_kartunama.KN_draf_index', compact('draf'));
+        return view('KN_kartunama.KN_draf_index', ['draf' => $draf, 'contoh' => KN_Contoh::semua(), 'unit' => $this->unit($request)]);
     }
 
     public function create(Request $request)
@@ -78,6 +80,64 @@ class KN_DrafController extends Controller
         $draf->update(['status' => $status, 'updated_by' => $request->user()->id]);
 
         return back()->with('success', $status === 'aktif' ? 'Draf aktif dan bisa dipilih pemohon.' : 'Draf dinonaktifkan.');
+    }
+
+    /** Pengajuan lama aman: desainnya sudah disalin, dan file gambarnya sengaja tidak ikut dihapus. */
+    public function destroy(Request $request, KN_Draf $draf)
+    {
+        $this->izin($request, $draf);
+        abort_unless($draf->bolehDihapus($request->user()), 403, 'Draf ini dibuat admin lain.');
+        $draf->delete();
+
+        return redirect()->route('KN_draf.index')->with('success', 'Draf "' . $draf->nama . '" dihapus.');
+    }
+
+    public function gambarContoh(string $kunci, string $kolom)
+    {
+        return response()->file(KN_Contoh::gambar($kunci, $kolom), ['Cache-Control' => 'private, max-age=86400']);
+    }
+
+    public function duplikatContoh(Request $request, string $kunci, KN_GambarService $gambar)
+    {
+        $contoh = KN_Contoh::semua()[$kunci] ?? abort(404);
+        $bu     = $this->buTujuan($request);
+        foreach (array_keys(KN_Draf::GAMBAR) as $kolom) {
+            $file           = KN_Contoh::gambar($kunci, $kolom);
+            $contoh[$kolom] = $gambar->simpan(new UploadedFile($file, basename($file), 'image/png', null, true), $kolom);
+        }
+        $contoh['fields'] = KN_Desain::bersihkan($contoh['fields']);
+
+        return $this->salin($request, $contoh, $bu);
+    }
+
+    public function duplikat(Request $request, KN_Draf $draf)
+    {
+        $this->izin($request, $draf);
+
+        // File gambar boleh dipakai bersama: KN_GambarService tidak pernah menimpa atau menghapusnya
+        return $this->salin($request, $draf->only(['nama', 'keterangan', 'lebar_mm', 'tinggi_mm', 'fields', ...array_keys(KN_Draf::GAMBAR)]), $this->buTujuan($request));
+    }
+
+    private function buTujuan(Request $request): int
+    {
+        return (int) $request->validate(
+            ['bisnis_unit_id' => ['required', 'integer', Rule::in(KN_Akses::buAdmin($request->user()))]],
+            ['bisnis_unit_id.*' => 'Pilih BU yang Anda kelola untuk menyimpan salinannya.'],
+        )['bisnis_unit_id'];
+    }
+
+    /** Salinan selalu mulai "Belum aktif" supaya sempat disesuaikan sebelum dipilih pemohon. */
+    private function salin(Request $request, array $data, int $bu)
+    {
+        $dasar = mb_substr($data['nama'], 0, 74);
+        $nama  = $data['nama'];
+        for ($n = 2; KN_Draf::where('bisnis_unit_id', $bu)->where('nama', $nama)->exists(); $n++) {
+            $nama = $dasar . ' (' . $n . ')';
+        }
+        $draf = KN_Draf::create(['nama' => $nama, 'bisnis_unit_id' => $bu, 'status' => 'draf', 'versi' => 1,
+            'created_by' => $request->user()->id, 'updated_by' => $request->user()->id] + $data);
+
+        return redirect()->route('KN_draf.edit', $draf->id)->with('success', 'Salinan "' . $nama . '" tersimpan dan belum aktif. Sesuaikan dulu, lalu tekan Aktifkan.');
     }
 
     /** versi naik supaya formulir pemohon yang sedang terbuka dengan draf lama tidak ikut terkirim. */
