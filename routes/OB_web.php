@@ -40,6 +40,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
             Route::put('/penempatan', 'penempatan')->name('penempatan');
+            Route::put('/jam-bawaan', 'jamBawaan')->name('jam.bawaan');
+            Route::post('/jam', 'jamStore')->name('jam.store');
+            Route::put('/jam/{jam}', 'jamUpdate')->whereNumber('jam')->name('jam.update');
+            Route::delete('/jam/{jam}', 'jamDestroy')->whereNumber('jam')->name('jam.destroy');
             Route::post('/libur', 'liburStore')->name('libur.store');
             Route::delete('/libur/{tanggal}', 'liburDestroy')->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('libur.destroy');
             Route::delete('/{izin}', 'destroy')->whereNumber('izin')->name('destroy');

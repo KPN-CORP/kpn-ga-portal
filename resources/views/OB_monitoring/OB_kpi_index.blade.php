@@ -20,7 +20,7 @@
     $detailInd = [
         'kepatuhan' => $ringkas['slot'] ? $ringkas['slot'][0] . ' dari ' . $ringkas['slot'][1] . ($obId ? ' jadwal penempatan dilaporkan' : ' lantai & shift ada laporannya') : ($obId ? 'OB ini belum punya penempatan (atur di Jadwal OB)' : 'Belum ada data'),
         'selesai'   => ($ringkas['tugas'] - $ringkas['terlewat']) . ' dari ' . $ringkas['tugas'] . ' tugas selesai',
-        'waktu'     => $ringkas['tepat'][1] ? $ringkas['tepat'][0] . ' dari ' . $ringkas['tepat'][1] . ' laporan sebelum batas' : 'Isi batas kirim di Master > KPI & Jam Shift',
+        'waktu'     => $ringkas['tepat'][1] ? $ringkas['tepat'][0] . ' dari ' . $ringkas['tepat'][1] . ' laporan sebelum batas' : 'Isi batas kirim di Jadwal OB > Jam Kerja',
         'sabtu'     => 'Hari Sabtu yang laporannya sudah disubmit',
     ];
 @endphp
@@ -69,7 +69,7 @@
                     <div><span>Laporan</span><b>{{ $ringkas['laporan'] }}</b></div>
                     <div><span>Hari lapor</span><b>{{ $ringkas['hari'] }}</b></div>
                     <div><span>Tugas terlewat</span><b>{{ $ringkas['terlewat'] }}</b></div>
-                    <div title="Laporan dikirim lewat tengah malam"><span>Lembur</span><b>{{ $ringkas['lembur'] }}</b></div>
+                    <div title="Laporan dikirim setelah jam kerja OB-nya selesai, atau laporan Siang lewat tengah malam"><span>Lembur</span><b>{{ $ringkas['lembur'] }}</b></div>
                     @if($obId)<div><span>Hari cuti/izin</span><b>{{ $ringkas['cuti'] }}</b></div>@endif
                 </div>
             </div>
@@ -122,7 +122,7 @@
                         <thead><tr><th>#</th><th>{{ $jenis === 'l' ? 'Lantai' : 'OB' }}</th>
                             <th title="Kepatuhan lapor">Patuh</th>@if($jenis === 'o' || $obId)<th title="Jumlah laporan">Lapor</th>@endif
                             <th title="Penyelesaian tugas">Selesai</th><th title="Ketepatan waktu">Tepat</th>
-                            @if($jenis === 'o')<th title="Hari kerja tercatat cuti/izin">Cuti</th><th title="Laporan lewat tengah malam / hari isi dua shift">Lembur</th>@endif
+                            @if($jenis === 'o')<th title="Hari kerja tercatat cuti/izin">Cuti</th><th title="Laporan lembur / hari isi dua shift">Lembur</th>@endif
                             <th>Skor</th></tr></thead>
                         <tbody>
                         @foreach($baris as $i => $r)
@@ -135,7 +135,7 @@
                                 <td>{{ $pct($r['nilai']['waktu']) }}</td>
                                 @if($jenis === 'o')
                                     <td>{{ $r['cuti'] ? $r['cuti'] . ' hr' : '-' }}</td>
-                                    <td title="{{ $r['lembur'] }} laporan lewat tengah malam, {{ $r['dobel'] }} hari isi dua shift">{{ ($r['lembur'] + $r['dobel']) ?: '-' }}</td>
+                                    <td title="{{ $r['lembur'] }} laporan lembur, {{ $r['dobel'] }} hari isi dua shift">{{ ($r['lembur'] + $r['dobel']) ?: '-' }}</td>
                                 @endif
                                 <td><span class="fd-chip k-{{ $pk }}">{{ $angka($r['skor']) }}</span></td>
                             </tr>
@@ -201,12 +201,12 @@
     <details class="fd-sec">
         <summary>Cara skor dihitung</summary>
         <ul class="fd-mt" style="padding-left:18px;list-style:disc;display:grid;gap:4px">
-            <li><b>Kepatuhan lapor</b> (semua / per lantai): dari semua lantai &amp; shift pada hari kerja yang punya kerjaan, berapa yang ada minimal satu laporan. <b>Per OB</b>: dari jadwal penempatannya (Jadwal OB) pada hari kerja, dikurangi hari cuti/izin, ditambah lantai rekan yang ia gantikan; berapa yang ia laporkan. Shift baru dihitung setelah batas kirimnya lewat.</li>
+            <li><b>Kepatuhan lapor</b> (semua / per lantai): dari semua lantai &amp; shift pada hari kerja yang punya kerjaan, berapa yang ada minimal satu laporan. <b>Per OB</b>: dari jadwal penempatannya (Jadwal OB) pada hari kerja, dikurangi hari cuti/izin, ditambah lantai rekan yang ia gantikan; berapa yang ia laporkan. Shift baru dihitung setelah batas kirim (atau jam selesai) jam kerja OB-nya lewat.</li>
             <li><b>Penyelesaian tugas</b>: tugas selesai dibanding tugas yang dihitung. Tugas terlewat dengan alasan "Tidak dihitung" atau "Temuan vendor" tidak menurunkan nilai.</li>
-            <li><b>Ketepatan waktu</b>: laporan yang dikirim sebelum jam batas kirim shift-nya. Shift tanpa jam batas tidak dihitung.</li>
-            <li><b>Skor</b> = rata-rata berbobot indikator yang punya data. Bobot dan target diatur di Master &gt; KPI &amp; Jam Shift.</li>
+            <li><b>Ketepatan waktu</b>: laporan yang dikirim sebelum batas kirim jam kerja OB-nya (atau jam bawaan bila OB belum dipilihkan jam kerja). Jam kerja tanpa batas kirim tidak dihitung. Diatur di Jadwal OB &gt; Jam Kerja.</li>
+            <li><b>Skor</b> = rata-rata berbobot indikator yang punya data. Bobot dan target diatur di Master &gt; KPI.</li>
             <li><b>Hari libur</b> (menu Jadwal OB) dan hari yang bukan hari kerja tidak dihitung. Hari <b>cuti/izin</b> OB tidak dihitung sebagai lalai; jumlah hari cutinya ditampilkan terpisah.</li>
-            <li><b>Lembur</b>: laporan shift Siang yang dikirim lewat tengah malam tetap tercatat di tanggal kerja sebelumnya (sampai jam akhir lembur di Master). Kolom Lembur = laporan lewat tengah malam + hari ia mengisi dua shift.</li>
+            <li><b>Lembur</b>: laporan yang dikirim setelah jam selesai jam kerja OB-nya (Pagi tanpa jam kerja: setelah shift Siang mulai), atau laporan shift Siang yang dikirim lewat tengah malam (tetap tercatat di tanggal kerja sebelumnya sampai jam akhir lembur di Jadwal OB &gt; Jam Kerja). Kolom Lembur = laporan lembur + hari ia mengisi dua shift.</li>
             <li>Daftar kerjaan dan penempatan memakai setting saat ini; perubahannya di masa lalu tidak tercatat. Ubah penempatan di awal periode agar perhitungan bulan berjalan tetap tepat.</li>
         </ul>
     </details>

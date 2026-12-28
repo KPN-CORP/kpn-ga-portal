@@ -2,31 +2,14 @@
 @section('title', 'Data Master')
 @section('content')
     <div class="fd-seg">
-        @foreach($jenis + ['kpi' => 'KPI & Jam Shift', 'ga' => 'GA Report'] as $k => $n)<a href="{{ route('OB_master.index', ['tab' => $k]) }}" @class(['on' => $tab === $k])>{{ $n }}</a>@endforeach
+        @foreach($jenis + ['kpi' => 'KPI', 'ga' => 'GA Report'] as $k => $n)<a href="{{ route('OB_master.index', ['tab' => $k]) }}" @class(['on' => $tab === $k])>{{ $n }}</a>@endforeach
     </div>
     @if($tab === 'kpi')
         @php($v = fn ($k) => old($k, $kpi[$k]))
         @php($hari = array_map('intval', (array) old('kpi_hari', explode(',', $kpi['kpi_hari']))))
         <form class="fd-wide" method="POST" action="{{ route('OB_master.kpi') }}">
             @csrf @method('PUT')
-            <div class="fd-sec">
-                <div><h2>Jam shift</h2><p class="fd-mt">Dipakai untuk menandai shift yang sedang berjalan di HP OB, status "Belum mulai" di Monitor, dan ketepatan waktu. Batas kirim boleh dikosongkan; bila kosong, ketepatan waktu shift itu tidak dihitung.</p></div>
-                <div class="ob-g2">
-                    @foreach(\App\Models\OB\OB_Kerjaan::SHIFT as $s => $nama)
-                        <div class="ob-shiftset ob-sh-{{ $s }}">
-                            <b><i class="fas {{ $s === 'pagi' ? 'fa-sun' : 'fa-cloud-sun' }}"></i> Shift {{ $nama }}</b>
-                            <div class="ob-g2">
-                                <label class="fd-l">Mulai<input class="fd-in" type="time" name="jam_{{ $s }}_mulai" required value="{{ $v('jam_' . $s . '_mulai') }}"></label>
-                                <label class="fd-l">Batas kirim<input class="fd-in" type="time" name="jam_{{ $s }}_batas" value="{{ $v('jam_' . $s . '_batas') }}"></label>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-                <div class="ob-row ob-bobot">
-                    <div class="ob-grow"><b>Lembur shift Siang sampai pukul (esok hari)</b><div class="fd-mt">Laporan dan log yang diisi antara tengah malam sampai jam ini tetap tercatat di tanggal kerja kemarin, shift Siang. Isi 00:00 bila tidak ada lembur lewat tengah malam.</div></div>
-                    <input class="fd-in" type="time" name="jam_siang_akhir" required value="{{ $v('jam_siang_akhir') }}" style="width:130px" aria-label="Akhir lembur shift Siang">
-                </div>
-            </div>
+            <p class="fd-mt"><i class="fas fa-clock"></i> Jam shift, batas kirim, dan jam kerja tiap OB diatur supervisor di <a href="{{ route('OB_izin.index', ['tab' => 'jam']) }}">Jadwal OB &rsaquo; Jam Kerja</a>.</p>
             <div class="fd-sec">
                 <div><h2>Hari kerja</h2><p class="fd-mt">Hanya hari yang dicentang yang dihitung untuk kepatuhan lapor. Tanggal libur nasional diatur di menu Jadwal OB.</p></div>
                 <div class="ob-cek">

@@ -26,10 +26,10 @@
             @foreach($wajibOb as $uid => $nm)
                 <div class="ob-task">
                     <span class="ob-av" style="width:28px;height:28px;font-size:11px">{{ $inisial($nm) }}</span>
-                    <span class="ob-grow">{{ $nm }}</span>
+                    <span class="ob-grow">{{ $nm }}<small class="fd-mt" style="display:block">{{ \App\Models\OB\OB_JamKerja::rentang((int) $uid, $s) }}</small></span>
                     @if(in_array($uid, $kirimId))<span class="fd-chip st-terkirim"><i class="fas fa-check"></i> Sudah lapor</span>
-                    @elseif($st === 'mulai')<span class="fd-chip st-mulai">Belum mulai</span>
-                    @else<span class="fd-chip st-belum">Belum lapor</span>@endif
+                    @elseif(isset($kurang[$l->id][$s][$uid]))<span class="fd-chip st-belum">Belum lapor</span>
+                    @else<span class="fd-chip st-mulai">Belum mulai</span>@endif
                 </div>
             @endforeach
         </div>
@@ -48,7 +48,7 @@
                 <div class="ob-row">
                     <span class="ob-av">{{ $inisial($r->user->name ?? '-') }}</span>
                     <div class="ob-grow"><b>{{ $r->user->name ?? '-' }}</b>@if($wajibOb && !isset($wajibOb[$r->user_id])) <span class="fd-chip ob-abu" title="Bukan penempatannya">bantu</span>@endif @if($izin->has($r->user_id)) <span class="fd-chip ob-izin-{{ $izin[$r->user_id]->jenis }}">tercatat {{ strtolower(\App\Models\OB\OB_Izin::JENIS[$izin[$r->user_id]->jenis]) }}</span>@endif
-                        <div class="fd-mt">Dikirim {{ $r->lewatTengahMalam() ? $r->created_at->locale('id')->isoFormat('D MMM') . ' ' : '' }}{{ $r->created_at->format('H:i') }}@if($r->lewatTengahMalam()) <span class="fd-chip ob-lembur"><i class="fas fa-moon"></i> lembur</span>@endif</div></div>
+                        <div class="fd-mt">Dikirim {{ $r->lewatTengahMalam() ? $r->created_at->locale('id')->isoFormat('D MMM') . ' ' : '' }}{{ $r->created_at->format('H:i') }}@if($r->lembur()) <span class="fd-chip ob-lembur"><i class="fas fa-moon"></i> lembur</span>@endif</div></div>
                     <b class="ob-pct">{{ $ok }}/{{ $r->detail->count() }}</b>
                 </div>
                 <div class="ob-prog {{ $lewat->count() ? 'ng' : '' }}"><div style="width:{{ $r->detail->count() ? round($ok / $r->detail->count() * 100) : 0 }}%"></div></div>

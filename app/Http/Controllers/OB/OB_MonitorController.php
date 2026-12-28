@@ -4,6 +4,7 @@ namespace App\Http\Controllers\OB;
 
 use App\Http\Controllers\Controller;
 use App\Models\OB\OB_Izin;
+use App\Models\OB\OB_JamKerja;
 use App\Models\OB\OB_Kerjaan;
 use App\Models\OB\OB_Log;
 use App\Models\OB\OB_Penempatan;
@@ -49,10 +50,6 @@ class OB_MonitorController extends Controller
                 foreach ($k->shift === 'keduanya' ? array_keys(OB_Kerjaan::SHIFT) : [$k->shift] as $s) {
                     $jumlah[$l->id][$s] = ($jumlah[$l->id][$s] ?? 0) + 1;
                     $sudah = $laporan->get($l->id . '-' . $s, collect())->pluck('user_id');
-                    // Tugas khusus baru ditagih setelah shiftnya mulai
-                    if (!OB_Setting::shiftSudahMulai($s, $tanggal)) {
-                        continue;
-                    }
                     // Per petugas: yang izin tidak ditagih; bila punya pengganti, penggantinya yang ditagih
                     $penanggung = [];
                     foreach ($k->petugas as $u) {
@@ -61,9 +58,12 @@ class OB_MonitorController extends Controller
                         if ($sudah->contains($u->id) || !OB_Penempatan::bertugas($baris, $u->id, $l->id, $s)) {
                             continue;
                         }
+                        // Baru ditagih setelah jam kerja penanggungnya mulai
                         if (!$i) {
-                            $penanggung[] = $u->name;
-                        } elseif ($i->pengganti && !$sudah->contains($i->pengganti->id)) {
+                            if (OB_JamKerja::sudahMulai($u->id, $s, $tanggal)) {
+                                $penanggung[] = $u->name;
+                            }
+                        } elseif ($i->pengganti && !$sudah->contains($i->pengganti->id) && OB_JamKerja::sudahMulai($i->pengganti->id, $s, $tanggal)) {
                             $penanggung[] = $i->pengganti->name . ' (ganti ' . $u->name . ')';
                         }
                     }
@@ -88,8 +88,10 @@ class OB_MonitorController extends Controller
             foreach (array_keys(OB_Kerjaan::SHIFT) as $s) {
                 $kirim  = $laporan->get($l->id . '-' . $s, collect())->pluck('user_id');
                 $wajib  = $tempat[$l->id][$s] ?? [];
-                $mulai  = OB_Setting::shiftSudahMulai($s, $tanggal);
-                $kurang[$l->id][$s] = $mulai ? array_diff_key($wajib, array_flip($kirim->all())) : [];
+                // Per OB: yang jam kerjanya sudah mulai dan belum kirim. Sel dianggap mulai bila ada OB-nya yang sudah mulai.
+                $sudahMulai = array_filter($wajib, fn ($nama, $uid) => OB_JamKerja::sudahMulai((int) $uid, $s, $tanggal), ARRAY_FILTER_USE_BOTH);
+                $mulai  = $wajib ? (bool) $sudahMulai : OB_JamKerja::sudahMulai(null, $s, $tanggal);
+                $kurang[$l->id][$s] = array_diff_key($sudahMulai, array_flip($kirim->all()));
                 $st = empty($jumlah[$l->id][$s]) && $kirim->isEmpty() ? 'kosong'
                     : ($kirim->isNotEmpty() ? ($kurang[$l->id][$s] ? 'sebagian' : 'terkirim') : ($mulai ? 'belum' : 'mulai'));
                 $status[$l->id][$s] = $st;

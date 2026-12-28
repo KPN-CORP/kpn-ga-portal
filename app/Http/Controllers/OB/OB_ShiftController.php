@@ -4,6 +4,7 @@ namespace App\Http\Controllers\OB;
 
 use App\Http\Controllers\Controller;
 use App\Models\OB\OB_Izin;
+use App\Models\OB\OB_JamKerja;
 use App\Models\OB\OB_Kerjaan;
 use App\Models\OB\OB_Lantai;
 use App\Models\OB\OB_Master;
@@ -26,13 +27,17 @@ class OB_ShiftController extends Controller
 {
     public function index(Request $request)
     {
-        $sekarang = OB_Setting::shiftSekarang();
-        $shift    = $request->query('shift');
+        $sekarang = OB_JamKerja::sekarang((int) Auth::id());
+        $tanggal  = OB_Setting::tanggalKerja();
+        $penempatan = OB_Penempatan::pada($tanggal)->where('user_id', Auth::id());
+        $shiftSaya  = $penempatan->pluck('shift')->unique()->values();
+
+        // Bawaan: shift penempatan bila OB hanya di satu shift (OB Pagi yang lembur malam tetap dibukakan shift Pagi)
+        $shift = $request->query('shift');
         if (!is_string($shift) || !isset(OB_Kerjaan::SHIFT[$shift])) {
-            $shift = $sekarang;
+            $shift = $shiftSaya->count() === 1 ? $shiftSaya->first() : $sekarang;
         }
 
-        $tanggal   = OB_Setting::tanggalKerja();
         $lantai    = OB_Lantai::untukShift();
         $hariIni   = OB_Shift::whereDate('tanggal', $tanggal)->get(['lantai_id', 'shift', 'user_id']);
         $terkirim  = $hariIni->where('shift', $shift)->groupBy('lantai_id');
@@ -40,12 +45,12 @@ class OB_ShiftController extends Controller
         [$izinSaya, $gantikan] = $this->izin($tanggal);
 
         // Lantai penempatan saya (termasuk lantai OB yang saya gantikan) untuk shift yang dipilih
-        $penempatan = OB_Penempatan::pada($tanggal)->where('user_id', Auth::id());
         $lantaiSaya = $penempatan->where('shift', $shift)->pluck('lantai_id')->unique()->values();
         $punyaPenempatan = $penempatan->isNotEmpty();
-        $shiftSaya = $penempatan->pluck('shift')->unique()->values();
+        // Shift dipilih sudah lewat jam selesainya = lembur (bukan salah pilih)
+        $lembur = $shift !== $sekarang && OB_JamKerja::lewatSelesai((int) Auth::id(), $shift, $tanggal);
 
-        return view('OB_monitoring.OB_shift_index', compact('shift', 'sekarang', 'lantai', 'terkirim', 'sayaKirim', 'tanggal', 'izinSaya', 'gantikan', 'lantaiSaya', 'punyaPenempatan', 'shiftSaya'));
+        return view('OB_monitoring.OB_shift_index', compact('shift', 'sekarang', 'lantai', 'terkirim', 'sayaKirim', 'tanggal', 'izinSaya', 'gantikan', 'lantaiSaya', 'punyaPenempatan', 'shiftSaya', 'lembur'));
     }
 
     public function isi(Request $request)
@@ -55,7 +60,7 @@ class OB_ShiftController extends Controller
         $laporan = $this->laporan($shift, $lantai);
         $kerjaan = $laporan ? collect() : $this->kerjaan($shift, $lantai);
         $alasan  = OB_Master::pilihan('alasan');
-        $sekarang = OB_Setting::shiftSekarang();
+        $sekarang = OB_JamKerja::sekarang((int) Auth::id());
         $tanggal  = OB_Setting::tanggalKerja();
         $rekan    = OB_Shift::with('user:id,name')->whereDate('tanggal', $tanggal)->where('shift', $shift)
             ->where('lantai_id', $lantai->id)->where('user_id', '!=', Auth::id())->orderBy('created_at')->get();
@@ -64,8 +69,9 @@ class OB_ShiftController extends Controller
         $penempatan = OB_Penempatan::pada($tanggal)->where('user_id', Auth::id());
         $bukanLantaiSaya = $penempatan->isNotEmpty()
             && !$penempatan->contains(fn ($p) => $p['lantai_id'] === $lantai->id && $p['shift'] === $shift);
+        $lembur = $shift !== $sekarang && OB_JamKerja::lewatSelesai((int) Auth::id(), $shift, $tanggal);
 
-        return view('OB_monitoring.OB_shift_isi', compact('shift', 'lantai', 'laporan', 'kerjaan', 'alasan', 'rekan', 'sekarang', 'tanggal', 'izinSaya', 'gantikan', 'bukanLantaiSaya'));
+        return view('OB_monitoring.OB_shift_isi', compact('shift', 'lantai', 'laporan', 'kerjaan', 'alasan', 'rekan', 'sekarang', 'tanggal', 'izinSaya', 'gantikan', 'bukanLantaiSaya', 'lembur'));
     }
 
     public function store(Request $request)

@@ -20,6 +20,17 @@ class OB_Shift extends Model
         return $this->created_at && $this->created_at->toDateString() > $this->tanggal->toDateString();
     }
 
+    /** Lembur: dikirim setelah jam kerja OB itu selesai, atau lewat tengah malam. */
+    public function lembur(): bool
+    {
+        if (!$this->created_at) {
+            return false;
+        }
+
+        return $this->lewatTengahMalam()
+            || OB_JamKerja::lewatSelesai((int) $this->user_id, $this->shift, $this->tanggal, $this->created_at);
+    }
+
     public function detail()
     {
         return $this->hasMany(OB_ShiftDetail::class, 'shift_id');

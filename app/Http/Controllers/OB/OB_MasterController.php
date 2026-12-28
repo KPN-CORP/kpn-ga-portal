@@ -75,7 +75,6 @@ class OB_MasterController extends Controller
     /** Bobot & target KPI, hari kerja, jam shift. */
     public function kpi(Request $request)
     {
-        $jam   = ['nullable', 'date_format:H:i'];
         $bobot = 'required|integer|min:0|max:100';
         $data  = $request->validate([
             'kpi_bobot_kepatuhan' => $bobot, 'kpi_bobot_selesai' => $bobot, 'kpi_bobot_waktu' => $bobot, 'kpi_bobot_sabtu' => $bobot,
@@ -83,23 +82,13 @@ class OB_MasterController extends Controller
             'kpi_cukup'       => 'required|integer|min:0|lte:kpi_target',
             'kpi_hari'        => 'required|array|min:1',
             'kpi_hari.*'      => 'integer|between:1,7',
-            'jam_pagi_mulai'  => 'required|date_format:H:i',
-            'jam_siang_mulai' => 'required|date_format:H:i|after:jam_pagi_mulai',
-            'jam_pagi_batas'  => $jam,
-            'jam_siang_batas' => $jam,
-            'jam_siang_akhir' => 'required|date_format:H:i',
         ], [
             'kpi_cukup.lte'         => 'Batas "perlu perhatian" tidak boleh lebih tinggi dari target.',
             'kpi_hari.required'     => 'Pilih minimal satu hari kerja.',
-            'jam_siang_mulai.after' => 'Jam mulai shift Siang harus setelah jam mulai shift Pagi.',
         ]);
 
         if (!array_sum(array_map('intval', array_intersect_key($data, array_flip(['kpi_bobot_kepatuhan', 'kpi_bobot_selesai', 'kpi_bobot_waktu', 'kpi_bobot_sabtu']))))) {
             return back()->withInput()->withErrors(['kpi_bobot_selesai' => 'Minimal satu indikator harus punya bobot.']);
-        }
-
-        if ($data['jam_siang_akhir'] > $data['jam_pagi_mulai']) {
-            return back()->withInput()->withErrors(['jam_siang_akhir' => 'Akhir lembur shift Siang tidak boleh melewati jam mulai shift Pagi.']);
         }
 
         $hari = array_values(array_unique(array_map('intval', $data['kpi_hari'])));

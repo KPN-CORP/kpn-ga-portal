@@ -3,6 +3,7 @@
 namespace App\Support\OB;
 
 use App\Models\OB\OB_Izin;
+use App\Models\OB\OB_JamKerja;
 use App\Models\OB\OB_Kerjaan;
 use App\Models\OB\OB_Libur;
 use App\Models\OB\OB_Lantai;
@@ -21,7 +22,7 @@ use Illuminate\Support\Collection;
  * Indikator (masing-masing 0-100, null bila datanya tidak ada):
  *  - kepatuhan: slot lantai+shift+hari kerja yang punya minimal 1 laporan / slot yang wajib (hanya tampilan Semua & lantai)
  *  - selesai  : tugas selesai / tugas yang dihitung. Terlewat dengan alasan bersifat "abaikan"/"vendor" tidak dihitung.
- *  - waktu    : laporan yang dikirim sebelum jam batas shift / laporan pada shift yang punya jam batas
+ *  - waktu    : laporan yang dikirim sebelum jam batas kirim OB itu / laporan yang punya jam batas (jam kerja OB atau bawaan)
  *  - sabtu    : hari Sabtu kerja yang Laporan Sabtunya sudah disubmit (hanya tampilan Semua)
  * Skor = rata-rata berbobot dari indikator yang ada nilainya; bobot indikator tanpa data otomatis dibagi ke yang lain.
  */
@@ -104,7 +105,7 @@ class OB_Kpi
         $dihitung = $detail->filter(fn ($d) => $d->selesai || $this->sifatAlasan($d->alasan) === 'kurangi');
         $selesai = $this->persen($detail->where('selesai', true)->count(), $dihitung->count());
 
-        $berbatas = $laporan->filter(fn ($r) => $this->jam[$r->shift]['batas']);
+        $berbatas = $laporan->filter(fn ($r) => $this->tepatWaktu($r) !== null);
         $tepat    = $berbatas->filter(fn ($r) => $this->tepatWaktu($r))->count();
         $waktu    = $this->persen($tepat, $berbatas->count());
 
@@ -127,7 +128,7 @@ class OB_Kpi
             'terlewat' => $detail->where('selesai', false)->count(),
             'tepat'    => [$tepat, $berbatas->count()],
             'slot'     => isset($slot) && $slot->count() ? [$isi ?? 0, $slot->count()] : null,
-            'lembur'   => $laporan->filter->lewatTengahMalam()->count(),
+            'lembur'   => $laporan->filter->lembur()->count(),
             'dobel'    => $laporan->groupBy(fn ($r) => $r->user_id . '|' . $r->tanggal->toDateString())
                 ->filter(fn ($g) => $g->pluck('shift')->unique()->count() > 1)->count(),
             'cuti'     => $userId ? $this->hariCuti($userId) : null,
@@ -232,7 +233,7 @@ class OB_Kpi
 
     public function tepatWaktu(OB_Shift $r): ?bool
     {
-        $batas = OB_Setting::batasShift($r->shift, $r->tanggal);
+        $batas = OB_JamKerja::batas((int) $r->user_id, $r->shift, $r->tanggal);
 
         return $batas ? $r->created_at->lte($batas) : null;
     }
@@ -273,8 +274,8 @@ class OB_Kpi
             }
             foreach ($aktif as $lid) {
                 foreach (array_keys(OB_Kerjaan::SHIFT) as $s) {
-                    // Baru wajib setelah batas kirim lewat (tanpa batas: setelah shift berakhir)
-                    if (empty($jumlah[$t->isSaturday()][$lid][$s]) || !OB_Setting::shiftJatuhTempo($s, $t)) {
+                    // Baru wajib setelah batas kirim lewat (tanpa batas: setelah jam kerja selesai), per OB yang ditempatkan
+                    if (empty($jumlah[$t->isSaturday()][$lid][$s]) || !$this->lantaiJatuhTempo($lid, $s, $t)) {
                         continue;
                     }
                     $tgl = $t->toDateString();
@@ -306,7 +307,7 @@ class OB_Kpi
             }
             $izinHari = $this->izin->filter(fn ($i) => $i->berlakuPada($t))->keyBy('user_id');
             foreach (OB_Penempatan::efektif($this->penempatan, $izinHari)->where('user_id', $userId) as $p) {
-                if (empty($this->adaKerjaan[$t->isSaturday()][$p['lantai_id']][$p['shift']]) || !OB_Setting::shiftJatuhTempo($p['shift'], $t)) {
+                if (empty($this->adaKerjaan[$t->isSaturday()][$p['lantai_id']][$p['shift']]) || !OB_JamKerja::jatuhTempo($userId, $p['shift'], $t)) {
                     continue;
                 }
                 $tgl = $t->toDateString();
@@ -315,6 +316,17 @@ class OB_Kpi
         }
 
         return $this->slotOb[$userId] = $slot->unique('kunci')->values();
+    }
+
+    /** Slot lantai+shift jatuh tempo: ada OB penempatannya yang jatuh tempo (tanpa penempatan: jam bawaan). */
+    private function lantaiJatuhTempo(int $lantaiId, string $shift, Carbon $t): bool
+    {
+        $ob = $this->penempatan->where('lantai_id', $lantaiId)->where('shift', $shift)->pluck('user_id')->unique();
+        if ($ob->isEmpty()) {
+            return OB_JamKerja::jatuhTempo(null, $shift, $t);
+        }
+
+        return $ob->contains(fn ($uid) => OB_JamKerja::jatuhTempo((int) $uid, $shift, $t));
     }
 
     /** Hari kerja: dicentang di setting dan bukan tanggal libur. */
