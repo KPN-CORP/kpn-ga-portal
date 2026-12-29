@@ -218,6 +218,7 @@ class SettingAkses
             'hsrm'      => [['Role HSRM', 'hsrm.superadmin.access.index']],
             'budgeting' => [['Akses Budgeting', 'budgeting.akses']],
             'apartemen' => [['Kode akses Apartemen', 'apartemen.admin.access-codes']],
+            'supplies'  => SuppliesBuAkses::siap() ? [['Superadmin bisnis unit E-Supplies', 'supplies-bu.pengelola.index', ['jenis' => 'superadmin']]] : [],
             'kartunama' => [['Admin BU dan pemohon Kartu Nama', 'KN_akses.index']],
         ];
     }

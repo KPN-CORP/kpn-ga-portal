@@ -1,0 +1,1 @@
+<span class="px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap {{ \App\Models\SuppliesBu\Permintaan::WARNA[$item->status] }}">{{ \App\Models\SuppliesBu\Permintaan::STATUS[$item->status] }}</span>

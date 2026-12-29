@@ -230,6 +230,8 @@
         .bud .cs-ls li.on{background:var(--bar)}
         .bud .cs-ls li.sel{font-weight:600}
         .bud .cs-ls li.kosong{color:var(--mu);cursor:default}
+        .bud .cs-ls li small{display:block;color:var(--mu);font-size:11.5px;font-weight:400}
+        .bud .cs-ls li.grup{color:var(--mu);cursor:default;font-size:11.5px;font-weight:600;padding-top:8px}
 
         .bud .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:8px;vertical-align:1px}
         .bud details.dept{margin-bottom:18px}
@@ -769,6 +771,29 @@
           const ul=document.createElement('ul'); ul.className='cs-ls'; ul.setAttribute('role','listbox');
           w.append(inp,ul,sel); sel.tabIndex=-1;
           let li=[], aktif=-1;
+          // data-cari-url: pilihan dicari di server (untuk daftar besar), balasannya [{value,text,ket,data}]
+          const url=sel.dataset.cariUrl; let tunda=null, urutan=0;
+          const info=t=>{ul.innerHTML=''; li=[]; aktif=-1; const e=document.createElement('li'); e.className='kosong'; e.textContent=t; ul.appendChild(e)};
+          const cariServer=q=>{
+            clearTimeout(tunda); const no=++urutan, k=q.trim();
+            if(k.length<2){info('Ketik minimal 2 huruf'); return}
+            info('Mencari...');
+            tunda=setTimeout(async()=>{
+              try{
+                const res=await fetch(url+'?q='+encodeURIComponent(k),{headers:{Accept:'application/json'}});
+                if(!res.ok) throw new Error(res.status);
+                const d=await res.json();
+                if(no!==urutan || !w.classList.contains('open')) return;
+                [...sel.options].forEach(o=>{if(o.value!=='' && !o.selected) o.remove()});
+                d.forEach(x=>{
+                  if(x.value===sel.value) return;
+                  const o=new Option(x.text,x.value); o.dataset.ket=x.ket||'';
+                  Object.entries(x.data||{}).forEach(([n,v])=>{o.dataset[n]=v||''}); sel.add(o);
+                });
+                render(k);
+              }catch(err){ if(no===urutan) info('Gagal memuat data, coba ketik lagi'); }
+            },250);
+          };
           const teks=()=>{const o=sel.options[sel.selectedIndex]; return o&&o.value!==''?o.text:''};
           const sinkron=()=>{
             const kosong=[...sel.options].find(o=>o.value==='');
@@ -783,10 +808,19 @@
           const render=q=>{
             ul.innerHTML=''; li=[];
             const k=q.trim().toLowerCase();
+            let grup=null;
             [...sel.options].forEach(o=>{
               if(o.value===''){ if(k) return; }
               else if(k && !o.text.toLowerCase().includes(k)) return;
+              // Judul kelompok (optgroup) hanya tampil bila ada isinya yang cocok, dan tidak bisa dipilih
+              const g=o.parentNode.tagName==='OPTGROUP'?o.parentNode:null;
+              if(g && g!==grup){
+                const h=document.createElement('li'); h.className='grup'; h.textContent=g.label; h.setAttribute('role','presentation');
+                h.addEventListener('mousedown',ev=>ev.preventDefault()); ul.appendChild(h);
+              }
+              grup=g;
               const e=document.createElement('li'); e.textContent=o.text; e.setAttribute('role','option');
+              if(o.dataset.ket){const s=document.createElement('small'); s.textContent=o.dataset.ket; e.appendChild(s)}
               if(o.value===sel.value && o.value!=='') e.classList.add('sel');
               e.addEventListener('mousedown',ev=>{ev.preventDefault(); pilih(o.value)});
               ul.appendChild(e); li.push(e);
@@ -794,15 +828,15 @@
             if(!li.length){const e=document.createElement('li'); e.className='kosong'; e.textContent='Tidak ada yang cocok'; ul.appendChild(e)}
             soroti(k?0:-1);
           };
-          const buka=()=>{ if(inp.disabled) return; w.classList.add('open'); inp.setAttribute('aria-expanded','true'); render(''); inp.select(); };
-          const tutup=()=>{ w.classList.remove('open'); inp.setAttribute('aria-expanded','false'); sinkron(); };
+          const buka=()=>{ if(inp.disabled) return; w.classList.add('open'); inp.setAttribute('aria-expanded','true'); url?cariServer(''):render(''); inp.select(); };
+          const tutup=()=>{ w.classList.remove('open'); inp.setAttribute('aria-expanded','false'); clearTimeout(tunda); urutan++; sinkron(); };
           function pilih(v){
             const beda=sel.value!==v; sel.value=v; tutup();
             if(beda) sel.dispatchEvent(new Event('change',{bubbles:true}));
           }
           inp.addEventListener('focus',buka);
           inp.addEventListener('click',()=>{ if(!w.classList.contains('open')) buka(); });
-          inp.addEventListener('input',()=>{ w.classList.add('open'); render(inp.value); });
+          inp.addEventListener('input',()=>{ w.classList.add('open'); url?cariServer(inp.value):render(inp.value); });
           inp.addEventListener('blur',tutup);
           inp.addEventListener('keydown',e=>{
             if(e.key==='ArrowDown'){e.preventDefault(); if(!w.classList.contains('open')) buka(); else soroti(aktif+1)}
@@ -816,7 +850,7 @@
           });
           sel.addEventListener('change',sinkron);
           if(sel.form) sel.form.addEventListener('reset',()=>setTimeout(sinkron,0));
-          new MutationObserver(sinkron).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+          new MutationObserver(()=>{ if(!(url && w.classList.contains('open'))) sinkron(); }).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
           sel._cs={sinkron}; sinkron();
           return sel._cs;
         }

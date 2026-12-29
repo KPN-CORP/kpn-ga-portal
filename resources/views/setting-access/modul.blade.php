@@ -174,8 +174,8 @@
                     <h2>Diatur di halaman modul</h2>
                     <div class="row-sub" style="font-size:13px;">Anda perlu akses admin di modul tersebut untuk membukanya.</div>
                 </header>
-                @foreach($tautan as [$judul, $rute])
-                    <div class="row"><span class="row-title">{{ $judul }}</span><a class="btn" href="{{ route($rute) }}">Buka</a></div>
+                @foreach($tautan as $t)
+                    <div class="row"><span class="row-title">{{ $t[0] }}</span><a class="btn" href="{{ route($t[1], $t[2] ?? []) }}">Buka</a></div>
                 @endforeach
             </section>
         @endif

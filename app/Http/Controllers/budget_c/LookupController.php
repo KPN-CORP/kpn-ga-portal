@@ -35,15 +35,37 @@ class LookupController extends Controller
         ])->values());
     }
 
+    /** Cari karyawan HCIS (nama / NIK) untuk field form bertipe karyawan. */
+    public function karyawan(Request $r)
+    {
+        $q = trim((string) $r->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        return response()->json(HcisPegawai::cari($q)->map(fn ($p) => [
+            'value' => $p->employee_id,
+            'text' => $p->fullname . ' (' . $p->employee_id . ')',
+            'ket' => implode(' - ', array_filter([$p->office_area, $p->unit])),
+            'data' => ['area' => $p->office_area, 'unit' => $p->unit],
+        ])->values());
+    }
+
     /** Daftar BU dari api_emp_hcis.group_company. */
     public function bu()
     {
         return response()->json(HcisPegawai::daftarBu());
     }
 
-    /** Daftar PT dari api_emp_hcis.company_name, disaring per BU. */
+    /** Daftar PT dari api_emp_hcis.company_name: PT milik BU terpilih, lalu semua PT lainnya. */
     public function pt(Request $r)
     {
-        return response()->json(HcisPegawai::daftarPt($r->query('bu')));
+        $bu = $r->query('bu');
+        $milikBu = $bu ? HcisPegawai::daftarPt($bu) : [];
+
+        return response()->json([
+            'bu' => $milikBu,
+            'lain' => array_values(array_diff(HcisPegawai::daftarPt(), $milikBu)),
+        ]);
     }
 }

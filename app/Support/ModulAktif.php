@@ -25,6 +25,7 @@ class ModulAktif
     /** Alamat yang bagian dari modul lain: segmen => segmen modul induknya */
     protected const ALIAS = [
         'antaran' => 'messenger',   // halaman kurir/Antaran = bagian E-Messenger
+        'supplies-bu' => 'supplies', // E-Supplies Bisnis Unit = bagian E-Supplies
     ];
 
     public static function nama(): ?string

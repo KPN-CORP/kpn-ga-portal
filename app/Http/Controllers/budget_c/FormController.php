@@ -41,7 +41,8 @@ class FormController extends Controller
         $dataForm = $forms->mapWithKeys(fn ($f) => [$f->id => [
             'id' => $f->id, 'nama' => $f->nama, 'deskripsi' => $f->deskripsi, 'item_id' => $f->item_id,
             'pakai_ppn' => $f->pakai_ppn, 'pakai_materai' => $f->pakai_materai, 'ada_isian' => $f->isian_count > 0,
-            'fields' => $f->fields->where('aktif', true)->map(fn ($x) => [
+            'pakai_nama' => $f->fields->where('aktif', true)->contains('tipe', 'karyawan'),
+            'fields' => $f->fields->where('aktif', true)->where('tipe', '<>', 'karyawan')->map(fn ($x) => [
                 'id' => $x->id, 'label' => $x->label, 'tipe' => $x->tipe, 'pilihan' => $x->pilihan, 'wajib' => $x->wajib,
             ])->values(),
         ]]);
@@ -110,7 +111,7 @@ class FormController extends Controller
                     'aktif' => true,
                 ];
                 $fid = !empty($f['id']) ? (int) $f['id'] : null;
-                if ($fid && $ada->has($fid)) {
+                if ($fid && $ada->has($fid) && $ada[$fid]->tipe !== 'karyawan') {
                     $lama = $ada[$fid];
                     // Tipe field yang sudah punya isian tidak diubah (nilai lama bisa tidak cocok lagi)
                     if ($adaIsian) {
@@ -122,6 +123,14 @@ class FormController extends Controller
                 } else {
                     $dipakai[] = $form->fields()->create($isi)->id;
                 }
+            }
+            // Centang "memakai nama karyawan" = satu field bertipe karyawan, selalu paling atas dan wajib.
+            // Field lama (termasuk yang diarsipkan) dipakai lagi supaya isian lama tetap terhubung.
+            if ($r->boolean('pakai_nama')) {
+                $isi = ['label' => 'Nama', 'tipe' => 'karyawan', 'pilihan' => null, 'wajib' => true, 'urut' => 0, 'aktif' => true];
+                $nama = $ada->firstWhere('tipe', 'karyawan');
+                $nama ? $nama->update($isi) : $nama = $form->fields()->create($isi);
+                $dipakai[] = $nama->id;
             }
             // Field yang dibuang dari daftar: diarsipkan bila form sudah punya isian, dihapus bila belum
             foreach ($ada as $id => $fl) {

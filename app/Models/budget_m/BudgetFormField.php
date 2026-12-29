@@ -7,7 +7,13 @@ use Illuminate\Validation\Rule;
 
 class BudgetFormField extends Model
 {
-    public const TIPE = ['teks' => 'Teks', 'angka' => 'Angka', 'tanggal' => 'Tanggal', 'pilihan' => 'Pilihan'];
+    public const TIPE = ['teks' => 'Teks', 'angka' => 'Angka', 'tanggal' => 'Tanggal', 'pilihan' => 'Pilihan', 'karyawan' => 'Nama karyawan (HCIS)'];
+
+    /**
+     * Tipe karyawan: yang dikirim form adalah NIK. Nilai field = nama, data pelengkapnya disimpan di kunci "{id}_nik", dst.
+     * Pelengkap dicatat saat isian disimpan, jadi tidak berubah walau karyawan pindah area/unit.
+     */
+    public const PELENGKAP_KARYAWAN = ['nik' => 'NIK', 'area' => 'Area', 'unit' => 'Unit'];
 
     protected $table = 'budget_form_field';
     protected $fillable = ['form_id', 'label', 'tipe', 'pilihan', 'wajib', 'urut', 'aktif'];

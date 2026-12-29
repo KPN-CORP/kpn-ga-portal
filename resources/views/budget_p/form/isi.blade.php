@@ -55,7 +55,7 @@
 <table>
     <thead><tr>
         <th>Tanggal</th><th>No. dokumen</th>
-        @foreach($kolom as $k)<th>{{ $k->label }}@unless($k->aktif) <span class="lbl">(arsip)</span>@endunless</th>@endforeach
+        @foreach($kolom as $k)<th>{{ $k->label }}@unless($k->aktif) <span class="lbl">(arsip)</span>@endunless</th>@if($k->tipe === 'karyawan')<th>Area</th><th>Unit</th>@endif @endforeach
         <th class="n" title="Jumlah sebelum PPN dan materai">Jumlah<div class="lbl">sebelum PPN</div></th><th class="n">PPN</th><th class="n">Materai</th><th class="n">Total</th><th>Diinput oleh</th><th></th>
     </tr></thead>
     <tbody>
@@ -65,7 +65,8 @@
             <td>{{ $i->no_dokumen ?: '-' }}</td>
             @foreach($kolom as $k)
                 @php $v = ($i->data ?? [])[$k->id] ?? null; @endphp
-                <td @if($k->tipe === 'angka') class="n" @endif>{{ $v === null ? '-' : ($k->tipe === 'tanggal' ? (preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $v) ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y') : $v) : $v) }}</td>
+                <td @if($k->tipe === 'angka') class="n" @endif>{{ $v === null ? '-' : ($k->tipe === 'tanggal' ? (preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $v) ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y') : $v) : $v) }}@if($k->tipe === 'karyawan' && !empty($i->data[$k->id . '_nik']))<div class="lbl">{{ $i->data[$k->id . '_nik'] }}</div>@endif</td>
+                @if($k->tipe === 'karyawan')<td>{{ $i->data[$k->id . '_area'] ?? '-' }}</td><td>{{ $i->data[$k->id . '_unit'] ?? '-' }}</td>@endif
             @endforeach
             <td class="n">{{ $F::rupiah($i->dpp) }}</td>
             <td class="n">{{ $F::rupiah($i->ppn) }}</td>
@@ -112,9 +113,14 @@
                     @if($f->tipe === 'angka')<input type="number" step="any" name="f[{{ $f->id }}]" id="f-{{ $f->id }}" {{ $f->wajib ? 'required' : '' }}>
                     @elseif($f->tipe === 'tanggal')<input type="date" name="f[{{ $f->id }}]" id="f-{{ $f->id }}" {{ $f->wajib ? 'required' : '' }}>
                     @elseif($f->tipe === 'pilihan')<select name="f[{{ $f->id }}]" id="f-{{ $f->id }}" {{ $f->wajib ? 'required' : '' }}><option value="">- Pilih -</option>@foreach($f->opsi() as $o)<option>{{ $o }}</option>@endforeach</select>
+                    @elseif($f->tipe === 'karyawan')<select name="f[{{ $f->id }}]" id="f-{{ $f->id }}" data-cari data-cari-url="{{ route('budgeting.lookup.karyawan') }}" onchange="isiKaryawan({{ $f->id }})" {{ $f->wajib ? 'required' : '' }}><option value="">Ketik nama atau NIK</option></select>
                     @else<input name="f[{{ $f->id }}]" id="f-{{ $f->id }}" maxlength="255" {{ $f->wajib ? 'required' : '' }}>
                     @endif
                 </label>
+                @if($f->tipe === 'karyawan')
+                    <label><span>Area (otomatis)</span><input id="f-{{ $f->id }}-area" readonly tabindex="-1" placeholder="Terisi setelah nama dipilih" style="background:var(--bg)"></label>
+                    <label><span>Unit (otomatis)</span><input id="f-{{ $f->id }}-unit" readonly tabindex="-1" placeholder="Terisi setelah nama dipilih" style="background:var(--bg)"></label>
+                @endif
             @endforeach
             <label><span>Jumlah (Rp)</span><input type="number" step="any" min="0" name="dpp" id="is-dpp" required oninput="hitungIsi()"></label>
         </div>
@@ -142,7 +148,7 @@
 @push('scripts')
 @if(!empty($bisaIsi))
 <script>
-const PPN_PERSEN = @json((float) $ppnPersen), MATERAI = @json((float) $materai), FIELD_IDS = @json($fieldAktif->pluck('id'));
+const PPN_PERSEN = @json((float) $ppnPersen), MATERAI = @json((float) $materai), FIELD_IDS = @json($fieldAktif->pluck('id')), KARYAWAN_IDS = @json($fieldAktif->where('tipe', 'karyawan')->pluck('id')->values());
 const ie = id => document.getElementById(id);
 let isiLama = null;   // saat ubah: tarif dan materai tersimpan dipakai kembali (sama seperti server)
 function hitungIsi(){
@@ -155,6 +161,11 @@ function hitungIsi(){
   ie('l-ppn').textContent = persen > 0 ? 'PPN ' + persen + '%' : 'PPN';
   ie('v-total').textContent = rp(dpp + ppn + mat);
 }
+/* Area dan unit hanya ditampilkan di sini; yang disimpan diambil server dari HCIS berdasarkan NIK */
+function isiKaryawan(id){
+  const o = ie('f-' + id).selectedOptions[0];
+  ie('f-' + id + '-area').value = (o && o.dataset.area) || ''; ie('f-' + id + '-unit').value = (o && o.dataset.unit) || '';
+}
 function isianBaru(){
   isiLama = null; ie('is-form').reset(); ie('is-id').value = ''; ie('is-judul').textContent = 'Catat invoice';
   ie('is-tanggal').value = new Date().toISOString().slice(0, 10);
@@ -164,7 +175,15 @@ function isianEdit(btn){
   const d = JSON.parse(btn.dataset.isi); isiLama = d;
   ie('is-form').reset(); ie('is-judul').textContent = 'Ubah invoice'; ie('is-id').value = d.id;
   ie('is-tanggal').value = d.tanggal; ie('is-no').value = d.no_dokumen || ''; ie('is-dpp').value = d.dpp;
-  FIELD_IDS.forEach(id => { const e = ie('f-' + id); if(e) e.value = (d.data && d.data[id] != null) ? d.data[id] : ''; });
+  KARYAWAN_IDS.forEach(id => {
+    const s = ie('f-' + id), x = d.data || {}, nik = x[id + '_nik'];
+    if(nik){
+      [...s.options].filter(o => o.value === nik).forEach(o => o.remove());
+      const o = new Option(x[id] + ' (' + nik + ')', nik); o.dataset.area = x[id + '_area'] || ''; o.dataset.unit = x[id + '_unit'] || ''; s.add(o);
+    }
+    s.value = nik || ''; isiKaryawan(id); csSync(s);
+  });
+  FIELD_IDS.filter(id => !KARYAWAN_IDS.includes(id)).forEach(id => { const e = ie('f-' + id); if(e) e.value = (d.data && d.data[id] != null) ? d.data[id] : ''; });
   if(ie('is-ppn')) ie('is-ppn').checked = !!d.kena_ppn;
   if(ie('is-materai')) ie('is-materai').checked = !!d.kena_materai;
   hitungIsi(); buka('modal-isi');

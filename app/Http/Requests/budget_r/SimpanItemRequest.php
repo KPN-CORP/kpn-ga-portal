@@ -56,8 +56,12 @@ class SimpanItemRequest extends FormRequest
             }
             $user = $this->user();
 
-            if (!HcisPegawai::pasanganAda($this->input('bu'), $this->input('pt'))) {
-                $v->errors()->add('pt', 'Kombinasi BU dan PT tidak ditemukan di data HCIS.');
+            // Semua PT boleh dipakai untuk semua BU; cukup pastikan keduanya ada di HCIS.
+            if (!HcisPegawai::buAda($this->input('bu'))) {
+                $v->errors()->add('bu', 'BU tidak ditemukan di data HCIS.');
+            }
+            if (!HcisPegawai::ptAda($this->input('pt'))) {
+                $v->errors()->add('pt', 'PT tidak ditemukan di data HCIS.');
             }
 
             // Pemilik item: Dept Head selalu dirinya sendiri; Admin wajib memilih Dept Head aktif.

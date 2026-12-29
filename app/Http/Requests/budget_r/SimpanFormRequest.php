@@ -22,6 +22,7 @@ class SimpanFormRequest extends FormRequest
             'item_id' => ['required', 'integer', 'exists:budget_item,id'],
             'pakai_ppn' => ['nullable', 'boolean'],
             'pakai_materai' => ['nullable', 'boolean'],
+            'pakai_nama' => ['nullable', 'boolean'],
             'fields' => ['nullable', 'array', 'max:30'],
             'fields.*.id' => ['nullable', 'integer'],
             'fields.*.label' => ['required', 'string', 'max:60'],
@@ -52,6 +53,9 @@ class SimpanFormRequest extends FormRequest
 
                 if (in_array($k, ['tanggal', 'no dokumen', 'nomor dokumen', 'dpp', 'ppn', 'materai', 'total'], true)) {
                     $v->errors()->add("fields.$i.label", 'Nama field "' . $f['label'] . '" sudah tersedia otomatis di form. Pakai nama lain.');
+                }
+                if ($k === 'nama' && $this->boolean('pakai_nama')) {
+                    $v->errors()->add("fields.$i.label", 'Field "' . $f['label'] . '" sudah tersedia karena form ini memakai nama karyawan. Hapus field itu atau pakai nama lain.');
                 }
                 if (($f['tipe'] ?? '') === 'pilihan') {
                     $opsi = array_filter(array_map('trim', preg_split('/\R/', (string) ($f['pilihan'] ?? ''))));
