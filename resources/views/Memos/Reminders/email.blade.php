@@ -10,5 +10,5 @@
         @endforeach
     </table>
     <p style="margin:20px 0"><a href="{{ $url }}/memo-reminders" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Lihat pengingat</a></p>
-    <p style="color:#6b7280;font-size:12px">Email otomatis dari GA Portal, sesuai pengingat yang Anda pasang sendiri. Kalau sudah dikerjakan, tandai selesai di halaman Pengingat.</p>
+    <p style="color:#6b7280;font-size:12px">Anda menerima email ini sesuai pengingat yang Anda pasang sendiri. Kalau sudah dikerjakan, tandai selesai di halaman Pengingat.<br>Email otomatis dari GA Portal. Mohon tidak membalas.<br>&copy; {{ date('Y') }} GA Portal</p>
 </div>
