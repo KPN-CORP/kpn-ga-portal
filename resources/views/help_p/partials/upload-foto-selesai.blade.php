@@ -1,9 +1,9 @@
 <div class="bg-white rounded-lg border border-gray-200 p-4">
     <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
-        <i class="fas fa-camera text-green-600 mr-2"></i> Upload Foto Hasil Pekerjaan
+        <i class="fas fa-check-circle text-green-600 mr-2"></i> Selesaikan Tiket
     </h3>
     
-    <form action="{{ route('help.proses.upload-foto-selesai', $tiket) }}" 
+    <form action="{{ route('help.proses.complete', $tiket) }}" 
           method="POST" 
           enctype="multipart/form-data" 
           class="space-y-3"
@@ -26,7 +26,7 @@
                     class="inline-flex items-center px-4 py-2 bg-green-50 hover:bg-green-100 text-green-700 font-medium rounded-lg border border-green-200 transition-colors">
                 <i class="fas fa-plus mr-2"></i> Pilih Foto
             </button>
-            <p class="text-xs text-gray-500 mt-2">Format: JPG, PNG (maks. 5MB per file)</p>
+            <p class="text-xs text-gray-500 mt-2">Format: JPG, PNG (maks. 5MB per file), opsional</p>
             
             <!-- INDIKATOR FILE TERLAMPIR -->
             <div id="fileIndicator" class="mt-2 text-sm font-medium text-green-600 hidden"></div>
@@ -41,18 +41,34 @@
             </label>
             <textarea name="keterangan" 
                       rows="2"
+                      maxlength="255"
                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm resize-none"
-                      placeholder="Misal: Sudah diperbaiki, sudah dibersihkan, dll..."></textarea>
+                      placeholder="Misal: Sudah diperbaiki, sudah dibersihkan, dll...">{{ old('keterangan') }}</textarea>
         </div>
         
-        <button type="submit" 
+        <button type="button"
+                onclick="confirmComplete(this)"
                 class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
-            <i class="fas fa-upload mr-2"></i> Upload Foto Hasil
+            <i class="fas fa-check-circle mr-2"></i> Selesaikan &amp; Tutup Tiket
+        </button>
+
+        {{-- Pekerjaan belum selesai: hanya menyimpan foto, status tiket tidak berubah --}}
+        <button type="submit"
+                formaction="{{ route('help.proses.upload-foto-selesai', $tiket) }}"
+                onclick="return cekFotoDipilih()"
+                class="w-full text-center text-sm text-gray-500 hover:text-gray-700 underline py-1">
+            Simpan foto saja (tiket belum ditutup)
         </button>
     </form>
 </div>
 
 <script>
+window.cekFotoDipilih = function() {
+    if (document.getElementById('foto_hasil').files.length > 0) return true;
+    Swal.fire({ icon: 'warning', title: 'Belum ada foto', text: 'Pilih foto terlebih dahulu.', confirmButtonColor: '#f59e0b' });
+    return false;
+};
+
 // ==================== FUNGSI PREVIEW FOTO (DIPANGGIL SAAT ONCHANGE) ====================
 window.previewFotoFiles = function(input) {
     const fileIndicator = document.getElementById('fileIndicator');

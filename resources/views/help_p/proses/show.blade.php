@@ -162,7 +162,6 @@
                 $showUploadForm = ($tiket->status === 'ON_PROCESS' && $isAssigned);
                 $showWaitingForm = ($tiket->status === 'ON_PROCESS' && $isAssigned);
                 $showResumeForm = ($tiket->status === 'WAITING' && $isAssigned);
-                $showCompleteButton = ($tiket->status === 'ON_PROCESS' && $isAssigned);
                 $showTransferButton = (in_array($tiket->status, ['ON_PROCESS', 'WAITING']) && $isAssigned);
 
                 $hasFullAccess = $currentUser && $currentUser->hasFullGaHelpAccess();
@@ -184,18 +183,6 @@
                                     onclick="takeTicket()"
                                     class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors">
                                 <i class="fas fa-hand-paper mr-2"></i> Ambil Tiket
-                            </button>
-                        </form>
-                    @endif
-
-                    @if($showCompleteButton)
-                        <form action="{{ route('help.proses.complete', $tiket) }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="catatan" value="Tiket telah diselesaikan oleh petugas.">
-                            <button type="button"
-                                    onclick="confirmComplete(this)"
-                                    class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
-                                <i class="fas fa-check-circle mr-2"></i> Selesaikan &amp; Tutup Tiket
                             </button>
                         </form>
                     @endif
@@ -612,9 +599,10 @@
     };
 
     window.confirmComplete = function(button) {
+        const jumlahFoto = document.getElementById('foto_hasil').files.length;
         Swal.fire({
             title: 'Selesaikan Tiket',
-            text: 'Apakah Anda yakin?',
+            text: (jumlahFoto ? jumlahFoto + ' foto akan disimpan' : 'Tanpa foto baru') + ' dan tiket langsung ditutup. Lanjutkan?',
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Ya, Selesaikan',
@@ -622,6 +610,7 @@
             confirmButtonColor: '#22c55e',
         }).then((result) => {
             if (result.isConfirmed) {
+                button.disabled = true;
                 button.closest('form').submit();
             }
         });
