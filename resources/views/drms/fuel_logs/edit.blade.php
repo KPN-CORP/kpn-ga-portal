@@ -140,6 +140,7 @@
                     <span class="text-red-500">*</span>
                 @endif
             </label>
+            @include('drms.partials.contoh_foto', ['jenis' => 'dashboard'])
             <input type="file" name="photo_dashboard_after" accept="image/*" capture="environment"
                    @if($mustFill) required @endif
                    class="w-full border rounded px-3 py-2 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
@@ -169,6 +170,7 @@
                 $receiptVehicle = $vehicles->firstWhere('id', old('vehicle_id', $log->vehicle_id));
                 $receiptIsElectric = strtolower((string) optional($receiptVehicle)->fuel_type) === 'listrik';
             @endphp
+            @include('drms.partials.contoh_foto', ['jenis' => 'struk'])
             {{-- Kendaraan listrik: struk boleh dari galeri (tanpa capture). Lainnya: wajib kamera. --}}
             <input type="file" id="receipt_file" name="receipt_file" accept="image/*"
                    @if(!$receiptIsElectric) capture="environment" @endif

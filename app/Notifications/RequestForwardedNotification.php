@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Models\Drms\DriverRequest;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class RequestForwardedNotification extends Notification
@@ -38,37 +37,8 @@ class RequestForwardedNotification extends Notification
      */
     public function via($notifiable)
     {
-        return ['mail', 'database'];
-    }
-
-    /**
-     * Get the mail representation of the notification.
-     *
-     * @param mixed $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
-     */
-    public function toMail($notifiable)
-    {
-        $url = url("/drms/approval/admin/{$this->driverRequest->id}/edit");
-
-        $mail = (new MailMessage)
-            ->subject("Permintaan Driver Dialihkan - {$this->driverRequest->request_no}")
-            ->greeting("Halo {$notifiable->name},")
-            ->line("Permintaan driver dengan nomor **{$this->driverRequest->request_no}** telah dialihkan oleh **{$this->forwardedBy->name}** ke Business Unit Anda.")
-            ->line("Rincian permintaan:")
-            ->line("- Pemohon: {$this->driverRequest->requester->name}")
-            ->line("- Tanggal Penggunaan: " . optional($this->driverRequest->usage_date)->format('d/m/Y'))
-            ->line("- Tujuan: {$this->driverRequest->destination}");
-
-        if ($this->note) {
-            $mail->line("**Catatan dari pengirim:** {$this->note}");
-        }
-
-        $mail->action('Proses Permintaan', $url)
-            ->line("Harap segera memproses permintaan ini di menu Approval Admin.")
-            ->salutation("Email otomatis dari GA Portal. Mohon tidak membalas.");
-
-        return $mail;
+        // Email dikirim cron_email/cron_drms.php (bagian "dialihkan"), yang membaca penerima dan catatan dari notifikasi ini
+        return ['database'];
     }
 
     /**

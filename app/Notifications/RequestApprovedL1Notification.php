@@ -25,7 +25,7 @@ class RequestApprovedL1Notification extends Notification
     public function toArray($notifiable)
     {
         return [
-            'message' => 'Permintaan driver telah disetujui atasan, perlu diproses admin.',
+            'message' => 'Permintaan transportasi telah disetujui atasan, perlu diproses admin.',
             'request_id' => $this->driverRequest->id,
             'url' => route('drms.approval.admin.index'),
         ];

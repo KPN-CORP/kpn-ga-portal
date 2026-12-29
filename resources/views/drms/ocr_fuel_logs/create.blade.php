@@ -207,6 +207,11 @@
                     @endif
                 </label>
 
+                @include('drms.partials.contoh_foto', [
+                    'jenis'   => $pf['key'] === 'receipt_file' ? 'struk' : 'dashboard',
+                    'ringkas' => $pf['key'] === 'photo_dashboard_after',
+                ])
+
                 <div class="flex items-center gap-3">
 
                     {{-- Tombol Kamera (mobile) --}}

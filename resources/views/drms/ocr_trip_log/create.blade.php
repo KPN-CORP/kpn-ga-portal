@@ -85,6 +85,9 @@
         {{-- FOTO SPEEDOMETER --}}
         <div class="bg-gray-50 p-4 rounded-xl mb-6">
             <h3 class="font-semibold text-gray-700 mb-3">📸 Foto Speedometer</h3>
+            @if(!$isLocked)
+                @include('drms.partials.contoh_foto', ['jenis' => 'dashboard', 'indikator' => false])
+            @endif
             @php
                 // Foto Sebelum diambil otomatis dari foto Sesudah trip sebelumnya
                 // (kendaraan yang sama), supaya driver tidak perlu foto ulang

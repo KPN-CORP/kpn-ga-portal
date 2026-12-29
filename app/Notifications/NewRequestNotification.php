@@ -25,7 +25,7 @@ class NewRequestNotification extends Notification
     public function toArray($notifiable)
     {
         return [
-            'message' => 'Permintaan driver baru dari ' . $this->driverRequest->requester->name,
+            'message' => 'Permintaan transportasi baru dari ' . $this->driverRequest->requester->name,
             'request_id' => $this->driverRequest->id,
             'url' => route('drms.approval.l1.index'),
         ];
