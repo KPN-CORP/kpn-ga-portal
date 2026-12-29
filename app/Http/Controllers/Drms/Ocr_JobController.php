@@ -23,6 +23,7 @@ class Ocr_JobController extends Controller
             'kind'         => 'required|in:odometer,receipt',
             'vehicle_id'   => 'nullable|integer|exists:drms_vehicles,id',
             'filling_date' => 'nullable|date',
+            'form'         => 'nullable|in:trip,fuel',
         ]);
 
         $kind      = $request->input('kind');
@@ -30,6 +31,9 @@ class Ocr_JobController extends Controller
 
         // Konteks untuk worker: km terakhir kendaraan (dipakai memilih angka yang masuk akal).
         $context = [];
+        if ($request->filled('form')) {
+            $context['form'] = $request->input('form'); // asal foto, ditampilkan di Monitor OCR
+        }
         if ($kind === 'odometer' && $vehicleId) {
             $b = FuelLog::odometerBounds((int) $vehicleId, $request->input('filling_date') ?: now()->toDateString());
             if ($b['min'] !== null) {

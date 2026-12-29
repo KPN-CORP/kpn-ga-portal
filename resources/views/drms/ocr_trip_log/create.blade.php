@@ -179,7 +179,7 @@
     var hint = OcrFoto.hint, run = OcrFoto.run, alasan = OcrFoto.alasan;
     // Kendaraan perjalanan ini, supaya hasil baca bisa dibandingkan dengan km terakhirnya.
     // Tanggal = sehari sebelum berangkat: pengisian BBM di tengah perjalanan tidak ikut jadi pembanding.
-    var KONTEKS = @json(['vehicle_id' => $request->vehicle_id, 'filling_date' => optional($request->usage_date)->copy()?->subDay()->toDateString()]);
+    var KONTEKS = @json(['form' => 'trip', 'vehicle_id' => $request->vehicle_id, 'filling_date' => optional($request->usage_date)->copy()?->subDay()->toDateString()]);
     var BIG_JUMP      = 3000;    // selisih km finish - start di atas ini diberi peringatan
 
     function field(name) { return document.querySelector('input[name="' + name + '"]'); }

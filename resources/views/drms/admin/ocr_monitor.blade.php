@@ -11,8 +11,8 @@
     ][$status[0]];
     // Label penilaian per foto (kode dari Ocr_Job::penilaian())
     $label = [
-        'benar'  => ['Akurat', 'bg-green-100 text-green-700'],
-        'beda'   => ['Berbeda', 'bg-red-100 text-red-700'],
+        'benar'  => ['Cocok', 'bg-green-100 text-green-700'],
+        'beda'   => ['Input Driver Berbeda', 'bg-orange-100 text-orange-700'],
         'kosong' => ['Tidak Terbaca', 'bg-yellow-100 text-yellow-700'],
         'cek'    => ['Perlu Ditinjau', 'bg-orange-100 text-orange-700'],
         'gagal'  => ['Gagal Dibaca', 'bg-red-100 text-red-700'],
@@ -21,8 +21,8 @@
     ];
     // Kartu ringkasan & filter: [judul, penjelasan singkat, warna angka]
     $kartu = [
-        'benar'  => ['OCR Akurat', 'Hasil OCR sama dengan submit driver', 'text-green-600'],
-        'beda'   => ['OCR Berbeda', 'Hasil OCR tidak sama dengan submit driver', 'text-red-600'],
+        'benar'  => ['OCR Cocok', 'Hasil OCR cocok dengan input driver', 'text-green-600'],
+        'beda'   => ['Input Driver Berbeda', 'Input driver tidak sama dengan hasil OCR, cek fotonya', 'text-orange-600'],
         'kosong' => ['OCR Tidak Terbaca', 'OCR tidak menemukan angka di foto', 'text-yellow-600'],
         'cek'    => ['OCR Perlu Ditinjau', 'Angka OCR terbaca, tetapi tidak wajar', 'text-orange-600'],
         'gagal'  => ['OCR Gagal Dibaca', 'Terjadi kendala teknis saat OCR membaca', 'text-red-600'],
@@ -35,14 +35,21 @@
     }
     // Label hasil baca AI per foto (kode dari Ocr_Job::penilaianAi())
     $labelAi = [
-        'benar'      => ['Akurat', 'bg-green-100 text-green-700'],
-        'beda'       => ['Berbeda', 'bg-red-100 text-red-700'],
+        'benar'      => ['Cocok', 'bg-green-100 text-green-700'],
+        'beda'       => ['Input Driver Berbeda', 'bg-orange-100 text-orange-700'],
         'kosong'     => ['Tidak Terbaca', 'bg-yellow-100 text-yellow-700'],
         'tanpa'      => ['Tanpa Pembanding', 'bg-slate-100 text-slate-700'],
         'proses'     => ['Sedang Dibaca', 'bg-gray-100 text-gray-700'],
         'belum'      => ['Menunggu Giliran', 'bg-gray-100 text-gray-500'],
         'gagal'      => ['Gagal Dibaca', 'bg-red-100 text-red-700'],
         'tanpa_foto' => ['Foto Tidak Tersedia', 'bg-gray-100 text-gray-500'],
+    ];
+    // Asal foto (kode dari Ocr_Job::asalForm())
+    $labelAsal = [
+        'trip'    => ['Log Perjalanan', 'bg-blue-100 text-blue-800'],
+        'bbm'     => ['Pengisian BBM', 'bg-slate-100 text-slate-700'],
+        'charger' => ['Pengisian Charger', 'bg-teal-100 text-teal-700'],
+        'isi'     => ['Pengisian BBM/Charger', 'bg-slate-100 text-slate-700'],
     ];
     $peran = ['start' => 'Km awal', 'finish' => 'Km akhir', 'sesudah' => 'Sesudah isi', 'struk' => 'Struk'];
     $angka = fn ($v, $d = 0) => rtrim(rtrim(number_format($v, $d, ',', '.'), $d ? '0' : ''), ',');
@@ -155,37 +162,37 @@
         @else
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
                 <div>
-                    <p class="text-xs font-semibold text-gray-700">OCR Akurat</p>
+                    <p class="text-xs font-semibold text-gray-700">OCR Cocok</p>
                     <p class="text-2xl font-bold text-blue-700">{{ $ra['ocrPersen'] }}%</p>
                     <p class="text-xs text-gray-500">{{ $ra['ocrBenar'] }} dari {{ $ra['banding'] }} foto yang sama</p>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold text-gray-700">QWEN Akurat</p>
+                    <p class="text-xs font-semibold text-gray-700">QWEN Cocok</p>
                     <p class="text-2xl font-bold text-purple-700">{{ $ra['aiPersen'] }}%</p>
                     <p class="text-xs text-gray-500">{{ $ra['aiBenar'] }} dari {{ $ra['banding'] }} foto yang sama</p>
                 </div>
                 <div>
                     <p class="text-xs font-semibold text-gray-700">OCR + QWEN</p>
                     <p class="text-2xl font-bold text-green-700">{{ $ra['bersama'] }}%</p>
-                    <p class="text-xs text-gray-500">Benar oleh salah satu (QWEN sebagai cadangan OCR)</p>
+                    <p class="text-xs text-gray-500">Minimal salah satu cocok dengan input driver</p>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold text-gray-700">Diselamatkan QWEN</p>
+                    <p class="text-xs font-semibold text-gray-700">Terbantu QWEN</p>
                     <p class="text-2xl font-bold text-green-700">{{ $ra['diselamatkan'] }}</p>
-                    <p class="text-xs text-gray-500">dari {{ $ra['ocrGagal'] }} foto yang OCR-nya tidak terbaca / berbeda</p>
+                    <p class="text-xs text-gray-500">dari {{ $ra['ocrGagal'] }} foto yang OCR-nya tidak terbaca / beda, tetapi QWEN sama dengan driver</p>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold text-gray-700">QWEN Salah tapi Lolos Cek</p>
-                    <p class="text-2xl font-bold text-red-600">{{ $ra['salahLolos'] }}</p>
-                    <p class="text-xs text-gray-500">Akan salah terisi bila QWEN dipakai mengisi form</p>
+                    <p class="text-xs font-semibold text-gray-700">QWEN Beda tapi Lolos Cek</p>
+                    <p class="text-2xl font-bold text-orange-600">{{ $ra['salahLolos'] }}</p>
+                    <p class="text-xs text-gray-500">Angkanya wajar tetapi beda dengan driver, cek fotonya</p>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold text-gray-700">Kemungkinan Driver Salah Ketik</p>
+                    <p class="text-xs font-semibold text-gray-700">Kemungkinan Driver Salah Input</p>
                     <p class="text-2xl font-bold text-orange-600">{{ $ra['driverSalah'] }}</p>
                     <p class="text-xs text-gray-500">OCR dan QWEN membaca angka sama, berbeda dari driver</p>
                 </div>
             </div>
-            <p class="text-xs text-gray-500 mt-3">Semua persentase dihitung dari {{ $ra['banding'] }} foto yang sama: sudah dibaca OCR dan QWEN, dan punya submit driver sebagai pembanding. Submit driver dianggap benar, padahal driver juga bisa salah ketik.</p>
+            <p class="text-xs text-gray-500 mt-3">Semua persentase dihitung dari {{ $ra['banding'] }} foto yang sama: sudah dibaca OCR dan QWEN, dan punya submit driver sebagai pembanding. Persentase ini menunjukkan kecocokan dengan driver, bukan ketepatan membaca foto, karena driver juga bisa salah input.</p>
         @endif
     </div>
 
@@ -219,6 +226,8 @@
                             @else
                                 <div class="text-xs text-gray-400">{{ isset($j->context['isian']) ? 'Foto sudah diganti atau dihapus' : 'Foto tidak disimpan' }}</div>
                             @endif
+                            @php $asal = $labelAsal[$j->asalForm()] ?? ['Asal form tidak tercatat', 'bg-gray-100 text-gray-500']; @endphp
+                            <div class="mt-1"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium {{ $asal[1] }}">{{ $asal[0] }}</span></div>
                             <div class="text-xs text-gray-500 mt-1">{{ $j->kind === 'odometer' ? 'Odometer' : 'Struk' }}@if($j->kind === 'odometer' && isset($j->context['isian'])) · {{ $peran[$j->context['isian']['peran']] ?? '' }}@endif</div>
                         </td>
                         <td class="px-4 py-3">
@@ -332,9 +341,9 @@
     <div class="mt-4">{{ $daftar->links() }}</div>
     <div class="text-xs text-gray-500 mt-4 space-y-1">
         <p>Kolom <strong>Penilaian</strong> punya dua bagian: <strong>OCR</strong> dan <strong>QWEN</strong>, masing-masing dibandingkan dengan submit driver dengan aturan yang sama.</p>
-        <p><strong>Akurat</strong> berarti angka hasil baca sama dengan submit driver; selisih sangat kecil (misalnya pembulatan) tetap dianggap sama.</p>
-        <p><strong>Berbeda</strong> belum tentu kesalahan pembaca: bisa juga driver salah ketik. Bila OCR dan QWEN membaca angka yang sama tetapi berbeda dari driver, kemungkinan besar driver yang salah ketik.</p>
-        <p>Driver bisa langsung memakai saran OCR tanpa memeriksanya, jadi hasil <strong>OCR Akurat</strong> tetap perlu dicocokkan dengan foto bila ragu. QWEN tidak bisa terpengaruh hal ini karena hasilnya tidak pernah ditampilkan ke driver.</p>
+        <p><strong>Cocok</strong> berarti angka hasil baca sama dengan input driver; selisih sangat kecil (misalnya pembulatan) tetap dianggap sama.</p>
+        <p><strong>Input Driver Berbeda</strong> berarti input driver tidak sama dengan hasil baca: bisa driver salah input, bisa juga salah baca. Cocokkan dengan foto. Bila OCR dan QWEN membaca angka yang sama tetapi berbeda dari driver, kemungkinan besar driver yang salah input.</p>
+        <p>Driver bisa langsung memakai saran OCR tanpa memeriksanya, jadi hasil <strong>Cocok</strong> tetap perlu dicocokkan dengan foto bila ragu. QWEN tidak bisa terpengaruh hal ini karena hasilnya tidak pernah ditampilkan ke driver.</p>
         <p><strong>Hasil Baca QWEN</strong> adalah pembaca ketiga untuk evaluasi: QWEN membaca foto yang sama setelah OCR, tanpa diberi tahu km terakhir maupun submit driver, lalu hasilnya dibandingkan dengan submit driver. Hasil QWEN tidak mengisi form dan tidak mengubah data.</p>
     </div>
 </div>
