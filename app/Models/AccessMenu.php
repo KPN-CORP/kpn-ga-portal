@@ -51,6 +51,8 @@ class AccessMenu extends Model
         'OB_superadmin',  // Monitoring OB: data master & akses
         'hsrm_data_ganda', // HSRM: halaman Duplicate Data (cek & hapus data dobel)
         'supplies_grafik', // Supplies: halaman Grafik Laporan
+        'supplies_bu_user',  // E-Supplies Bisnis Unit: mengajukan
+        'supplies_bu_pusat', // E-Supplies Bisnis Unit: superadmin GA (lihat semua unit, tunjuk superadmin unit)
         'KN_user',        // Kartu Nama: mengajukan
         'KN_admin',       // Kartu Nama: admin BU (BU-nya di KN_akses_bu)
         'KN_superadmin',  // Kartu Nama: semua BU & menunjuk admin
@@ -98,6 +100,8 @@ class AccessMenu extends Model
         'OB_superadmin' => 'boolean',
         'hsrm_data_ganda' => 'boolean',
         'supplies_grafik' => 'boolean',
+        'supplies_bu_user' => 'boolean',
+        'supplies_bu_pusat' => 'boolean',
         'KN_user' => 'boolean',
         'KN_admin' => 'boolean',
         'KN_superadmin' => 'boolean',

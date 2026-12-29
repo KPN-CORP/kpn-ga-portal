@@ -23,7 +23,7 @@ class SettingAccessModulController extends Controller
         $tautan = SettingAkses::tautan();
 
         // Hanya modul yang punya isi di tab ini, urutan mengikuti SettingAkses::MODUL
-        $punyaIsi = array_merge(array_column($daftar, 'modul'), array_keys($tautan));
+        $punyaIsi = array_merge(array_column($daftar, 'modul'), array_keys(array_filter($tautan)));
         $modul    = array_filter(SettingAkses::MODUL, fn ($k) => in_array($k, $punyaIsi, true), ARRAY_FILTER_USE_KEY);
 
         $aktif = (string) $request->query('m', '');

@@ -72,6 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'ga.agent' => \App\Http\Middleware\GaAgentToken::class,
             'OB_access' => \App\Http\Middleware\OB_AccessMiddleware::class,
             'KN_access' => \App\Http\Middleware\KN_AccessMiddleware::class,
+            'supplies_bu.access' => \App\Http\Middleware\SuppliesBuAccess::class,
         ]);
 
         // Middleware groups
