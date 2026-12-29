@@ -25,7 +25,7 @@ class RequestApprovedAdminNotification extends Notification
     public function toArray($notifiable)
     {
         $type = $this->driverRequest->transport_type;
-        $message = "Permintaan driver Anda telah diproses. ";
+        $message = "Permintaan transportasi Anda telah diproses. ";
         if ($type === 'company_driver') {
             $message .= "Driver: {$this->driverRequest->driver->name}, Kendaraan: {$this->driverRequest->vehicle->plate_number}.";
         } elseif ($type === 'voucher') {

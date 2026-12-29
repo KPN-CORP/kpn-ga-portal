@@ -861,7 +861,7 @@ class AppAdminController extends Controller
 
             DB::commit();
             return redirect()->route('drms.approval.admin.index')
-                ->with('success', 'Permintaan driver ditolak.');
+                ->with('success', 'Permintaan transportasi ditolak.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors('Terjadi kesalahan: ' . $e->getMessage());

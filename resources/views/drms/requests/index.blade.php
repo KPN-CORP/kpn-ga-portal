@@ -292,7 +292,7 @@
             {{-- HEADER --}}
             <div class="flex items-start justify-between gap-4 px-5 pt-5 pb-4 border-b soft-border-bottom">
                 <div>
-                    <h3 class="text-lg font-semibold text-slate-800">Buat Permintaan Driver</h3>
+                    <h3 class="text-lg font-semibold text-slate-800">Buat Permintaan Transportasi</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Isi data perjalanan, lalu ajukan ke atasan</p>
                 </div>
                 <button type="button" @click="createModalOpen = false"

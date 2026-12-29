@@ -52,9 +52,9 @@ class RequestForwardedNotification extends Notification
         $url = url("/drms/approval/admin/{$this->driverRequest->id}/edit");
 
         $mail = (new MailMessage)
-            ->subject("Permintaan Driver Dialihkan - {$this->driverRequest->request_no}")
+            ->subject("Permintaan Transportasi Dialihkan - {$this->driverRequest->request_no}")
             ->greeting("Halo {$notifiable->name},")
-            ->line("Permintaan driver dengan nomor **{$this->driverRequest->request_no}** telah dialihkan oleh **{$this->forwardedBy->name}** ke Business Unit Anda.")
+            ->line("Permintaan transportasi dengan nomor **{$this->driverRequest->request_no}** telah dialihkan oleh **{$this->forwardedBy->name}** ke Business Unit Anda.")
             ->line("Rincian permintaan:")
             ->line("- Pemohon: {$this->driverRequest->requester->name}")
             ->line("- Tanggal Penggunaan: " . optional($this->driverRequest->usage_date)->format('d/m/Y'))
