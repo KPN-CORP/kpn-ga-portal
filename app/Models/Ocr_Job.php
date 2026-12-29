@@ -203,6 +203,27 @@ class Ocr_Job extends Model
     }
 
     /**
+     * Asal foto: trip (log perjalanan) | bbm | charger | isi (BBM atau charger, jenis kendaraan tidak diketahui) |
+     * null (foto lama yang tidak dikirim, form asalnya tidak tercatat).
+     */
+    public function asalForm(): ?string
+    {
+        $form = $this->context['isian']['log'] ?? $this->context['form'] ?? ($this->kind === 'receipt' ? 'fuel' : null);
+        if ($form !== 'fuel') {
+            return $form;
+        }
+
+        // Jenis kendaraan lebih pasti daripada hasil baca struk
+        $jenis = strtolower(trim((string) $this->vehicle?->fuel_type));
+        if ($jenis !== '') {
+            return $jenis === 'listrik' ? 'charger' : 'bbm';
+        }
+        $r = $this->result ?? [];
+
+        return isset($r['kwh']) ? 'charger' : (isset($r['liters']) ? 'bbm' : 'isi');
+    }
+
+    /**
      * Penilaian hasil baca untuk Monitor OCR. Satu foto hanya punya satu kode:
      * antre | gagal | benar (sama dengan isian driver) | beda (driver mengisi angka lain) |
      * kosong (ada yang tidak terbaca) | cek (tidak wajar, belum ada pembanding) | belum (wajar, belum ada pembanding).
@@ -326,7 +347,7 @@ class Ocr_Job extends Model
         }
         if (! array_filter($angka, fn ($v) => $v !== null && $v > 0)) {
             return $hasil('kosong', ['catatan' => ($nilaiOcr['kode'] ?? null) === 'benar'
-                ? 'QWEN tidak menemukan angka di foto, OCR benar.'
+                ? 'QWEN tidak menemukan angka di foto, OCR sama dengan submit driver.'
                 : 'QWEN tidak menemukan angka di foto.']);
         }
 
@@ -377,8 +398,8 @@ class Ocr_Job extends Model
         $kodeOcr = $nilaiOcr['kode'] ?? null;
         if ($beda) {
             $catatan = match (true) {
-                $sepakat && $kodeOcr === 'beda' => 'OCR dan QWEN membaca angka yang sama, berbeda dari submit driver. Kemungkinan driver salah ketik.',
-                $kodeOcr === 'benar'            => 'QWEN salah baca, OCR benar.',
+                $sepakat && $kodeOcr === 'beda' => 'OCR dan QWEN membaca angka yang sama, berbeda dari submit driver. Kemungkinan driver salah input.',
+                $kodeOcr === 'benar'            => 'QWEN berbeda dari submit driver, OCR sama dengan driver.',
                 $kodeOcr === 'beda'             => 'OCR dan QWEN sama-sama berbeda dari submit driver, dengan angka yang tidak sama.',
                 $kodeOcr === 'kosong'           => 'OCR tidak terbaca, QWEN membaca tetapi berbeda dari submit driver.',
                 default                         => 'QWEN berbeda dari submit driver.',
@@ -393,14 +414,14 @@ class Ocr_Job extends Model
         }
         if ($kosong) {
             return $hasil('kosong', $lain + ['catatan' => $kodeOcr === 'benar'
-                ? 'QWEN tidak menemukan sebagian angka, OCR benar.'
+                ? 'QWEN tidak menemukan sebagian angka, OCR sama dengan submit driver.'
                 : 'QWEN tidak menemukan sebagian angka.']);
         }
 
         return $hasil('benar', $lain + ['catatan' => match ($kodeOcr) {
-            'benar'  => 'OCR dan QWEN sama-sama akurat.',
-            'kosong' => 'Diselamatkan QWEN: OCR tidak terbaca, QWEN membaca benar.',
-            'beda'   => 'QWEN benar, OCR salah baca.',
+            'benar'  => 'OCR dan QWEN sama dengan submit driver.',
+            'kosong' => 'Terbantu QWEN: OCR tidak terbaca, QWEN sama dengan submit driver.',
+            'beda'   => 'QWEN sama dengan submit driver, OCR berbeda. Kemungkinan OCR salah baca.',
             default  => 'QWEN sama dengan submit driver.',
         }]);
     }
@@ -449,7 +470,7 @@ class Ocr_Job extends Model
         if (strlen($ocr) === strlen($benar)) {
             $n = count(array_diff_assoc(str_split($ocr), str_split($benar)));
             if ($n <= 2) {
-                return 'Berbeda ' . $n . ' digit: OCR salah baca atau driver salah ketik. Cocokkan dengan foto.';
+                return 'Berbeda ' . $n . ' digit: OCR salah baca atau driver salah input. Cocokkan dengan foto.';
             }
         }
 

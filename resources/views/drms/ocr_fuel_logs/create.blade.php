@@ -744,7 +744,7 @@
     }
     function fmt(n) { return Number(n).toLocaleString('id-ID'); }
 
-    function konteks() { return { vehicle_id: vehicleId(), filling_date: fillingDate() }; }
+    function konteks() { return { form: 'fuel', vehicle_id: vehicleId(), filling_date: fillingDate() }; }
 
     // Simpan id job di form (untuk pembelajaran per kendaraan nanti). Field tambahan diabaikan server.
     function rememberJob(name, id) {
