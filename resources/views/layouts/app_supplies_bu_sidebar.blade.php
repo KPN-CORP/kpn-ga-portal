@@ -10,12 +10,14 @@
         $aksesBu->pusat || $aksesBu->unitSuper ? ['Barang', 'fa-box', route('supplies-bu.barang.index'), request()->routeIs('supplies-bu.barang.*')] : null,
         ['Stok', 'fa-warehouse', route('supplies-bu.stok.index'), request()->is('supplies-bu/stok', 'supplies-bu/stok/awal')],
         $aksesBu->areaKelola ? ['Barang Masuk', 'fa-arrow-down', route('supplies-bu.stok.form', 'masuk'), request()->is('supplies-bu/stok/masuk')] : null,
-        ['Laporan', 'fa-file-alt', route('supplies-bu.laporan.index'), request()->routeIs('supplies-bu.laporan.*')],
+        ['Laporan', 'fa-file-alt', route('supplies-bu.laporan.index'), request()->routeIs('supplies-bu.laporan.index')],
     ]);
     $menuUtama = array_filter([
         $aksesBu->pemohon || $aksesBu->pengelola() ? ['Permintaan Saya', 'fa-shopping-cart', route('supplies-bu.permintaan.index'), request()->routeIs('supplies-bu.permintaan.*'), 0] : null,
         $aksesBu->atasan ? ['Approval L1', 'fa-user-check', route('supplies-bu.approval.l1.index'), request()->routeIs('supplies-bu.approval.l1.*'), $menungguL1] : null,
         $aksesBu->pengelola() ? ['Approval Admin', 'fa-check-double', route('supplies-bu.approval.admin.index'), request()->routeIs('supplies-bu.approval.admin.*'), $menungguAdmin] : null,
+        // Paling bawah, sama dengan modul lain
+        $aksesBu->pengelola() ? ['Dashboard Grafik', 'fa-chart-pie', route('supplies-bu.laporan.grafik'), request()->routeIs('supplies-bu.laporan.grafik'), 0] : null,
     ]);
     $peranBu = match (true) {
         $aksesBu->pusat              => 'Superadmin GA',
@@ -291,7 +293,7 @@
                     openGroup: null,
 
                     initSidebar() {
-                        if (/\/supplies-bu\/(pengelola|barang|stok|laporan)/.test(window.location.pathname)) this.openGroup = 'management';
+                        if (/\/supplies-bu\/(pengelola|barang|stok|laporan(?!\/grafik))/.test(window.location.pathname)) this.openGroup = 'management';
                     },
 
                     toggleGroup(name) {

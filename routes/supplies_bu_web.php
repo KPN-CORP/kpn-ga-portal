@@ -4,6 +4,7 @@ use App\Http\Controllers\SuppliesBu\ApprovalAdminController;
 use App\Http\Controllers\SuppliesBu\ApprovalL1Controller;
 use App\Http\Controllers\SuppliesBu\BarangController;
 use App\Http\Controllers\SuppliesBu\BerandaController;
+use App\Http\Controllers\SuppliesBu\GrafikController;
 use App\Http\Controllers\SuppliesBu\LaporanController;
 use App\Http\Controllers\SuppliesBu\PengelolaController;
 use App\Http\Controllers\SuppliesBu\PermintaanController;
@@ -45,6 +46,8 @@ Route::middleware('auth')->group(function () {
             });
             Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
             Route::get('/laporan/excel', [LaporanController::class, 'excel'])->name('laporan.excel');
+            Route::get('/laporan/grafik', [GrafikController::class, 'index'])->name('laporan.grafik');
+            Route::get('/laporan/grafik/{id}', [GrafikController::class, 'area'])->whereNumber('id')->name('laporan.grafik.area');
         });
 
         Route::middleware('supplies_bu.access:superunit')->group(function () {
