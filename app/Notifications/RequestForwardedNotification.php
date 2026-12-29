@@ -66,7 +66,7 @@ class RequestForwardedNotification extends Notification
 
         $mail->action('Proses Permintaan', $url)
             ->line("Harap segera memproses permintaan ini di menu Approval Admin.")
-            ->salutation("Email otomatis dari GA Portal. Mohon tidak membalas.");
+            ->markdown('emails.notifikasi');
 
         return $mail;
     }
