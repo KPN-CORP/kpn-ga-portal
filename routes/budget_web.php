@@ -68,6 +68,7 @@ Route::middleware(['auth', $cek])->prefix('budgeting')->name('budgeting.')->grou
 
         Route::get('/lookup/bu', [LookupController::class, 'bu'])->name('lookup.bu');
         Route::get('/lookup/pt', [LookupController::class, 'pt'])->name('lookup.pt');
+        Route::get('/lookup/karyawan', [LookupController::class, 'karyawan'])->name('lookup.karyawan');
     });
 
     // Admin dan Dept

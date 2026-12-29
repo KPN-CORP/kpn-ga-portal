@@ -182,7 +182,7 @@
                 </label>
                 <label><span>Nama item</span><input name="nama" id="it-nama" required maxlength="255"></label>
                 <label><span>BU (dari HCIS)</span><select name="bu" id="it-bu" required onchange="muatPt()"></select></label>
-                <label><span>PT (dari HCIS)</span><select name="pt" id="it-pt" required></select></label>
+                <label><span>PT (dari HCIS)</span><select name="pt" id="it-pt" required data-cari></select></label>
                 @if($peran === 'admin' || $kepala->count() > 1)
                     <label><span>Departemen pemilik</span>
                         <select name="dept_head_user_id" id="it-head" required onchange="isiPic()">
@@ -289,7 +289,8 @@ async function muatPt(pilih){
   const bu = $e('it-bu').value, s = $e('it-pt');
   if (!bu){ s.innerHTML = '<option value="">Pilih BU dulu</option>'; return; }
   const d = await (await fetch(URL_PT + '?bu=' + encodeURIComponent(bu), JH)).json();
-  s.innerHTML = '<option value="">Pilih PT</option>' + d.map(x => `<option>${esc(x)}</option>`).join('');
+  const grup = (label, l) => l.length ? `<optgroup label="${esc(label)}">` + l.map(x => `<option>${esc(x)}</option>`).join('') + '</optgroup>' : '';
+  s.innerHTML = '<option value="">Pilih PT</option>' + grup('PT di ' + bu, d.bu) + grup('PT lain', d.lain);
   if (pilih) s.value = pilih;
 }
 function isiPic(pilih){

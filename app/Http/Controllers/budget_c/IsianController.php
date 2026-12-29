@@ -4,13 +4,16 @@ namespace App\Http\Controllers\budget_c;
 
 use App\Http\Controllers\Controller;
 use App\Models\budget_m\BudgetForm;
+use App\Models\budget_m\BudgetFormField;
 use App\Models\budget_m\BudgetFormIsian;
 use App\Models\budget_m\BudgetPengaturan;
 use App\Models\budget_m\BudgetTahun;
+use App\Models\budget_m\HcisPegawai;
 use App\Support\budget_s\BudgetFormService;
 use App\Support\budget_s\BudgetIsianExcel;
 use App\Support\budget_s\BudgetPeran;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /** Mengisi form realisasi: satu isian = satu invoice = satu baris tagihan di item tujuan form. */
 class IsianController extends Controller
@@ -99,7 +102,13 @@ class IsianController extends Controller
         $tipe = ['tanggal', 'teks'];
         foreach ($kolom as $k) {
             $judul[] = $k->label . ($k->aktif ? '' : ' (arsip)');
-            $tipe[] = $k->tipe === 'pilihan' ? 'teks' : $k->tipe;
+            $tipe[] = in_array($k->tipe, ['pilihan', 'karyawan'], true) ? 'teks' : $k->tipe;
+            if ($k->tipe === 'karyawan') {
+                foreach (BudgetFormField::PELENGKAP_KARYAWAN as $teks) {
+                    $judul[] = $teks;
+                    $tipe[] = 'teks';
+                }
+            }
         }
         $awalUang = count($judul);
         array_push($judul, 'Jumlah (sebelum PPN)', 'PPN', 'Materai', 'Total', 'Diinput oleh', 'Waktu input');
@@ -109,6 +118,11 @@ class IsianController extends Controller
             $sel = [$i->tanggal->format('Y-m-d'), $i->no_dokumen];
             foreach ($kolom as $k) {
                 $sel[] = ((array) ($i->data ?? []))[$k->id] ?? null;
+                if ($k->tipe === 'karyawan') {
+                    foreach (array_keys(BudgetFormField::PELENGKAP_KARYAWAN) as $p) {
+                        $sel[] = ((array) ($i->data ?? []))[$k->id . '_' . $p] ?? null;
+                    }
+                }
             }
             array_push($sel, (float) $i->dpp, (float) $i->ppn, (float) $i->materai, (float) $i->total,
                 $i->penginput->name ?? '-', optional($i->created_at)->format('d/m/Y H:i'));
@@ -149,6 +163,10 @@ class IsianController extends Controller
         $data = [];
         foreach ($form->fieldAktif as $f) {
             $v = $d['f'][$f->id] ?? null;
+            if ($f->tipe === 'karyawan') {
+                $data += $this->dataKaryawan($f, $v, (array) ($isian?->data ?? []));
+                continue;
+            }
             $data[(string) $f->id] = ($v === null || $v === '') ? null : $v;
         }
 
@@ -167,6 +185,27 @@ class IsianController extends Controller
 
         return redirect()->route('budgeting.isian', ['form' => $form->id, 'tahun' => $baru->tanggal->year])
             ->with('ok', 'Isian disimpan. Total ' . 'Rp ' . number_format((float) $baru->total, 0, ',', '.') . ' tercatat sebagai realisasi di item "' . $form->item->nama . '" bulan ' . $baru->tanggal->format('m/Y') . '.');
+    }
+
+    /** Nama, NIK, area, dan unit dari NIK yang dipilih. Karyawan yang tidak diganti memakai data yang sudah tercatat. */
+    protected function dataKaryawan(BudgetFormField $f, $nik, array $lama): array
+    {
+        $id = (string) $f->id;
+        $nik = trim((string) $nik);
+        if ($nik === '') {
+            return [$id => null, $id . '_nik' => null, $id . '_area' => null, $id . '_unit' => null];
+        }
+        if ($nik === (string) ($lama[$id . '_nik'] ?? '')) {
+            return [
+                $id => $lama[$id] ?? null, $id . '_nik' => $nik,
+                $id . '_area' => $lama[$id . '_area'] ?? null, $id . '_unit' => $lama[$id . '_unit'] ?? null,
+            ];
+        }
+        $p = HcisPegawai::where('employee_id', $nik)->first();
+        if (!$p) {
+            throw ValidationException::withMessages(['f.' . $id => $f->label . ': karyawan tidak ditemukan di data HCIS. Pilih dari daftar.']);
+        }
+        return [$id => $p->fullname, $id . '_nik' => $p->employee_id, $id . '_area' => $p->office_area, $id . '_unit' => $p->unit];
     }
 
     public function hapus(Request $r, BudgetFormIsian $isian)

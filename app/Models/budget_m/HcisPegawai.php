@@ -28,8 +28,23 @@ class HcisPegawai extends Model
             ->distinct()->orderBy('company_name')->pluck('company_name')->all();
     }
 
-    public static function pasanganAda(?string $bu, ?string $pt): bool
+    /** Cari karyawan dari nama atau NIK. */
+    public static function cari(string $q, int $batas = 30)
     {
-        return static::query()->where('group_company', $bu)->where('company_name', $pt)->exists();
+        $v = '%' . addcslashes($q, '%_\\') . '%';
+        return static::query()
+            ->where(fn ($x) => $x->where('fullname', 'like', $v)->orWhere('employee_id', 'like', $v))
+            ->orderBy('fullname')->orderBy('employee_id')->limit($batas)
+            ->get(['employee_id', 'fullname', 'office_area', 'unit']);
+    }
+
+    public static function buAda(?string $bu): bool
+    {
+        return static::query()->where('group_company', $bu)->exists();
+    }
+
+    public static function ptAda(?string $pt): bool
+    {
+        return static::query()->where('company_name', $pt)->exists();
     }
 }
