@@ -51,24 +51,23 @@ class RequestForwardedNotification extends Notification
     {
         $url = url("/drms/approval/admin/{$this->driverRequest->id}/edit");
 
-        $mail = (new MailMessage)
+        return (new MailMessage)
             ->subject("Permintaan Transportasi Dialihkan - {$this->driverRequest->request_no}")
-            ->greeting("Halo {$notifiable->name},")
-            ->line("Permintaan transportasi dengan nomor **{$this->driverRequest->request_no}** telah dialihkan oleh **{$this->forwardedBy->name}** ke Business Unit Anda.")
-            ->line("Rincian permintaan:")
-            ->line("- Pemohon: {$this->driverRequest->requester->name}")
-            ->line("- Tanggal Penggunaan: " . optional($this->driverRequest->usage_date)->format('d/m/Y'))
-            ->line("- Tujuan: {$this->driverRequest->destination}");
-
-        if ($this->note) {
-            $mail->line("**Catatan dari pengirim:** {$this->note}");
-        }
-
-        $mail->action('Proses Permintaan', $url)
-            ->line("Harap segera memproses permintaan ini di menu Approval Admin.")
-            ->markdown('emails.notifikasi');
-
-        return $mail;
+            ->view(['html' => 'emails.seragam', 'text' => 'emails.seragam_teks'], [
+                'jenis' => 'info',
+                'modul' => 'Transportasi',
+                'judul' => 'Permintaan transportasi dialihkan',
+                'nama' => $notifiable->name,
+                'isi' => "Permintaan transportasi berikut dialihkan oleh {$this->forwardedBy->name} ke Business Unit Anda. Harap segera diproses di menu Approval Admin.",
+                'rincian' => [
+                    ['No. request', $this->driverRequest->request_no],
+                    ['Pemohon', $this->driverRequest->requester->name],
+                    ['Tanggal penggunaan', optional($this->driverRequest->usage_date)->format('d-m-Y')],
+                    ['Tujuan', $this->driverRequest->destination],
+                ],
+                'kotak' => $this->note ? "Catatan dari pengirim: {$this->note}" : null,
+                'tombol' => ['Proses permintaan', $url],
+            ]);
     }
 
     /**
