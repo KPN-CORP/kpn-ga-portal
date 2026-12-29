@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Models\Drms\DriverRequest;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class RequestForwardedNotification extends Notification
@@ -38,36 +37,8 @@ class RequestForwardedNotification extends Notification
      */
     public function via($notifiable)
     {
-        return ['mail', 'database'];
-    }
-
-    /**
-     * Get the mail representation of the notification.
-     *
-     * @param mixed $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
-     */
-    public function toMail($notifiable)
-    {
-        $url = url("/drms/approval/admin/{$this->driverRequest->id}/edit");
-
-        return (new MailMessage)
-            ->subject("Permintaan Transportasi Dialihkan - {$this->driverRequest->request_no}")
-            ->view(['html' => 'emails.seragam', 'text' => 'emails.seragam_teks'], [
-                'jenis' => 'info',
-                'modul' => 'Transportasi',
-                'judul' => 'Permintaan transportasi dialihkan',
-                'nama' => $notifiable->name,
-                'isi' => "Permintaan transportasi berikut dialihkan oleh {$this->forwardedBy->name} ke Business Unit Anda. Harap segera diproses di menu Approval Admin.",
-                'rincian' => [
-                    ['No. request', $this->driverRequest->request_no],
-                    ['Pemohon', $this->driverRequest->requester->name],
-                    ['Tanggal penggunaan', optional($this->driverRequest->usage_date)->format('d-m-Y')],
-                    ['Tujuan', $this->driverRequest->destination],
-                ],
-                'kotak' => $this->note ? "Catatan dari pengirim: {$this->note}" : null,
-                'tombol' => ['Proses permintaan', $url],
-            ]);
+        // Email dikirim cron_email/cron_drms.php (bagian "dialihkan"), yang membaca penerima dan catatan dari notifikasi ini
+        return ['database'];
     }
 
     /**
