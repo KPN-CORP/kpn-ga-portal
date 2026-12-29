@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use App\Support\help_s\HelpStatus;
@@ -597,7 +598,7 @@ class HelpTiketApprovalController extends Controller
                 '<div class="text-center">' .
                 '<i class="fas fa-check-circle text-success mb-2" style="font-size: 2.5rem;"></i>' .
                 '<h5 class="font-bold text-success mb-1">Berhasil!</h5>' .
-                '<p class="text-base">' . $uploadedCount . ' foto hasil pekerjaan telah diupload.</p>' .
+                '<p class="text-base">' . $uploadedCount . ' foto tersimpan. <b>Tiket belum ditutup.</b></p>' .
                 '<p class="text-xs text-gray-500 mt-1">' . implode(', ', $uploadedFiles) . '</p>' .
                 '</div>'
             );
@@ -641,6 +642,7 @@ class HelpTiketApprovalController extends Controller
 
     /**
      * Complete ticket (ON_PROCESS -> CLOSED; log DONE dicatat bersama CLOSED).
+     * Foto hasil dan keterangan opsional, disimpan sekaligus: bila satu foto gagal, tiket tidak ditutup.
      */
     public function complete(Request $request, HelpTiket $tiket)
     {
@@ -660,9 +662,34 @@ class HelpTiketApprovalController extends Controller
             return back()->with('error', 'Hanya tiket dengan status ON_PROCESS yang dapat diselesaikan.');
         }
 
+        $validator = Validator::make($request->all(), [
+            'foto_hasil'   => 'nullable|array',
+            'foto_hasil.*' => 'file|max:5120|mimes:jpg,jpeg,png',
+            'keterangan'   => 'nullable|string|max:255',
+        ], [
+            'foto_hasil.*'   => 'Foto harus JPG/PNG dan maksimal 5MB per file.',
+            'keterangan.max' => 'Keterangan maksimal 255 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->withInput($request->only('keterangan'))
+                ->with('error', 'Tiket belum ditutup. ' . $validator->errors()->first());
+        }
+
+        $fotoHasil  = $request->file('foto_hasil', []);
+        $keterangan = trim((string) $request->input('keterangan'));
+        $pathBaru   = [];
+
         try {
             DB::beginTransaction();
-            
+
+            // Kunci baris: tombol ditekan dua kali / dua tab tidak menutup tiket dua kali
+            $tiket = HelpTiket::lockForUpdate()->findOrFail($tiket->id);
+            if ($tiket->status !== self::STATUS_TIKET['ON_PROCESS'] || $tiket->ditugaskan_ke !== $user->pelanggan->id_pelanggan) {
+                DB::rollBack();
+                return back()->with('error', 'Status atau penanggung jawab tiket sudah berubah. Muat ulang halaman.');
+            }
+
             $oldStatus = $tiket->status;
             $pelId     = $user->pelanggan->id_pelanggan;
             $nama      = $user->name ?? $user->username;
@@ -671,6 +698,24 @@ class HelpTiketApprovalController extends Controller
             // (DONE 1 detik lebih awal dari CLOSED) supaya Timeline & Grafik tetap membaca waktu selesai.
             $closedAt = now();
             $doneAt   = $closedAt->copy()->subSecond();
+
+            foreach ($fotoHasil as $file) {
+                $pathBaru[] = $this->simpanLampiran($tiket, $file, self::LAMPIRAN_TIPE['COMPLETION'], $pelId)->path_file;
+            }
+
+            if ($pathBaru || $keterangan !== '') {
+                HelpKomentar::create([
+                    'tiket_id'          => $tiket->id,
+                    'pengguna_id'       => $pelId,
+                    'komentar'          => $pathBaru
+                        ? ($keterangan !== '' ? '📸 **Foto Hasil Pekerjaan:** ' . $keterangan : '📸 **' . count($pathBaru) . ' foto hasil pekerjaan** telah diupload')
+                        : 'Keterangan penyelesaian: ' . $keterangan,
+                    'pesan_sistem'      => true,
+                    'tipe_pesan_sistem' => $pathBaru ? 'PHOTO_COMPLETION_UPLOADED' : 'STATUS_CHANGED',
+                    'created_at'        => $doneAt,
+                    'updated_at'        => $doneAt,
+                ]);
+            }
 
             $tiket->update([
                 'status'            => self::STATUS_TIKET['CLOSED'],
@@ -713,13 +758,19 @@ class HelpTiketApprovalController extends Controller
                 
         } catch (\Exception $e) {
             DB::rollBack();
-            
+
+            // Data lampiran sudah dibatalkan, jangan tinggalkan filenya
+            if ($pathBaru) {
+                Storage::disk('private')->delete($pathBaru);
+            }
+
             Log::error('Gagal menyelesaikan tiket', [
                 'tiket_id' => $tiket->id,
                 'error' => $e->getMessage()
             ]);
             
-            return back()->with('error', 'Gagal menyelesaikan tiket: ' . $e->getMessage());
+            return back()->withInput($request->only('keterangan'))
+                ->with('error', 'Tiket belum ditutup. Gagal menyelesaikan tiket: ' . $e->getMessage());
         }
     }
 
