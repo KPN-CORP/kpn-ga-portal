@@ -9,6 +9,7 @@ use App\Models\Drms\DrmsUserProfile;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Collection;
 use App\Imports\VoucherImport;
+use App\Support\PeriodeFilter;
 use App\Exports\VoucherTemplateExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -201,13 +202,14 @@ class VoucherController extends Controller
             $query->where('input_business_unit_id', $request->input_business_unit_id);
         }
 
-        // Filter Bulan (default: bulan sekarang). Pilih "Semua Bulan" (month=all) untuk menonaktifkan filter ini.
-        // Filter berdasarkan tanggal EXPIRED voucher, bukan tanggal dibuat.
-        $month = $request->get('month', now()->format('Y-m'));
-        if ($month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
-            [$year, $monthNum] = explode('-', $month);
-            $query->whereYear('expired_at', $year)->whereMonth('expired_at', $monthNum);
-        }
+        // Filter periode: pilih Tahun dulu, lalu Bulan (default: tahun + bulan sekarang).
+        // Berdasarkan tanggal EXPIRED voucher, bukan tanggal dibuat, jadi tahun depan juga bisa dipilih.
+        [$year, $month] = PeriodeFilter::resolve($request, true, 1);
+        PeriodeFilter::apply($query, 'expired_at', $year, $month);
+
+        // Kotak Available & Used: dihitung dari SEMUA hasil filter, bukan hanya 20 baris di halaman ini
+        $jumlahStatus = (clone $query)->toBase()->selectRaw('status, COUNT(*) as jumlah')
+            ->groupBy('status')->pluck('jumlah', 'status');
 
         $vouchers = $query->latest()->paginate(20)->appends($request->query());
 
@@ -223,7 +225,7 @@ class VoucherController extends Controller
             : $areaOptions['areas'];
         $isAreaLocked = count($adminAreas) === 1;
 
-        return view('drms.vouchers.index', compact('vouchers', 'businessUnits', 'isSpecialBu', 'month', 'businessUnitId', 'areaFilterOptions', 'isAreaLocked'));
+        return view('drms.vouchers.index', compact('vouchers', 'jumlahStatus', 'businessUnits', 'isSpecialBu', 'year', 'month', 'businessUnitId', 'areaFilterOptions', 'isAreaLocked'));
     }
 
     public function create()

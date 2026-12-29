@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
  *  - /drms/admin/monitoring-logs
  *  - /drms/fuel-logs
  *  - /drms/fuel-logs/analytics
+ *  - /drms/vouchers (tanggal expired, boleh tahun depan)
  *
  * Parameter URL:  ?year=2026&month=12  |  ?year=2026 (month=all => 1 tahun penuh)  |  ?year=all (semua data)
  * Link lama tetap jalan: ?month=all (semua data) dan ?month=2026-12 (format lama Y-m).
@@ -19,9 +20,10 @@ class PeriodeFilter
     /**
      * @param  bool  $defaultMonth  true  = default tahun + bulan sekarang (daftar log)
      *                              false = default tahun sekarang, semua bulan (analitik)
+     * @param  int   $yearsAhead    berapa tahun ke depan yang boleh dipilih (0 = sampai tahun ini)
      * @return array{0:?int,1:?int}  [tahun|null = semua tahun, bulan|null = semua bulan]
      */
-    public static function resolve(Request $request, bool $defaultMonth = true): array
+    public static function resolve(Request $request, bool $defaultMonth = true, int $yearsAhead = 0): array
     {
         $yearIn  = $request->query('year');
         $monthIn = $request->query('month');
@@ -47,7 +49,7 @@ class PeriodeFilter
         }
 
         $year = (int) $yearIn;
-        if ($year < 2000 || $year > now()->year) {
+        if ($year < 2000 || $year > now()->year + $yearsAhead) {
             $year = now()->year;
         }
 
