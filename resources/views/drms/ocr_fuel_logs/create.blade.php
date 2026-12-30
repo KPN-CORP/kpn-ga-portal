@@ -671,6 +671,7 @@
             async function onFileChange() {
                 if (fileInput.files && fileInput.files.length > 0) {
                     let file = fileInput.files[0];
+                    const asli = file; // untuk OCR: foto sebelum dikompres, supaya angka kecil tetap jelas
 
                     if (file.type.startsWith('image/') && file.size > MAX_SIZE) {
                         fileName.textContent = 'Mengompres foto...';
@@ -693,7 +694,7 @@
                     errorEl.classList.add('hidden');
 
                     // OCR: baca foto yang baru dipilih (lihat script OCR di bawah)
-                    if (window.ocr_on_photo) { window.ocr_on_photo(key, file); }
+                    if (window.ocr_on_photo) { window.ocr_on_photo(key, asli); }
 
                     const reader = new FileReader();
                     reader.onload = function (e) {
