@@ -197,8 +197,24 @@
         .bud .grid2{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
         .bud .pg{display:flex;gap:10px;align-items:center}
         .bud .pg .nm{flex:1;min-width:0}.bud .pg .bw{width:230px}.bud .pg .ang{width:260px;text-align:right}
-        .bud dialog{border:1px solid var(--ln);border-radius:12px;background:var(--card);color:rgb(var(--ink));padding:0;width:min(720px,94vw);max-height:92vh}
+        /* Hanya konfirmasi (data-tengah) yang tetap pop up di tengah */
+        .bud dialog{border:1px solid var(--ln);background:var(--card);color:rgb(var(--ink));padding:0}
+        .bud dialog[data-tengah]{border-radius:12px;width:min(520px,94vw);max-height:92vh}
         .bud dialog::backdrop{background:rgba(15,23,42,.45)}
+        /* Panel samping kanan: lebar per panel lewat --pw; tombol .pl-tab di tepi kiri untuk melipat dan membuka lagi */
+        .bud dialog:not([data-tengah]){position:fixed;top:0;right:0;bottom:0;left:auto;margin:0;height:auto;max-height:none;max-width:none;width:min(var(--pw,560px),calc(100vw - 30px));border-width:0 0 0 1px;box-shadow:-6px 0 24px rgba(15,23,42,.16);z-index:58;overflow:visible;transition:transform .2s ease}
+        .bud dialog:not([data-tengah])[open]{display:flex;flex-direction:column}
+        .bud dialog:not([data-tengah])>.dh{flex:none}
+        .bud dialog:not([data-tengah])>.db{flex:1;min-height:0;max-height:none;overscroll-behavior:contain}
+        .bud dialog.lipat{transform:translateX(100%);box-shadow:none}
+        .bud dialog.lipat>.dh,.bud dialog.lipat>.db{visibility:hidden}
+        .bud .pl-tab{position:absolute;left:-28px;top:50%;width:28px;height:72px;margin-top:-36px;border:1px solid var(--ln);border-right:0;border-radius:10px 0 0 10px;background:var(--card);color:var(--ac);cursor:pointer;box-shadow:-4px 0 10px rgba(15,23,42,.10)}
+        .bud .pl-tab:hover{background:var(--bar)}
+        .bud .lipat>.pl-tab{background:var(--ac);color:var(--ac-t);border-color:var(--ac)}
+        /* Panel menimpa halaman (halaman tidak bergeser); di belakangnya lapisan kaca blur tipis, isi halaman masih kelihatan */
+        #pl-kaca{position:fixed;inset:0;z-index:57;background:rgba(15,23,42,.08);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s}
+        body.ada-panel #pl-kaca{opacity:1;visibility:visible}
+        @media (prefers-reduced-motion:reduce){.bud dialog:not([data-tengah]){transition:none}}
         .bud .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ln)}
         .bud .db{padding:16px;overflow:auto;max-height:calc(92vh - 60px)}
         .bud .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
@@ -553,14 +569,68 @@
         const URL_TAGIHAN = @json(route('budgeting.tagihan.index'));
         let gfParams = {};
         const URL_USER = @json(route('budgeting.lookup.user'));
-        function buka(id){document.getElementById(id).showModal()}
-        function tutup(id){document.getElementById(id).close()}
+        /* Panel samping. Panel yang dibuka dari dalam panel lain (mis. Grafik dari daftar melebihi budget) ditumpuk:
+           saat ditutup, panel sebelumnya tampil lagi. Dibuka dari halaman = menggantikan panel yang ada. */
+        let plTumpuk = [], plAsal = '', plIsian = false;
+        const plEl = id => document.getElementById(id), plAtas = () => plTumpuk[plTumpuk.length - 1];
+        function plTata(){
+          const d = plTumpuk.length ? plEl(plAtas()) : null, tampil = !!d && !d.classList.contains('lipat');
+          document.body.classList.toggle('ada-panel', tampil);
+        }
+        function plLipat(d, lipat){
+          d.classList.toggle('lipat', lipat);
+          const b = d.querySelector(':scope>.pl-tab'), t = lipat ? 'Buka panel' : 'Lipat panel';
+          b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-expanded', String(!lipat));
+          b.innerHTML = '<i class="fas fa-chevron-' + (lipat ? 'left' : 'right') + '"></i>';
+          plTata();
+        }
+        function plTampil(d){
+          if (!d.querySelector(':scope>.pl-tab')) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'pl-tab';
+            b.onclick = () => plLipat(d, !d.classList.contains('lipat')); d.appendChild(b);
+          }
+          if (!d.open) d.show();
+          plLipat(d, false);
+        }
+        function buka(id){
+          const d = plEl(id);
+          if (d.hasAttribute('data-tengah')) { d.showModal(); return; }
+          const atas = plAtas();
+          if (atas && atas !== id) plEl(atas).close();
+          if (atas && plAsal === atas) { const i = plTumpuk.indexOf(id); if (i >= 0) plTumpuk.length = i; }
+          else plTumpuk = [];
+          plTumpuk.push(id); plAsal = ''; plIsian = false; plTampil(d);
+        }
+        function tutup(id){
+          const d = plEl(id); d.close();
+          if (d.hasAttribute('data-tengah')) return;
+          plTumpuk = plTumpuk.filter(x => x !== id); plIsian = false;
+          if (plTumpuk.length) plTampil(plEl(plAtas())); else plTata();
+        }
+        /* Halaman bisa diklik lagi saat panel dilipat, jadi isian yang belum disimpan dijaga supaya tidak hilang */
+        const plYakin = () => !plIsian || confirm('Isian di panel belum disimpan dan akan hilang. Lanjutkan?');
+        document.addEventListener('click', e => {
+          const panel = e.target.closest('dialog'); plAsal = panel ? panel.id : '';
+          const el = panel ? null : e.target.closest('[onclick]');
+          if (el && /(Baru|Edit|Modal|buka|grafik|rincian)\(/.test(el.getAttribute('onclick')) && !plYakin()) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+        ['input', 'change'].forEach(n => document.addEventListener(n, e => { if (e.target.closest('dialog form')) plIsian = true; }));
+        document.addEventListener('submit', e => { if (!e.defaultPrevented && e.target.closest('dialog')) plIsian = false; });
+        window.addEventListener('beforeunload', e => { if (plIsian) { e.preventDefault(); e.returnValue = ''; } });
+        // Klik di kaca (luar panel) = tutup panel
+        const plKaca = document.createElement('div'); plKaca.id = 'pl-kaca'; document.body.appendChild(plKaca);
+        plKaca.addEventListener('click', () => { if (plTumpuk.length && plYakin()) tutup(plAtas()); });
+        document.addEventListener('keydown', e => {
+          if (e.key !== 'Escape' || e.defaultPrevented || !plTumpuk.length || document.querySelector('dialog[data-tengah][open]')) return;
+          if (e.target.matches('.cs-in') || plEl(plAtas()).classList.contains('lipat')) return;
+          if (plYakin()) tutup(plAtas());
+        });
         function rp(n){return 'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID')}
         function esc(s){const d=document.createElement('div');d.textContent=s??'';return d.innerHTML}
 
         /* Grafik budget vs realisasi (tanpa library): params = {tahun, item_id?, bu?, kategori_id?, pie?}
            Batang Budget dan Realisasi per bulan + garis kumulatif (realisasi vs budget sampai bulan itu, %).
-           Satu popup per bulan berisi budget, realisasi, dan kumulatif sekaligus. params.pie = tambah pie Realisasi dan Sisa budget
+           Satu keterangan per bulan berisi budget, realisasi, dan kumulatif sekaligus. params.pie = tambah pie Realisasi dan Sisa budget
            (untuk Admin: juga pie tiap Dept Head). */
         let gfBulan = [];
         function ringkasRp(n){
@@ -644,10 +714,10 @@
           w.querySelectorAll('.gf-garis').forEach(x=>x.style.display=sembunyi?'none':'');
           t.textContent=sembunyi?'Tampilkan garis kumulatif':'Sembunyikan garis kumulatif';
         }
-        // Klik batang / nama bulan: grafik satu item -> popup rincian item (bulan itu terbuka); grafik gabungan -> daftar tagihan bulan itu dengan filter yang sama
+        // Klik batang / nama bulan: grafik satu item -> panel rincian item (bulan itu terbuka, tutup = kembali ke grafik); grafik gabungan -> daftar tagihan bulan itu dengan filter yang sama
         function gfKeRincian(i){
           const p=gfParams||{}, bulan=i+1;
-          if(p.item_id && typeof rincian==='function'){ tutup('modal-grafik'); rincian(p.item_id, p.tahun, bulan); return; }
+          if(p.item_id && typeof rincian==='function'){ rincian(p.item_id, p.tahun, bulan); return; }
           const q=new URLSearchParams(); if(p.tahun) q.set('tahun',p.tahun); q.set('bulan',bulan);
           ['kategori_id','sub_id','dept','bu','pt'].forEach(k=>{ if(p[k]!==undefined && p[k]!==null && p[k]!=='') q.set(k,p[k]); });
           window.location.href=URL_TAGIHAN+'?'+q.toString();

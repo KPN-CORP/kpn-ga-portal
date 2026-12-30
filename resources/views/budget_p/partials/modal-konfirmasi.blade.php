@@ -1,5 +1,5 @@
 {{-- Dialog konfirmasi bersama (pengganti confirm() bawaan browser). Pakai: konfirmasi(url, {judul, teks, tombol, method, bahaya}) --}}
-<dialog id="modal-konfirmasi" class="pg-dlg" aria-labelledby="kf-judul">
+<dialog id="modal-konfirmasi" data-tengah aria-labelledby="kf-judul">
     <div class="dh"><b id="kf-judul">Konfirmasi</b><button type="button" class="btn sm" onclick="tutup('modal-konfirmasi')">Tutup</button></div>
     <form method="post" id="kf-form" class="db">
         @csrf

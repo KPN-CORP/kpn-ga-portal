@@ -1,13 +1,13 @@
 {{-- params: $melebihi (daftar item yang melebihi budget), $tahun, $peran. Dibuka dari teks "N melebihi budget" di kartu Pemakaian. --}}
 @php $F = \App\Support\budget_s\BudgetFormat::class; @endphp
-<dialog id="modal-melebihi" aria-labelledby="melebihi-judul" style="width:min(1100px,96vw)">
+<dialog id="modal-melebihi" aria-labelledby="melebihi-judul" style="--pw:820px">
     <div class="dh"><b id="melebihi-judul">Item yang melebihi budget ({{ $tahun }})</b><button type="button" class="btn sm" onclick="tutup('modal-melebihi')">Tutup</button></div>
     <div class="db">
         @if(empty($melebihi) || count($melebihi) === 0)
             <p class="lbl">Tidak ada item yang melebihi budget.</p>
         @else
             <p class="lbl" style="margin-bottom:8px">{{ count($melebihi) }} item, diurutkan dari kelebihan terbesar. Total kelebihan {{ $F::rupiah(collect($melebihi)->sum('lebih')) }}. Mengikuti filter yang sedang dipakai.</p>
-            <div class="card scroll tbl-beku" style="padding:0;max-height:62vh;min-height:0">
+            <div class="card scroll tbl-beku" style="padding:0;max-height:none;min-height:0">
                 <table>
                     <thead><tr>
                         <th class="beku" style="min-width:230px;max-width:280px">Item</th>
