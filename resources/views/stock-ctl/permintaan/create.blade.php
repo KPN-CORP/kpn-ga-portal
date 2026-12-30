@@ -13,14 +13,10 @@
 
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Pilih Barang</label>
-                <select name="id_barang" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" required>
-                    <option value="">-- Pilih Barang --</option>
-                    @foreach($barang as $b)
-                        <option value="{{ $b->id_barang }}" {{ old('id_barang')==$b->id_barang ? 'selected' : '' }}>
-                            {{ $b->kode_barang }} - {{ $b->nama_barang }} ({{ $b->satuan }})
-                        </option>
-                    @endforeach
-                </select>
+                @include('stock-ctl.partials.pilih-cari', [
+                    'nama' => 'id_barang', 'label' => 'Barang', 'petunjuk' => 'Cari nama atau kode barang...',
+                    'pilihan' => $barang->mapWithKeys(fn ($b) => [$b->id_barang => $b->kode_barang . ' - ' . $b->nama_barang . ' (' . $b->satuan . ')']),
+                ])
                 @error('id_barang') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 

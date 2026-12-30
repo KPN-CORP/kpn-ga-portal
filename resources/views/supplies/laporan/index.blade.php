@@ -38,14 +38,20 @@
                 <label class="text-sm font-medium text-gray-600">Sampai Tanggal</label>
                 <input type="date" name="tanggal_akhir" value="{{ request('tanggal_akhir', $tanggalAkhir) }}" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
             </div>
-            <div>
+            <div x-data="{
+                index: 0,
+                item: { id_barang: {{ Js::from($barang->firstWhere('id', request('id_barang'))?->id ?? '') }} },
+                barangList: {{ Js::from($barang->map(fn($b) => ['id' => $b->id, 'nama' => $b->nama_barang, 'kode' => $b->kode_barang])->prepend(['id' => '', 'nama' => 'Semua', 'kode' => ''])) }},
+                cari(id) { return this.barangList.find(b => b.id === id); },
+                label(b) { return b ? (b.kode ? b.kode + ' - ' : '') + b.nama : ''; },
+                boleh(b) { return true; },
+                saring(q) {
+                    const kata = q.toLowerCase().split(/\s+/).filter(Boolean);
+                    return this.barangList.filter(b => kata.every(k => (b.kode + ' ' + b.nama).toLowerCase().includes(k)));
+                }
+            }">
                 <label class="text-sm font-medium text-gray-600">Barang</label>
-                <select name="id_barang" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-                    <option value="">Semua</option>
-                    @foreach($barang as $b)
-                    <option value="{{ $b->id }}" {{ request('id_barang')==$b->id ? 'selected' : '' }}>{{ $b->kode_barang }} - {{ $b->nama_barang }}</option>
-                    @endforeach
-                </select>
+                @include('supplies._pilih_barang', ['nama' => "'id_barang'", 'kelas' => 'text-sm focus:ring-2 focus:ring-blue-500'])
             </div>
             <div class="flex items-end gap-2">
                 <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">Filter</button>

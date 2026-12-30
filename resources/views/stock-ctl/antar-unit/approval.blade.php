@@ -67,9 +67,9 @@
 
             <div class="mb-3">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Pilih Area Pengirim (Unit Anda)</label>
-                <select name="id_area_pengirim" id="id_area_pengirim" class="w-full border rounded-lg px-3 py-2 text-sm" required>
-                    <option value="">-- Pilih Area --</option>
-                </select>
+                @include('stock-ctl.partials.pilih-cari', [
+                    'nama' => 'id_area_pengirim', 'label' => 'Area', 'petunjuk' => 'Cari nama area...', 'pilihan' => collect(),
+                ])
                 <span id="area_satuan" class="text-xs text-gray-500"></span>
             </div>
 
@@ -121,6 +121,10 @@ let currentIdBarang = null;
 let currentSatuan = null;
 let currentJumlahDiminta = null;
 
+function aturArea(detail) {
+    document.getElementById('id_area_pengirim').dispatchEvent(new CustomEvent('atur', { bubbles: true, detail }));
+}
+
 function showApproveModal(id, jumlahDiminta, satuan, idBarang, idUnitPengirim) {
     currentIdBarang = idBarang;
     currentSatuan = satuan;
@@ -135,27 +139,24 @@ function showApproveModal(id, jumlahDiminta, satuan, idBarang, idUnitPengirim) {
     document.getElementById('approveError').classList.add('hidden');
     document.getElementById('approveInfo').classList.add('hidden');
 
-    const areaSelect = document.getElementById('id_area_pengirim');
-    areaSelect.innerHTML = '<option value="">-- Pilih Area --</option>';
-    areaSelect.disabled = true;
+    aturArea({ daftar: [], nilai: '', pesan: 'Memuat area...' });
 
     const urlAreas = "{{ url('stock-ctl/antar-unit/get-areas') }}" + "?id_bisnis_unit=" + idUnitPengirim;
+    // Jawaban yang terlambat diabaikan kalau popup sudah dibuka untuk permintaan lain
+    const masihDibuka = () => document.getElementById('request_id').value == id;
     fetch(urlAreas)
         .then(res => res.json())
         .then(areas => {
-            areaSelect.disabled = false;
-            if (areas.length === 0) {
-                areaSelect.innerHTML = '<option value="">-- Tidak ada area di unit ini --</option>';
-                return;
-            }
-            areas.forEach(area => {
-                areaSelect.innerHTML += `<option value="${area.id_area_kerja}">${area.nama_area}</option>`;
+            if (!masihDibuka()) return;
+            aturArea({
+                daftar: areas.map(area => ({ id: area.id_area_kerja, teks: area.nama_area })),
+                pesan: areas.length ? 'Area tidak ditemukan' : 'Tidak ada area di unit ini'
             });
         })
         .catch(err => {
             console.error('Gagal ambil area:', err);
-            areaSelect.innerHTML = '<option value="">-- Gagal memuat area --</option>';
-            areaSelect.disabled = false;
+            if (!masihDibuka()) return;
+            aturArea({ pesan: 'Gagal memuat area' });
             const errorDiv = document.getElementById('approveError');
             errorDiv.innerText = 'Gagal memuat daftar area. Periksa koneksi atau hubungi admin.';
             errorDiv.classList.remove('hidden');

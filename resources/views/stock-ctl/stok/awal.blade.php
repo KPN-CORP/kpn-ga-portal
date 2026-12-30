@@ -13,27 +13,19 @@
             @csrf
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Area Kerja</label>
-                <select name="id_area_kerja" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" required>
-                    <option value="">-- Pilih Area --</option>
-                    @foreach($areas as $area)
-                        <option value="{{ $area->id_area_kerja }}" {{ old('id_area_kerja') == $area->id_area_kerja ? 'selected' : '' }}>
-                            {{ $area->nama_area }} ({{ $area->bisnisUnit->nama_bisnis_unit ?? '-' }})
-                        </option>
-                    @endforeach
-                </select>
+                @include('stock-ctl.partials.pilih-cari', [
+                    'nama' => 'id_area_kerja', 'label' => 'Area', 'petunjuk' => 'Cari nama area atau bisnis unit...',
+                    'pilihan' => $areas->loadMissing('bisnisUnit')->mapWithKeys(fn ($a) => [$a->id_area_kerja => $a->nama_area . ' (' . ($a->bisnisUnit->nama_bisnis_unit ?? '-') . ')']),
+                ])
                 @error('id_area_kerja') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Barang</label>
-                <select name="id_barang" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" required>
-                    <option value="">-- Pilih Barang --</option>
-                    @foreach($barang as $b)
-                        <option value="{{ $b->id_barang }}" {{ old('id_barang') == $b->id_barang ? 'selected' : '' }}>
-                            {{ $b->kode_barang }} - {{ $b->nama_barang }}
-                        </option>
-                    @endforeach
-                </select>
+                @include('stock-ctl.partials.pilih-cari', [
+                    'nama' => 'id_barang', 'label' => 'Barang', 'petunjuk' => 'Cari nama atau kode barang...',
+                    'pilihan' => $barang->mapWithKeys(fn ($b) => [$b->id_barang => $b->kode_barang . ' - ' . $b->nama_barang]),
+                ])
                 @error('id_barang') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 

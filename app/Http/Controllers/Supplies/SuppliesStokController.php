@@ -26,7 +26,7 @@ class SuppliesStokController extends Controller
 
     public function createMasuk()
     {
-        $barang = SuppliesBarang::all();
+        $barang = SuppliesBarang::withSum('stok', 'jumlah')->orderBy('nama_barang')->get();
         return view('supplies.stok.masuk', compact('barang'));
     }
 
