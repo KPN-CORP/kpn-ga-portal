@@ -43,7 +43,7 @@
     <div class="px-4 pt-4 pb-2">
         <h2 class="font-semibold">1. Foto yang Dibaca</h2>
         <p class="text-xs text-gray-500">Klik angka di tabel mana pun untuk melihat fotonya di Daftar Foto.
-            @if($t['detik']) QWEN perlu sekitar {{ $t['detik'] }} detik per foto{{ $t['model'] ? ' (model ' . $t['model'] . ')' : '' }}. @endif</p>
+            @if($t['detikOcr'] !== null) Waktu baca per foto: OCR sekitar {{ max(1, $t['detikOcr']) }} detik sejak foto dikirim{{ $t['detik'] ? ', QWEN sekitar ' . $t['detik'] . ' detik' . ($t['model'] ? ' (model ' . $t['model'] . ')' : '') : '' }}. @endif</p>
     </div>
     <table class="min-w-full text-sm">
         <thead><tr class="text-xs text-gray-500 border-b">
