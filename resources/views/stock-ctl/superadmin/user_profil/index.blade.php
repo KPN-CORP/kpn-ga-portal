@@ -83,12 +83,11 @@
             </div>
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Area Kerja</label>
-                <select name="id_area_kerja" id="edit_area" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-                    <option value="">-- Pilih --</option>
-                    @foreach($areas as $area)
-                        <option value="{{ $area->id_area_kerja }}">{{ $area->nama_area }}</option>
-                    @endforeach
-                </select>
+                @include('stock-ctl.partials.pilih-cari', [
+                    'nama' => 'id_area_kerja', 'label' => 'Area', 'petunjuk' => 'Cari nama area atau bisnis unit...',
+                    'teksSemua' => '-- Pilih --',
+                    'pilihan' => $areas->loadMissing('bisnisUnit')->mapWithKeys(fn ($a) => [$a->id_area_kerja => $a->nama_area . ' (' . ($a->bisnisUnit->nama_bisnis_unit ?? '-') . ')']),
+                ])
             </div>
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Approver</label>
@@ -113,7 +112,7 @@ function showEditModal(userId) {
         .then(res => res.json())
         .then(data => {
             document.getElementById('edit_bisnis').value = data.id_bisnis_unit || '';
-            document.getElementById('edit_area').value = data.id_area_kerja || '';
+            document.getElementById('id_area_kerja').dispatchEvent(new CustomEvent('atur', { bubbles: true, detail: { nilai: data.id_area_kerja || '' } }));
             document.getElementById('edit_approver').value = data.id_approver || '';
             document.getElementById('editForm').action = `/stock-ctl/user-profil/${userId}`;
             document.getElementById('editModal').classList.remove('hidden');

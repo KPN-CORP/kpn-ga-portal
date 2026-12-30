@@ -35,7 +35,7 @@ class SuppliesLaporanController extends Controller
             ->whereDate('tanggal', '<=', $tanggalAkhir);
 
         $transaksi = $query->orderBy('tanggal', 'desc')->paginate(20);
-        $barang = SuppliesBarang::all();
+        $barang = SuppliesBarang::orderBy('nama_barang')->get();
 
         return view('supplies.laporan.index', compact('transaksi', 'barang', 'tanggalAwal', 'tanggalAkhir'));
     }

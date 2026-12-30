@@ -13,14 +13,10 @@
             @csrf
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-600 mb-1">Area Kerja</label>
-                <select name="id_area_kerja" id="area_select" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500" required>
-                    <option value="">-- Pilih Area --</option>
-                    @foreach($areas as $area)
-                        <option value="{{ $area->id_area_kerja }}" {{ old('id_area_kerja') == $area->id_area_kerja ? 'selected' : '' }}>
-                            {{ $area->nama_area }}
-                        </option>
-                    @endforeach
-                </select>
+                @include('stock-ctl.partials.pilih-cari', [
+                    'nama' => 'id_area_kerja', 'label' => 'Area', 'petunjuk' => 'Cari nama area atau bisnis unit...',
+                    'pilihan' => $areas->loadMissing('bisnisUnit')->mapWithKeys(fn ($a) => [$a->id_area_kerja => $a->nama_area . ' (' . ($a->bisnisUnit->nama_bisnis_unit ?? '-') . ')']),
+                ])
                 @error('id_area_kerja') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
@@ -45,7 +41,7 @@
 </div>
 
 <script>
-document.getElementById('area_select').addEventListener('change', function() {
+document.getElementById('id_area_kerja').addEventListener('change', function() {
     const areaId = this.value;
     if (!areaId) {
         document.getElementById('stok-list').classList.add('hidden');

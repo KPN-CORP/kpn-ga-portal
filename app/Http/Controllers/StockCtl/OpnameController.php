@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class OpnameController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $access = session('stock_ctl_access');
         $query = Opname::with('areaKerja.bisnisUnit', 'user');
@@ -24,6 +24,13 @@ class OpnameController extends Controller
             $query->whereHas('areaKerja', function($q) use ($access) {
                 $q->where('id_bisnis_unit', $access['id_bisnis_unit']);
             });
+        }
+
+        if ($request->filled('id_area')) {
+            $query->where('id_area_kerja', $request->id_area);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
         }
 
         $query->orderBy('tanggal_opname', 'desc');
