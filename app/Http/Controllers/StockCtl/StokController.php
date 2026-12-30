@@ -64,7 +64,8 @@ class StokController extends Controller
             'satuan' => 'barang.satuan',
             'minimum' => 'stok_minimum',
             'status' => function ($q, $arah) {
-                $q->orderByRaw('(stock_ctl_stok.jumlah > stock_ctl_stok.stok_minimum) ' . $arah);
+                // 0 = Habis, 1 = Menipis, 2 = Masih
+                $q->orderByRaw('(CASE WHEN stock_ctl_stok.jumlah <= 0 THEN 0 WHEN stock_ctl_stok.jumlah <= stock_ctl_stok.stok_minimum THEN 1 ELSE 2 END) ' . $arah);
             },
             'update' => 'last_update',
         ]);

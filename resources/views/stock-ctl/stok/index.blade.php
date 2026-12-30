@@ -86,8 +86,10 @@
                         </form>
                     </td>
                     <td class="px-4 py-3">
-                        @if($item->jumlah <= $item->stok_minimum)
+                        @if($item->jumlah <= 0)
                             <span class="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">Habis</span>
+                        @elseif($item->jumlah <= $item->stok_minimum)
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">Menipis</span>
                         @else
                             <span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Masih</span>
                         @endif
