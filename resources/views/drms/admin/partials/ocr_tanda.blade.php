@@ -23,6 +23,8 @@
                         <span class="text-red-700 font-semibold">⚠️ Foto tidak terbaca OCR (buram/gelap). Periksa fotonya.</span>
                     @elseif($h['kode'] === 'trip_sebelumnya')
                         <span class="text-gray-600">Diambil otomatis dari foto Sesudah trip sebelumnya</span>
+                    @elseif($h['kode'] === 'sebelum_ocr')
+                        <span class="text-gray-600">Dikirim sebelum pemeriksaan OCR aktif ({{ \Carbon\Carbon::parse(\App\Models\Ocr_Job::MULAI_DICATAT)->locale('id')->isoFormat('D MMM Y') }}). Cocokkan angka dengan foto secara manual.</span>
                     @else
                         <span class="text-amber-700">⚠️ Belum diperiksa OCR (layanan baca foto bermasalah saat dikirim). Cocokkan angka dengan foto secara manual.</span>
                     @endif
@@ -39,6 +41,8 @@
             <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">⚠️ {{ $nama }} tidak terbaca</span>
         @elseif($h && $h['kode'] === 'tidak_diperiksa')
             <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">{{ $nama }} belum diperiksa OCR</span>
+        @elseif($h && $h['kode'] === 'sebelum_ocr')
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">{{ $nama }}: OCR belum aktif</span>
         @endif
     @endforeach
     @if($semuaCocok)

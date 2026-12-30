@@ -61,6 +61,7 @@ class TripLog extends Model
      * Hasil baca OCR tiap foto, untuk admin. Isi properti $log->ocrHasil = ['start' => ..., 'finish' => ...],
      * masing-masing null (tidak ada foto) atau ['kode', 'terbaca', 'isian', 'job']:
      *   cocok | beda (driver mengisi angka lain) | tidak_terbaca | tidak_diperiksa (OCR mati / tanpa OCR)
+     *   | sebelum_ocr (foto dikirim sebelum hasil OCR dicatat ke log, bukan gangguan)
      *   | trip_sebelumnya (Foto Sebelum diambil otomatis dari foto Sesudah trip sebelumnya).
      *
      * @param  \Illuminate\Support\Collection<int, self>  $logs
@@ -97,11 +98,23 @@ class TripLog extends Model
                         'isian' => $peran === 'start' ? $log->odometer_start : $log->odometer_finish, 'job' => $job->id];
                     continue;
                 }
-                $kode = ($peran === 'start' && isset($pinjam[$foto]) && !$job) ? 'trip_sebelumnya' : 'tidak_diperiksa';
+                $kode = match (true) {
+                    $peran === 'start' && isset($pinjam[$foto]) && !$job => 'trip_sebelumnya',
+                    !$job && $log->waktuFoto($foto)->lt(\App\Models\Ocr_Job::MULAI_DICATAT) => 'sebelum_ocr',
+                    default => 'tidak_diperiksa',
+                };
                 $hasil[$peran] = ['kode' => $kode, 'terbaca' => null, 'isian' => null, 'job' => null];
             }
             $log->ocrHasil = $hasil;
         }
+    }
+
+    /** Waktu foto disimpan, dari nama filenya (..._<unix>.jpg); nama lain: waktu log dikirim / dibuat. */
+    private function waktuFoto(string $foto): \Carbon\Carbon
+    {
+        return preg_match('/_(\d{10})\.\w+$/', $foto, $m)
+            ? \Carbon\Carbon::createFromTimestamp((int) $m[1], config('app.timezone'))
+            : \Carbon\Carbon::parse($this->submitted_at ?? $this->created_at);
     }
 
     /** Ditolak admin (final): driver tidak bisa mengubah atau mengirim ulang. */
