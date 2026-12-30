@@ -19,18 +19,18 @@
         'belum'  => ['Tidak Dikirim Driver', 'bg-slate-100 text-slate-700'],
         'antre'  => ['Sedang Dibaca', 'bg-gray-100 text-gray-700'],
     ];
-    // Kartu ringkasan & filter: [judul, penjelasan singkat, warna angka]
+    // Pilihan "Tampilkan": [judul]
     $kartu = [
-        'benar'  => ['OCR Cocok', 'Hasil OCR cocok dengan input driver', 'text-green-600'],
-        'beda'   => ['Input Driver Berbeda', 'Input driver tidak sama dengan hasil OCR, cek fotonya', 'text-orange-600'],
-        'kosong' => ['OCR Tidak Terbaca', 'OCR tidak menemukan angka di foto', 'text-yellow-600'],
-        'cek'    => ['OCR Perlu Ditinjau', 'Angka OCR terbaca, tetapi tidak wajar', 'text-orange-600'],
-        'gagal'  => ['OCR Gagal Dibaca', 'Terjadi kendala teknis saat OCR membaca', 'text-red-600'],
-        'belum'  => ['Tidak Dikirim Driver', 'OCR berhasil membaca, tetapi fotonya tidak dikirim', 'text-slate-700'],
-        'antre'  => ['OCR Sedang Membaca', 'OCR masih memproses foto', 'text-gray-700'],
+        'benar'  => ['OCR Cocok'],
+        'beda'   => ['Input Driver Berbeda'],
+        'kosong' => ['OCR Tidak Terbaca'],
+        'cek'    => ['OCR Perlu Ditinjau'],
+        'gagal'  => ['OCR Gagal Dibaca'],
+        'belum'  => ['Tidak Dikirim Driver'],
+        'antre'  => ['OCR Sedang Membaca'],
     ];
-    // Kartu "Sedang Dibaca" hanya tampil bila ada isinya
-    if (($ringkas['antre'] ?? 0) === 0 && $hasil !== 'antre') {
+    // Pilihan "Sedang Dibaca" hanya tampil bila ada isinya
+    if (! $adaAntre && $hasil !== 'antre') {
         unset($kartu['antre']);
     }
     // Label hasil baca AI per foto (kode dari Ocr_Job::penilaianAi())
@@ -79,8 +79,8 @@
                 <p class="font-semibold mt-3">QWEN belum mulai membaca</p>
                 <p class="text-sm">Tanggal mulai QWEN akan tampil otomatis di sini setelah foto pertama selesai dibaca.</p>
             @endif
-            @if($ringkas['lama'] > 0 && $hasil !== 'lama')
-                <a href="{{ route('drms.admin.ocr-monitor', $param + ['hasil' => 'lama']) }}" class="inline-block mt-2 text-sm font-semibold text-blue-700 hover:underline">Lihat {{ $ringkas['lama'] }} foto sebelum pembanding</a>
+            @if($jumlahLama > 0 && $hasil !== 'lama')
+                <a href="{{ route('drms.admin.ocr-monitor', $param + ['hasil' => 'lama']) }}" class="inline-block mt-2 text-sm font-semibold text-blue-700 hover:underline">Lihat {{ $jumlahLama }} foto sebelum pembanding</a>
             @elseif($hasil === 'lama')
                 <a href="{{ route('drms.admin.ocr-monitor', $param) }}" class="inline-block mt-2 text-sm font-semibold text-blue-700 hover:underline">Kembali ke hasil uji coba</a>
             @endif
@@ -127,74 +127,11 @@
                 @if($mulai)<option value="lama" {{ $hasil === 'lama' ? 'selected' : '' }}>Sebelum pembanding</option>@endif
             </select>
         </div>
-        @if($driver || $kendaraan)
-            <a href="{{ route('drms.admin.ocr-monitor', array_diff_key($param, ['driver' => 1, 'kendaraan' => 1])) }}" class="text-sm text-blue-700 hover:underline self-center">Hapus filter driver &amp; mobil</a>
-        @endif
+        {{-- Kembali ke awal: 7 hari terakhir, tanpa filter dan tanpa pilihan tabel --}}
+        <a href="{{ route('drms.admin.ocr-monitor') }}" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold hover:bg-gray-300 text-center">Reset</a>
     </form>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4 mb-4">
-        <a href="{{ route('drms.admin.ocr-monitor', $param) }}" class="block bg-white rounded-lg shadow p-4 hover:bg-gray-50 {{ $hasil === '' ? 'ring-2 ring-blue-400' : '' }}">
-            <p class="text-xs font-semibold text-gray-700">Total Foto</p>
-            <p class="text-2xl font-bold">{{ $ringkas['total'] }}</p>
-            <p class="text-xs text-gray-500 mt-1">{{ $mulai ? 'Dibaca OCR sejak ada pembanding' : 'Dikirim ke OCR pada periode ini' }}</p>
-        </a>
-        @foreach($kartu as $k => [$judul, $ket, $teks])
-            <a href="{{ route('drms.admin.ocr-monitor', $param + ['hasil' => $k]) }}" class="block bg-white rounded-lg shadow p-4 hover:bg-gray-50 {{ $hasil === $k ? 'ring-2 ring-blue-400' : '' }}">
-                <p class="text-xs font-semibold text-gray-700">{{ $judul }}</p>
-                <p class="text-2xl font-bold {{ $teks }}">{{ $ringkas[$k] }}</p>
-                <p class="text-xs text-gray-500 mt-1">{{ $ket }}</p>
-            </a>
-        @endforeach
-    </div>
-
-    @php $ra = $ringkasAi; @endphp
-    <div class="bg-white rounded-lg shadow p-4 mb-4">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-            <h2 class="font-semibold">Analisis QWEN (uji coba)</h2>
-            <p class="text-xs text-gray-500">
-                {{ $ra['dibaca'] }} foto sudah dibaca QWEN @if($ra['menunggu']) · {{ $ra['menunggu'] }} menunggu giliran @endif
-                @if($ra['model']) · model {{ $ra['model'] }} @endif
-                @if($ra['detik']) · rata-rata {{ $ra['detik'] }} detik per foto di server kantor (CPU) @endif
-            </p>
-        </div>
-        @if($ra['banding'] === 0)
-            <p class="text-sm text-gray-600">Belum ada foto yang dibaca QWEN dan punya submit driver sebagai pembanding pada periode ini.</p>
-        @else
-            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-                <div>
-                    <p class="text-xs font-semibold text-gray-700">OCR Cocok</p>
-                    <p class="text-2xl font-bold text-blue-700">{{ $ra['ocrPersen'] }}%</p>
-                    <p class="text-xs text-gray-500">{{ $ra['ocrBenar'] }} dari {{ $ra['banding'] }} foto yang sama</p>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold text-gray-700">QWEN Cocok</p>
-                    <p class="text-2xl font-bold text-purple-700">{{ $ra['aiPersen'] }}%</p>
-                    <p class="text-xs text-gray-500">{{ $ra['aiBenar'] }} dari {{ $ra['banding'] }} foto yang sama</p>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold text-gray-700">OCR + QWEN</p>
-                    <p class="text-2xl font-bold text-green-700">{{ $ra['bersama'] }}%</p>
-                    <p class="text-xs text-gray-500">Minimal salah satu cocok dengan input driver</p>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold text-gray-700">Terbantu QWEN</p>
-                    <p class="text-2xl font-bold text-green-700">{{ $ra['diselamatkan'] }}</p>
-                    <p class="text-xs text-gray-500">dari {{ $ra['ocrGagal'] }} foto yang OCR-nya tidak terbaca / beda, tetapi QWEN sama dengan driver</p>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold text-gray-700">QWEN Beda tapi Lolos Cek</p>
-                    <p class="text-2xl font-bold text-orange-600">{{ $ra['salahLolos'] }}</p>
-                    <p class="text-xs text-gray-500">Angkanya wajar tetapi beda dengan driver, cek fotonya</p>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold text-gray-700">Kemungkinan Driver Salah Input</p>
-                    <p class="text-2xl font-bold text-orange-600">{{ $ra['driverSalah'] }}</p>
-                    <p class="text-xs text-gray-500">OCR dan QWEN membaca angka sama, berbeda dari driver</p>
-                </div>
-            </div>
-            <p class="text-xs text-gray-500 mt-3">Semua persentase dihitung dari {{ $ra['banding'] }} foto yang sama: sudah dibaca OCR dan QWEN, dan punya submit driver sebagai pembanding. Persentase ini menunjukkan kecocokan dengan driver, bukan ketepatan membaca foto, karena driver juga bisa salah input.</p>
-        @endif
-    </div>
+    @include('drms.admin.ocr_monitor_tabel')
 
     <div class="bg-white rounded-lg shadow overflow-x-auto">
         <table class="min-w-full text-sm">

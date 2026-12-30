@@ -490,6 +490,59 @@ class Ocr_Job extends Model
         return $i === strlen($pendek);
     }
 
+    /**
+     * Rincian per angka untuk tabel Monitor OCR: km | total | jumlah (liter/kWh).
+     * ocr & ai: cocok | beda | tanpa (terbaca, driver tidak mengisi) | kosong (tidak terbaca).
+     * pola (null bila tidak ada isian driver):
+     * sama (ketiganya sama) | driver (OCR & QWEN sama, driver berbeda) | ocr / ai (hanya itu yang cocok) | beda (tidak ada yang cocok).
+     * Toleransi sama dengan penilaian(). Panggil sesudah penilaian() dan penilaianAi().
+     *
+     * @return array<string, array{ocr:string, ai:string, driver:bool, pola:?string}>
+     */
+    public function rincian(array $nilaiOcr, array $nilaiAi): array
+    {
+        $r = $this->result ?? [];
+        $ada = fn (array $v) => array_values(array_filter($v, fn ($x) => $x !== null && $x > 0));
+        $bagian = $this->kind === 'odometer'
+            ? ['km' => [$ada([$r['value'] ?? null]), 0]]
+            : ['total' => [$ada([$r['total'] ?? null]), 1], 'jumlah' => [$ada([$r['liters'] ?? null, $r['kwh'] ?? null]), 0.011]];
+        $sesudah = ($this->context['isian']['peran'] ?? '') === 'sesudah';
+
+        $hasil = [];
+        foreach ($bagian as $k => [$ocr, $tol]) {
+            $ai = $ada([$nilaiAi['angka'][$k] ?? null]);
+            $driver = $nilaiOcr['isian'][$k] ?? null;
+            $nilai = function (array $baca) use ($driver, $tol, $k, $sesudah) {
+                if (! $baca) {
+                    return 'kosong';
+                }
+                if ($driver === null) {
+                    return 'tanpa';
+                }
+                foreach ($baca as $v) {
+                    // Foto sesudah isi BBM: km boleh naik sedikit (sama dengan penilaian)
+                    if (abs($v - $driver) <= $tol || ($k === 'km' && $sesudah && $v >= $driver && $v - $driver <= 5)) {
+                        return 'cocok';
+                    }
+                }
+
+                return 'beda';
+            };
+            $o = $nilai($ocr);
+            $a = $nilai($ai);
+            $sepakat = $ocr && $ai && min(array_map(fn ($v) => abs($v - $ai[0]), $ocr)) <= $tol;
+            $hasil[$k] = ['ocr' => $o, 'ai' => $a, 'driver' => $driver !== null, 'pola' => $driver === null ? null : match (true) {
+                $o === 'cocok' && $a === 'cocok' => 'sama',
+                $o === 'cocok' => 'ocr',
+                $a === 'cocok' => 'ai',
+                $sepakat => 'driver',
+                default => 'beda',
+            }];
+        }
+
+        return $hasil;
+    }
+
     // origin otomatis diisi dari OCR_ORIGIN di .env (local / cloud)
     protected static function booted(): void
     {

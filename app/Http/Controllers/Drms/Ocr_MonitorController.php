@@ -68,6 +68,7 @@ class Ocr_MonitorController extends Controller
         $jobs->each(function ($j) {
             $j->setAttribute('nilai', $j->penilaian());
             $j->setAttribute('nilaiAi', $j->penilaianAi($j->nilai));
+            $j->setAttribute('rincian', $j->status === 'done' ? $j->rincian($j->nilai, $j->nilaiAi) : []);
         });
 
         // Pembatas uji coba: foto sebelum input driver dicatat tidak punya pembanding,
@@ -78,36 +79,30 @@ class Ocr_MonitorController extends Controller
 
         $this->tandaiFotoDiganti($jobs->where('nilai.kode', 'belum'));
 
-        $kelompok = fn (string $k) => $jobs->filter(fn ($j) => in_array($j->nilai['kode'], self::KELOMPOK[$k], true))->values();
-        $selesai  = $jobs->where('status', 'done');
-        $ringkas  = [
-            'total' => $jobs->count(),
-            'antre' => $jobs->whereIn('status', ['pending', 'processing'])->count(),
-            'detik' => $selesai->isEmpty() ? null : (int) round($selesai->median(fn ($j) => abs($j->created_at->diffInSeconds($j->updated_at)))),
-            'lama'  => $lama->count(),
-        ];
-        foreach (array_keys(self::KELOMPOK) as $k) {
-            $ringkas[$k] = $kelompok($k)->count();
+        $pilih  = $this->pilihan($request);
+        if ($pilih) {
+            $hasil = ''; // klik di tabel menggantikan pilihan "Tampilkan"
         }
 
-        $ringkasAi = $this->ringkasAi($jobs);
-
-        $baris = match ($hasil) {
-            ''      => $jobs,
-            'lama'  => $lama,
-            default => $kelompok($hasil),
+        $baris = match (true) {
+            $pilih !== null    => $jobs->filter(fn ($j) => $this->cocokPilihan($j, $pilih))->values(),
+            $hasil === ''      => $jobs,
+            $hasil === 'lama'  => $lama,
+            default            => $jobs->filter(fn ($j) => in_array($j->nilai['kode'], self::KELOMPOK[$hasil], true))->values(),
         };
 
         $hal = LengthAwarePaginator::resolveCurrentPage();
         $daftar = new LengthAwarePaginator(
             $baris->forPage($hal, self::PER_HALAMAN), $baris->count(), self::PER_HALAMAN, $hal,
-            ['path' => $request->url(), 'query' => $param + array_filter(['hasil' => $hasil])]
+            ['path' => $request->url(), 'query' => $param + array_filter(['hasil' => $hasil, 'pilih' => $pilih ? implode('.', $pilih) : null]), 'fragment' => 'daftar']
         );
 
         return view('drms.admin.ocr_monitor', [
             'daftar'  => $daftar,
-            'ringkas' => $ringkas,
-            'ringkasAi' => $ringkasAi,
+            'jumlahLama' => $lama->count(),
+            'tabel'   => $this->tabel($jobs),
+            'pilih'   => $pilih ? implode('.', $pilih) : '',
+            'adaAntre' => $jobs->contains(fn ($j) => $j->nilai['kode'] === 'antre'),
             'status'  => $this->status(),
             'dari'    => $dari->toDateString(),
             'sampai'  => $sampai->toDateString(),
@@ -123,38 +118,122 @@ class Ocr_MonitorController extends Controller
         ]);
     }
 
-    /**
-     * Ringkasan pembaca ketiga (AI) untuk bahan evaluasi. Perbandingan OCR vs AI dihitung dari foto yang sama:
-     * foto yang sudah dibaca AI dan punya submit driver sebagai pembanding.
-     */
-    private function ringkasAi($jobs): array
+    /** Tahap foto untuk satu pembaca: selesai | tunggu | gagal | tanpa_foto | lewat (OCR gagal, jadi tidak diteruskan ke QWEN). */
+    private function tahap(Ocr_Job $j, string $pembaca): string
     {
-        $selesai = $jobs->filter(fn ($j) => in_array($j->nilaiAi['kode'], ['benar', 'beda', 'kosong', 'tanpa'], true));
-        $banding = $selesai->filter(fn ($j) => $j->nilaiAi['kode'] !== 'tanpa'
-            && in_array($j->nilai['kode'], ['benar', 'beda', 'kosong'], true));
-        $persen  = fn (int $n) => $banding->isEmpty() ? null : (int) round($n / $banding->count() * 100);
-        $ocrBenar = $banding->where('nilai.kode', 'benar')->count();
-        $aiBenar  = $banding->where('nilaiAi.kode', 'benar')->count();
-        $ocrGagal = $banding->whereIn('nilai.kode', ['beda', 'kosong']);
+        if ($pembaca === 'ocr' || $j->status !== 'done') {
+            return match ($j->status) {
+                'done'   => 'selesai',
+                'failed' => $pembaca === 'ocr' ? 'gagal' : 'lewat',
+                default  => 'tunggu',
+            };
+        }
+
+        return match ($j->nilaiAi['kode']) {
+            'belum', 'proses' => 'tunggu',
+            'gagal'           => 'gagal',
+            'tanpa_foto'      => 'tanpa_foto',
+            default           => 'selesai',
+        };
+    }
+
+    /** Sudah dibaca OCR dan QWEN: dasar tabel akurasi & perbandingan, supaya keduanya dinilai dari foto yang sama. */
+    private function dibacaKeduanya(Ocr_Job $j): bool
+    {
+        return $this->tahap($j, 'ai') === 'selesai';
+    }
+
+    /**
+     * Angka tabel yang diklik (?pilih=...), format:
+     * tahap.{ocr|ai}.{tahap} | baca.{km|total|jumlah}.{ocr|ai}.{semua|terbaca|kosong|cocok|beda|tanpa} |
+     * pola.{km|total|jumlah}.{pola} | belajar.{bahan|terisi}
+     *
+     * @return string[]|null
+     */
+    private function pilihan(Request $request): ?array
+    {
+        $v = $request->query('pilih');
+        $pola = '/^(tahap\.(ocr|ai)\.(semua|selesai|tunggu|gagal|tanpa_foto|lewat)'
+            . '|baca\.(km|total|jumlah)\.(ocr|ai)\.(semua|terbaca|kosong|cocok|beda|tanpa)'
+            . '|pola\.(km|total|jumlah)\.(sama|driver|ocr|ai|beda)|belajar\.(bahan|terisi))$/D';
+
+        return is_string($v) && preg_match($pola, $v) ? explode('.', $v) : null;
+    }
+
+    /** Satu aturan untuk menghitung angka tabel dan menyaring daftar, jadi jumlahnya selalu sama. */
+    private function cocokPilihan(Ocr_Job $j, array $p): bool
+    {
+        switch ($p[0]) {
+            case 'tahap':
+                return $p[2] === 'semua' || $this->tahap($j, $p[1]) === $p[2];
+            case 'baca':
+                $n = $this->dibacaKeduanya($j) ? ($j->rincian[$p[1]][$p[2]] ?? null) : null;
+
+                return $n !== null && match ($p[3]) {
+                    'semua'   => true,
+                    'terbaca' => $n !== 'kosong',
+                    default   => $n === $p[3],
+                };
+            case 'pola':
+                return $this->dibacaKeduanya($j) && ($j->rincian[$p[1]]['pola'] ?? null) === $p[2];
+            default: // belajar
+                return $p[1] === 'terisi'
+                    ? ($j->result['source'] ?? null) === 'belajar'
+                    // syarat sama dengan Ocr_AgentController::contoh()
+                    : $j->kind === 'receipt' && $j->status === 'done' && $j->logIsian
+                        && ! $j->logIsian->is_draft && ! empty($j->result['raw']);
+        }
+    }
+
+    /** Isi semua tabel ringkasan. Kunci angka = nilai ?pilih= yang menyaring daftar foto. */
+    private function tabel($jobs): array
+    {
+        $hitung = fn (string $kunci) => $jobs->filter(fn ($j) => $this->cocokPilihan($j, explode('.', $kunci)))->count();
+        $angka = [];
+        foreach (['ocr', 'ai'] as $x) {
+            foreach (['semua', 'selesai', 'tunggu', 'gagal', 'tanpa_foto', 'lewat'] as $t) {
+                $angka["tahap.$x.$t"] = $hitung("tahap.$x.$t");
+            }
+        }
+        $persen = [];
+        foreach (['km', 'total', 'jumlah'] as $b) {
+            foreach (['ocr', 'ai'] as $x) {
+                foreach (['semua', 'terbaca', 'kosong', 'cocok', 'beda', 'tanpa'] as $t) {
+                    $angka["baca.$b.$x.$t"] = $hitung("baca.$b.$x.$t");
+                }
+                $persen["$b.$x"] = $this->kecocokan($jobs, $x, $b);
+            }
+            foreach (['sama', 'driver', 'ocr', 'ai', 'beda'] as $t) {
+                $angka["pola.$b.$t"] = $hitung("pola.$b.$t");
+            }
+        }
+
+        $dibaca = $jobs->filter(fn ($j) => $this->dibacaKeduanya($j));
 
         return [
-            'dibaca'      => $selesai->count(),
-            'menunggu'    => $jobs->where('status', 'done')->whereIn('nilaiAi.kode', ['belum', 'proses'])->count(),
-            'banding'     => $banding->count(),
-            'ocrBenar'    => $ocrBenar,
-            'aiBenar'     => $aiBenar,
-            'ocrPersen'   => $persen($ocrBenar),
-            'aiPersen'    => $persen($aiBenar),
-            // Bersama: benar oleh salah satu pembaca (OCR dulu, AI sebagai cadangan)
-            'bersama'     => $persen($banding->filter(fn ($j) => $j->nilai['kode'] === 'benar' || $j->nilaiAi['kode'] === 'benar')->count()),
-            'ocrGagal'    => $ocrGagal->count(),
-            'diselamatkan'=> $ocrGagal->where('nilaiAi.kode', 'benar')->count(),
-            // AI salah tetapi lolos pemeriksaan kewajaran = yang berbahaya bila AI dipakai mengisi form
-            'salahLolos'  => $banding->filter(fn ($j) => $j->nilaiAi['kode'] === 'beda' && $j->nilaiAi['wajar'])->count(),
-            'driverSalah' => $banding->filter(fn ($j) => $j->nilai['kode'] === 'beda' && $j->nilaiAi['sepakatOcr'])->count(),
-            'detik'       => ($d = $selesai->pluck('nilaiAi.detik')->filter())->isEmpty() ? null : (int) round($d->median()),
-            'model'       => $selesai->pluck('nilaiAi.model')->filter()->countBy()->sortDesc()->keys()->first(),
+            'angka'  => $angka,
+            'persen' => $persen,
+            'bahan'  => $hitung('belajar.bahan'),
+            'terisi' => $hitung('belajar.terisi'),
+            'dibaca' => $dibaca->count(),
+            'detik'  => ($d = $dibaca->pluck('nilaiAi.detik')->filter())->isEmpty() ? null : (int) round($d->median()),
+            'model'  => $dibaca->pluck('nilaiAi.model')->filter()->countBy()->sortDesc()->keys()->first(),
         ];
+    }
+
+    /**
+     * Kecocokan dengan driver: angka yang cocok dari semua angka yang diisi driver (tidak terbaca = tidak cocok).
+     *
+     * @return array{cocok:int, dari:int, persen:?int}
+     */
+    private function kecocokan($jobs, string $pembaca, string $bagian): array
+    {
+        $angka = $jobs->filter(fn ($j) => $this->dibacaKeduanya($j))
+            ->map(fn ($j) => $j->rincian[$bagian] ?? null)
+            ->where('driver', true);
+        $cocok = $angka->where($pembaca, 'cocok')->count();
+
+        return ['cocok' => $cocok, 'dari' => $angka->count(), 'persen' => $angka->isEmpty() ? null : (int) round($cocok / $angka->count() * 100)];
     }
 
     /**
