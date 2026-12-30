@@ -94,7 +94,7 @@
         </tbody>
     </table>
     <p class="px-4 py-2 text-xs text-gray-500">Persentase dihitung dari angka yang diisi driver; yang tidak terbaca dihitung tidak cocok. Driver bisa salah input atau langsung memakai saran OCR, jadi cocok dengan driver belum tentu sama dengan foto.</p>
-    <p class="px-4 pb-3 text-xs text-gray-500">OCR belajar dari {{ $sel('belajar.bahan', $t['bahan']) }} struk yang dikirim driver pada periode ini; {{ $sel('belajar.terisi', $t['terisi']) }} struk terisi dari hasil belajar. QWEN tidak belajar dari data ini.</p>
+    <p class="px-4 pb-3 text-xs text-gray-500">OCR belajar dari {{ $sel('belajar.bahan', $t['bahan']) }} struk yang dikirim driver pada periode ini; {{ $sel('belajar.terisi', $t['terisi']) }} struk terisi dari hasil belajar.</p>
 </div>
 
 {{-- 3. Perbandingan --}}
