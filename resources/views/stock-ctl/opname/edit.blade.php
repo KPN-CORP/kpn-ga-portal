@@ -8,9 +8,13 @@
         <a href="{{ route('stock-ctl.opname.index') }}" class="text-blue-600 hover:underline">← Kembali</a>
     </div>
 
+    @if($errors->any())
+        <div role="alert" class="bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3">{{ $errors->first() }}</div>
+    @endif
+
     <div class="bg-white border rounded-xl p-6">
         <div class="mb-4">
-            <p><strong>Area:</strong> {{ $opname->areaKerja->nama_area ?? '-' }}</p>
+            <p><strong>Area:</strong> {{ $opname->areaKerja->nama_area ?? '-' }} ({{ $opname->areaKerja->bisnisUnit->nama_bisnis_unit ?? '-' }})</p>
             <p><strong>Tanggal Opname:</strong> {{ \Carbon\Carbon::parse($opname->tanggal_opname)->format('d M Y') }}</p>
             <p><strong>Status:</strong> 
                 <span class="px-2 py-1 rounded-full text-xs font-semibold {{ $opname->status == 'draft' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800' }}">
@@ -19,6 +23,9 @@
             </p>
         </div>
 
+        @if($stok->isEmpty())
+        <p class="text-gray-500">Belum ada stok tercatat di area ini. Catat dulu lewat <a href="{{ route('stock-ctl.stok.awal') }}" class="text-blue-600 hover:underline">Stok Awal</a>, lalu lanjutkan opname ini.</p>
+        @else
         <form method="POST" action="{{ route('stock-ctl.opname.update', $opname->id_opname) }}">
             @csrf
             @method('PUT')
@@ -38,18 +45,21 @@
                         @foreach($stok as $item)
                         @php
                             $detail = $details[$item->id_barang] ?? null;
+                            $fisik  = old('items.'.$item->id_barang.'.stok_fisik', $detail->stok_fisik ?? $item->jumlah);
+                            $selisih = round((float) $fisik - (float) $item->jumlah, 2);
                         @endphp
                         <tr>
                             <td class="px-4 py-2">{{ $item->barang->nama_barang ?? '-' }}</td>
-                            <td class="px-4 py-2">{{ number_format($item->jumlah) }} {{ $item->barang->satuan ?? '' }}</td>
+                            <td class="px-4 py-2">{{ (float) $item->jumlah }} {{ $item->barang->satuan ?? '' }}</td>
                             <td class="px-4 py-2">
-                                <input type="number" step="0.01" name="items[{{ $item->id_barang }}][stok_fisik]" 
-                                       value="{{ old('items.'.$item->id_barang.'.stok_fisik', $detail->stok_fisik ?? $item->jumlah) }}"
+                                <input type="number" step="0.01" min="0" required data-sistem="{{ (float) $item->jumlah }}" name="items[{{ $item->id_barang }}][stok_fisik]"
+                                       value="{{ $fisik }}"
                                        class="w-24 border rounded px-2 py-1 text-sm">
                                 <input type="hidden" name="items[{{ $item->id_barang }}][id_barang]" value="{{ $item->id_barang }}">
+                                <input type="hidden" name="items[{{ $item->id_barang }}][stok_sistem]" value="{{ $item->jumlah }}">
                             </td>
                             <td class="px-4 py-2" id="selisih-{{ $item->id_barang }}">
-                                {{ $detail ? number_format($detail->selisih) : '0' }}
+                                {{ $selisih }}
                             </td>
                             <td class="px-4 py-2">
                                 <input type="text" name="items[{{ $item->id_barang }}][keterangan]" 
@@ -71,22 +81,15 @@
                 </button>
             </div>
         </form>
+        @endif
     </div>
 </div>
 
 <script>
-// Optional: auto calculate selisih on input change
-document.querySelectorAll('input[name^="items"][name$="[stok_fisik]"]').forEach(input => {
+document.querySelectorAll('input[data-sistem]').forEach(input => {
     input.addEventListener('input', function() {
-        const row = this.closest('tr');
-        const sistemCell = row.querySelector('td:nth-child(2)');
-        const selisihCell = row.querySelector('td:nth-child(4)');
-        if (sistemCell && selisihCell) {
-            const sistem = parseFloat(sistemCell.innerText.replace(/[^0-9\-\.]/g, '')) || 0;
-            const fisik = parseFloat(this.value) || 0;
-            const selisih = fisik - sistem;
-            selisihCell.innerText = selisih.toFixed(2);
-        }
+        const selisih = (parseFloat(this.value) || 0) - parseFloat(this.dataset.sistem);
+        this.closest('tr').querySelector('td:nth-child(4)').innerText = parseFloat(selisih.toFixed(2));
     });
 });
 </script>

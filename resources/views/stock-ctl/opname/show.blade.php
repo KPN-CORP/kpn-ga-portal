@@ -50,10 +50,10 @@
                     @foreach($opname->details as $detail)
                     <tr>
                         <td class="px-4 py-2">{{ $detail->barang->nama_barang ?? '-' }}</td>
-                        <td class="px-4 py-2">{{ number_format($detail->stok_sistem) }}</td>
-                        <td class="px-4 py-2">{{ number_format($detail->stok_fisik) }}</td>
+                        <td class="px-4 py-2">{{ (float) $detail->stok_sistem }}</td>
+                        <td class="px-4 py-2">{{ (float) $detail->stok_fisik }}</td>
                         <td class="px-4 py-2 @if($detail->selisih != 0) font-semibold {{ $detail->selisih > 0 ? 'text-green-600' : 'text-red-600' }} @endif">
-                            {{ number_format($detail->selisih) }}
+                            {{ (float) $detail->selisih }}
                         </td>
                         <td class="px-4 py-2">{{ $detail->keterangan ?? '-' }}</td>
                     </tr>
@@ -64,14 +64,7 @@
 
         @if($opname->status == 'draft')
         <div class="mt-6 flex justify-end">
-            <form action="{{ route('stock-ctl.opname.update', $opname->id_opname) }}" method="POST">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="status" value="selesai">
-                <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg" onclick="return confirm('Selesaikan opname? Stok akan disesuaikan.')">
-                    Selesaikan Opname
-                </button>
-            </form>
+            <a href="{{ route('stock-ctl.opname.edit', $opname->id_opname) }}" class="px-4 py-2 bg-green-600 text-white rounded-lg">Lanjutkan Opname</a>
         </div>
         @endif
     </div>
