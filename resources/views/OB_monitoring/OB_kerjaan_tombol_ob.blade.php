@@ -1,0 +1,1 @@
+<button type="button" class="fd-btn gh" style="min-height:34px;padding:5px 10px;font-size:13px" data-atur-ob="{{ route('OB_kerjaan.petugas', $k) }}" data-nama="{{ $k->nama }}" data-petugas="{{ $k->petugas->pluck('id')->toJson() }}"><i class="fas fa-user-plus"></i>Atur OB</button>

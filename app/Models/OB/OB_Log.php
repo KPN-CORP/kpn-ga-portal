@@ -5,7 +5,7 @@ namespace App\Models\OB;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
-/** Log suruhan. */
+/** Kerja tambahan. */
 class OB_Log extends Model
 {
     protected $table = 'OB_log';

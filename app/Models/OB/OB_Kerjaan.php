@@ -18,6 +18,8 @@ class OB_Kerjaan extends Model
 
     public const SHIFT = ['pagi' => 'Pagi', 'siang' => 'Siang'];
 
+    public const FREKUENSI = ['senin_jumat' => 'Senin–Jumat', 'harian' => 'Harian (termasuk Sabtu)', 'mingguan' => 'Mingguan (Sabtu)'];
+
     public function lantai()
     {
         return $this->belongsToMany(OB_Lantai::class, 'OB_kerjaan_lantai', 'kerjaan_id', 'lantai_id');
@@ -54,13 +56,16 @@ class OB_Kerjaan extends Model
         return $this->belongsTo(OB_Master::class, 'jenis_id');
     }
 
-    /** Kerjaan aktif pada tanggal itu. Mingguan hanya muncul hari Sabtu. */
+    /** Kerjaan aktif pada tanggal itu. Mingguan hanya hari Sabtu, Senin–Jumat hanya hari kerja, harian selalu. */
     public function scopeBerlaku($q, CarbonInterface $tanggal)
     {
-        $q->where('aktif', true);
-        if (!$tanggal->isSaturday()) {
-            $q->where('frekuensi', 'harian');
+        $frekuensi = ['harian'];
+        if ($tanggal->isSaturday()) {
+            $frekuensi[] = 'mingguan';
+        } elseif (!$tanggal->isSunday()) {
+            $frekuensi[] = 'senin_jumat';
         }
+        $q->where('aktif', true)->whereIn('frekuensi', $frekuensi);
     }
 
     public function scopeUntukShift($q, string $shift)

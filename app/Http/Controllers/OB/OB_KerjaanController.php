@@ -23,7 +23,20 @@ class OB_KerjaanController extends Controller
             ->when($lantaiId, fn ($q) => $q->whereHas('lantai', fn ($l) => $l->where('OB_lantai.id', $lantaiId)))
             ->orderByDesc('aktif')->orderBy('nama')->get();
 
-        return view('OB_monitoring.OB_kerjaan_index', compact('lantai', 'lantaiId', 'kerjaan'));
+        // Untuk dialog "Atur OB": akun ber-akses OB, ditambah petugas lama yang aksesnya sudah dicabut
+        $berakses = OB_Kerjaan::daftarOb()->pluck('id')->all();
+        $ob       = OB_Kerjaan::daftarOb($kerjaan->flatMap(fn ($k) => $k->petugas->pluck('id'))->unique()->values()->all());
+
+        return view('OB_monitoring.OB_kerjaan_index', compact('lantai', 'lantaiId', 'kerjaan', 'ob', 'berakses'));
+    }
+
+    /** Atur OB dari daftar kerjaan: hanya mengganti petugasnya. Kosong = semua OB di lantai kerjaan itu. */
+    public function petugas(Request $request, OB_Kerjaan $kerjaan)
+    {
+        $data = $request->validate($this->aturanPetugas($kerjaan), self::PESAN_PETUGAS);
+        $kerjaan->petugas()->sync($data['petugas'] ?? []);
+
+        return back()->with('success', 'OB untuk "' . $kerjaan->nama . '" disimpan.');
     }
 
     public function create(Request $request)
@@ -89,6 +102,19 @@ class OB_KerjaanController extends Controller
         ]);
     }
 
+    private const PESAN_PETUGAS = ['petugas.*.in' => 'Petugas harus akun yang punya akses OB.'];
+
+    /** Petugas lama tetap sah walau akses OB-nya sudah dicabut, supaya form bisa disimpan ulang. */
+    private function aturanPetugas(OB_Kerjaan $kerjaan): array
+    {
+        $lama = $kerjaan->exists ? $kerjaan->petugas()->pluck('users.id')->all() : [];
+
+        return [
+            'petugas'   => 'nullable|array',
+            'petugas.*' => ['integer', Rule::in(OB_Kerjaan::daftarOb($lama)->pluck('id'))],
+        ];
+    }
+
     private function simpan(Request $request, OB_Kerjaan $kerjaan)
     {
         $master = fn (string $jenis) => ['nullable', 'integer', Rule::exists('OB_master', 'id')->where('jenis', $jenis)];
@@ -99,13 +125,10 @@ class OB_KerjaanController extends Controller
             'metode_id'   => $master('metode'),
             'jenis_id'    => $master('jenis_khusus'),
             'shift'       => 'required|in:pagi,siang,keduanya',
-            'frekuensi'   => 'required|in:harian,mingguan',
+            'frekuensi'   => ['required', Rule::in(array_keys(OB_Kerjaan::FREKUENSI))],
             'lantai'      => 'required|array|min:1',
             'lantai.*'    => 'integer|exists:OB_lantai,id',
-            // Petugas lama tetap sah walau akses OB-nya sudah dicabut, supaya form bisa disimpan ulang
-            'petugas'     => 'nullable|array',
-            'petugas.*'   => ['integer', Rule::in(OB_Kerjaan::daftarOb($kerjaan->exists ? $kerjaan->petugas()->pluck('users.id')->all() : [])->pluck('id'))],
-        ], ['nama.required' => 'Nama kerjaan wajib diisi.', 'lantai.required' => 'Pilih minimal satu lantai.', 'petugas.*.in' => 'Petugas harus akun yang punya akses OB.']);
+        ] + $this->aturanPetugas($kerjaan), ['nama.required' => 'Nama kerjaan wajib diisi.', 'lantai.required' => 'Pilih minimal satu lantai.'] + self::PESAN_PETUGAS);
 
         $lantai  = $data['lantai'];
         $petugas = $data['petugas'] ?? [];

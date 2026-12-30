@@ -2,7 +2,7 @@
 @php($pakaiOld = $j ? (int) old('_jam') === $j->id : !old('_jam'))
 @php($n = fn ($k, $d = null) => $pakaiOld ? old($k, $j?->$k ?? $d) : ($j?->$k ?? $d))
 <div class="ob-g2">
-    <label class="fd-l">Nama<input class="fd-in" name="nama" required maxlength="50" value="{{ $n('nama') }}" placeholder="Misal: Pagi 07-15"></label>
+    <label class="fd-l">Nama<input class="fd-in" name="nama" required maxlength="50" value="{{ $n('nama') }}" placeholder="Misal: Pagi 08:00-16:00"></label>
     <label class="fd-l">Kelompok shift<select class="fd-in" name="shift">
         @foreach(\App\Models\OB\OB_Kerjaan::SHIFT as $s => $nama)<option value="{{ $s }}" @selected($n('shift', 'pagi') === $s)>{{ $nama }}</option>@endforeach
     </select></label>

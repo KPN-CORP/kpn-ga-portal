@@ -1,16 +1,16 @@
 @extends('layouts.OB_sidebar')
-@section('title', 'Log Suruhan')
+@section('title', 'Kerja Tambahan')
 @section('content')
 <div class="ob-kartu">
     <form class="fd-sec" method="POST" action="{{ route('OB_log.store') }}">
         @csrf
-        <h2 style="margin:0">Tambah log</h2>
+        <h2 style="margin:0">Isi kerja tambahan</h2>
         @include('OB_monitoring.OB_log_field', ['log' => null])
         <button class="fd-btn block">Simpan</button>
     </form>
     <div class="fd-sec">
         <form class="ob-row" method="GET">
-            <h2 class="ob-grow" style="margin:0;min-width:0">Log saya</h2>
+            <h2 class="ob-grow" style="margin:0;min-width:0">Kerja tambahan saya</h2>
             <input class="fd-in" type="date" name="tanggal" value="{{ $tanggal }}" max="{{ today()->toDateString() }}" onchange="this.form.submit()" aria-label="Tanggal" style="width:auto;max-width:170px;min-width:0;margin:0">
         </form>
         @forelse($logs as $log)
@@ -26,7 +26,7 @@
                             @include('OB_monitoring.OB_log_field', ['log' => $log])
                             <button class="fd-btn block">Simpan perubahan</button>
                         </form>
-                        <form method="POST" action="{{ route('OB_log.destroy', $log) }}" data-tanya="Hapus log ini?" style="margin-top:8px">
+                        <form method="POST" action="{{ route('OB_log.destroy', $log) }}" data-tanya="Hapus kerja tambahan ini?" style="margin-top:8px">
                             @csrf @method('DELETE')
                             <button class="fd-btn dng block">Hapus</button>
                         </form>
@@ -34,7 +34,7 @@
                 @endif
             </div>
         @empty
-            <p class="fd-mt" style="margin-top:12px">Belum ada log pada tanggal ini.</p>
+            <p class="fd-mt" style="margin-top:12px">Belum ada kerja tambahan pada tanggal ini.</p>
         @endforelse
     </div>
 </div>

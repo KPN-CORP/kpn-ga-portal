@@ -36,7 +36,7 @@
                 @foreach(['keduanya' => 'Pagi & Siang', 'pagi' => 'Pagi', 'siang' => 'Siang'] as $k => $n)<option value="{{ $k }}" @selected(old('shift', $kerjaan->shift) === $k)>{{ $n }}</option>@endforeach
             </select></label>
             <label class="fd-l">Frekuensi<select class="fd-in" name="frekuensi">
-                @foreach(['harian' => 'Harian', 'mingguan' => 'Mingguan (Sabtu)'] as $k => $n)<option value="{{ $k }}" @selected(old('frekuensi', $kerjaan->frekuensi) === $k)>{{ $n }}</option>@endforeach
+                @foreach(\App\Models\OB\OB_Kerjaan::FREKUENSI as $k => $n)<option value="{{ $k }}" @selected(old('frekuensi', $kerjaan->frekuensi) === $k)>{{ $n }}</option>@endforeach
             </select></label>
         </div>
         <label class="fd-l">Jenis khusus<select class="fd-in" name="jenis_id"><option value="">Tidak ada</option>

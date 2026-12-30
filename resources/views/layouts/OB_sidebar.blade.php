@@ -3,7 +3,7 @@
     $obMenu = array_filter([
         'OB' => $obUser->isObUser() ? [
             ['OB_shift', 'Laporan Shift', 'fa-list-check'],
-            ['OB_log', 'Log Suruhan', 'fa-comment-dots'],
+            ['OB_log', 'Kerja Tambahan', 'fa-comment-dots'],
         ] : [],
         'Supervisor' => $obUser->isObSupervisor() ? [
             ['OB_monitor', 'Monitor Harian', 'fa-table-cells'],
