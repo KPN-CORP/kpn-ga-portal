@@ -42,10 +42,10 @@ class Ocr_JobController extends Controller
             }
         }
 
-        // kecilkan dulu supaya cepat diunduh worker
+        // kecilkan dulu supaya cepat diunduh worker (sama dengan batas di ocr_client.blade.php)
         $manager = new ImageManager(new Driver());
         $img  = $manager->read($request->file('image')->getRealPath())
-                        ->scaleDown(width: 1600, height: 1600);
+                        ->scaleDown(width: 2000, height: 2000);
         $path = 'ocr/' . Str::uuid() . '.jpg';
         // Disk 'local' tidak melempar error saat gagal menulis; tanpa cek ini job tetap dibuat
         // dan worker pasti gagal karena fotonya tidak ada.

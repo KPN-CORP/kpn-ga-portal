@@ -48,13 +48,14 @@ window.OcrFoto = (function () {
         }
     }
 
-    // Kecilkan foto sebelum dikirim (maks 1280 px) supaya cepat di jaringan seluler
+    // Kecilkan foto sebelum dikirim supaya cepat di jaringan seluler. 2000 px (sama dengan Ocr_JobController):
+    // di 1280 px angka ODO yang kecil sering tidak terbaca
     function shrink(file) {
         return new Promise(function (resolve) {
             var url = URL.createObjectURL(file), img = new Image();
             img.onload = function () {
                 try {
-                    var w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, 1280 / Math.max(w, h));
+                    var w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, 2000 / Math.max(w, h));
                     var c = document.createElement('canvas');
                     c.width = Math.round(w * s); c.height = Math.round(h * s);
                     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
