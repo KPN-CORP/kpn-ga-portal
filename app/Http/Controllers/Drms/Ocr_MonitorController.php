@@ -25,6 +25,7 @@ class Ocr_MonitorController extends Controller
         'benar'  => ['benar'],
         'beda'   => ['beda'],
         'kosong' => ['kosong'],
+        'bukan'  => ['bukan'],
         'cek'    => ['cek'],
         'gagal'  => ['gagal'],
         'belum'  => ['belum'],
@@ -216,6 +217,7 @@ class Ocr_MonitorController extends Controller
             'bahan'  => $hitung('belajar.bahan'),
             'terisi' => $hitung('belajar.terisi'),
             'dibaca' => $dibaca->count(),
+            'bukan'  => $dibaca->filter(fn ($j) => $j->buktiBayar())->count(),
             'detik'  => ($d = $dibaca->pluck('nilaiAi.detik')->filter())->isEmpty() ? null : (int) round($d->median()),
             // Foto dikirim -> hasil OCR tersimpan (updated_at tidak berubah lagi sesudahnya), termasuk menunggu diambil worker
             'detikOcr' => ($o = $jobs->where('status', 'done'))->isEmpty() ? null : (int) round($o->median(fn ($j) => abs($j->created_at->diffInSeconds($j->updated_at)))),

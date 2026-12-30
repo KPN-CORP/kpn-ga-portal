@@ -14,6 +14,7 @@
         'benar'  => ['Cocok', 'bg-green-100 text-green-700'],
         'beda'   => ['Input Driver Berbeda', 'bg-orange-100 text-orange-700'],
         'kosong' => ['Tidak Terbaca', 'bg-yellow-100 text-yellow-700'],
+        'bukan'  => ['Bukan Struk BBM', 'bg-purple-100 text-purple-700'],
         'cek'    => ['Perlu Ditinjau', 'bg-orange-100 text-orange-700'],
         'gagal'  => ['Gagal Dibaca', 'bg-red-100 text-red-700'],
         'belum'  => ['Tidak Dikirim Driver', 'bg-slate-100 text-slate-700'],
@@ -24,6 +25,7 @@
         'benar'  => ['OCR Cocok'],
         'beda'   => ['Input Driver Berbeda'],
         'kosong' => ['OCR Tidak Terbaca'],
+        'bukan'  => ['Bukan Struk BBM'],
         'cek'    => ['OCR Perlu Ditinjau'],
         'gagal'  => ['OCR Gagal Dibaca'],
         'belum'  => ['Tidak Dikirim Driver'],
@@ -38,6 +40,7 @@
         'benar'      => ['Cocok', 'bg-green-100 text-green-700'],
         'beda'       => ['Input Driver Berbeda', 'bg-orange-100 text-orange-700'],
         'kosong'     => ['Tidak Terbaca', 'bg-yellow-100 text-yellow-700'],
+        'bukan'      => ['Bukan Struk BBM', 'bg-purple-100 text-purple-700'],
         'tanpa'      => ['Tanpa Pembanding', 'bg-slate-100 text-slate-700'],
         'proses'     => ['Sedang Dibaca', 'bg-gray-100 text-gray-700'],
         'belum'      => ['Menunggu Giliran', 'bg-gray-100 text-gray-500'],
@@ -280,6 +283,7 @@
         <p>Kolom <strong>Penilaian</strong> punya dua bagian: <strong>OCR</strong> dan <strong>QWEN</strong>, masing-masing dibandingkan dengan submit driver dengan aturan yang sama.</p>
         <p><strong>Cocok</strong> berarti angka hasil baca sama dengan input driver; selisih sangat kecil (misalnya pembulatan) tetap dianggap sama.</p>
         <p><strong>Input Driver Berbeda</strong> berarti input driver tidak sama dengan hasil baca: bisa driver salah input, bisa juga salah baca. Cocokkan dengan foto. Bila OCR dan QWEN membaca angka yang sama tetapi berbeda dari driver, kemungkinan besar driver yang salah input.</p>
+        <p><strong>Bukan Struk BBM</strong> berarti yang difoto adalah bukti bayar QRIS/EDC, bukan struk dari pompa. Jumlah liter/kWh memang tidak tertulis di sana, jadi hanya totalnya yang dinilai.</p>
         <p>Driver bisa langsung memakai saran OCR tanpa memeriksanya, jadi hasil <strong>Cocok</strong> tetap perlu dicocokkan dengan foto bila ragu. QWEN tidak bisa terpengaruh hal ini karena hasilnya tidak pernah ditampilkan ke driver.</p>
         <p><strong>Hasil Baca QWEN</strong> adalah pembaca ketiga untuk evaluasi: QWEN membaca foto yang sama setelah OCR, tanpa diberi tahu km terakhir maupun submit driver, lalu hasilnya dibandingkan dengan submit driver. Hasil QWEN tidak mengisi form dan tidak mengubah data.</p>
     </div>

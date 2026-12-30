@@ -75,6 +75,7 @@ class Ocr_JobController extends Controller
             'status' => $job->status,   // pending | processing | done | failed
             'result' => $job->status === 'done' ? $job->result : null,
             'score'  => $job->score,
+            'bukti_bayar' => $job->buktiBayar(), // bukti QRIS/EDC: form mengingatkan driver memfoto struk pompa
         ]);
     }
 }

@@ -809,7 +809,9 @@
         if (s.status === 'batal') return;
         var res = s.result || {};
         var qty = isElectric() ? res.kwh : res.liters;
-        if (s.status !== 'done' || (!qty && !res.total)) {
+        // Bukti bayar QRIS/EDC tidak memuat jumlah liter/kWh: minta struk dari pompa. Tidak menghalangi submit.
+        var buktiBayar = s.status === 'done' && s.bukti_bayar;
+        if (!buktiBayar && (s.status !== 'done' || (!qty && !res.total))) {
             hint(priceInput, alasan(s, 'receipt'), 'warn', { ulang: function () { onReceipt(file); } });
             return;
         }
@@ -828,7 +830,8 @@
             else { hint(priceInput, 'Sesuai dengan struk (Rp ' + fmt(res.total) + ').'); }
         }
 
-        if (!qty) { hint(qtyInput, 'Jumlah ' + unit + ' tidak terbaca dari struk. Isi manual.', 'warn'); }
+        if (buktiBayar) { hint(qtyInput, 'Ini bukti bayar QRIS/EDC, bukan struk ' + (isElectric() ? 'pengisian' : 'dari pompa') + '. Jumlah ' + unit + ' tidak tertulis di sini. Ganti dengan foto struk yang ada jumlah ' + unit + '-nya. Bila tidak ada, isi manual.', 'bad'); }
+        else if (!qty) { hint(qtyInput, 'Jumlah ' + unit + ' tidak terbaca dari struk. Isi manual.', 'warn'); }
         if (!res.total) { hint(priceInput, 'Total harga tidak terbaca dari struk. Isi manual.', 'warn'); }
     }
 
