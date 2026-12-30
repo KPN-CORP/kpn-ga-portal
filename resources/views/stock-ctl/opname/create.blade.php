@@ -27,46 +27,14 @@
                 @error('tanggal_opname') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <div id="stok-list" class="hidden">
-                <h3 class="font-medium mb-2">Daftar Stok</h3>
-                <div id="stok-items" class="space-y-2"></div>
-            </div>
+            <p class="text-gray-500">Stok fisik dan keterangan tiap barang diisi di halaman berikutnya.</p>
 
             <div class="flex justify-end gap-2 mt-4">
                 <a href="{{ route('stock-ctl.opname.index') }}" class="px-4 py-2 bg-gray-200 rounded-lg">Batal</a>
-                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Buat Draft</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Lanjut Isi Stok Fisik</button>
             </div>
         </form>
     </div>
 </div>
 
-<script>
-document.getElementById('id_area_kerja').addEventListener('change', function() {
-    const areaId = this.value;
-    if (!areaId) {
-        document.getElementById('stok-list').classList.add('hidden');
-        return;
-    }
-
-    fetch(`/stock-ctl/opname/get-stok/${areaId}`)
-        .then(res => res.json())
-        .then(data => {
-            const container = document.getElementById('stok-items');
-            container.innerHTML = '';
-            data.forEach(item => {
-                container.innerHTML += `
-                    <div class="flex items-center gap-2 border p-2 rounded">
-                        <span class="w-1/3">${item.barang.kode_barang} - ${item.barang.nama_barang}</span>
-                        <span class="w-1/6">Stok: ${item.jumlah}</span>
-                        <input type="number" name="stok_fisik[${item.id_barang}]" placeholder="Stok Fisik" 
-                               class="w-1/4 border rounded px-2 py-1 text-sm">
-                        <input type="text" name="keterangan[${item.id_barang}]" placeholder="Keterangan" 
-                               class="w-1/4 border rounded px-2 py-1 text-sm">
-                    </div>
-                `;
-            });
-            document.getElementById('stok-list').classList.remove('hidden');
-        });
-});
-</script>
 @endsection

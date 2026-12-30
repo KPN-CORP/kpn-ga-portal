@@ -12,6 +12,7 @@ use App\Models\StockCtl\AreaKerja;
 use App\Models\StockCtl\Transaksi;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OpnameController extends Controller
 {
@@ -92,12 +93,11 @@ class OpnameController extends Controller
             abort(403);
         }
 
-        $stok = Stok::with('barang')
-            ->whereHas('barang') // barang yang dihapus tidak ikut opname
-            ->whereHas('areaKerja', function($q) use ($opname) {
-                $q->where('id_bisnis_unit', $opname->areaKerja->id_bisnis_unit);
-            })
-            ->get();
+        if ($opname->status === 'selesai') {
+            return redirect()->route('stock-ctl.opname.show', $id);
+        }
+
+        $stok = $this->stokArea($opname)->with('barang')->get()->sortBy('barang.nama_barang');
 
         $details = DetailOpname::where('id_opname', $id)->get()->keyBy('id_barang');
 
@@ -116,58 +116,84 @@ class OpnameController extends Controller
             'items'                     => 'required|array',
             'items.*.id_barang'         => 'required|exists:stock_ctl_barang,id_barang',
             'items.*.stok_fisik'        => 'required|numeric|min:0',
+            'items.*.stok_sistem'       => 'nullable|numeric',
             'items.*.keterangan'        => 'nullable|string',
         ]);
 
-        DB::beginTransaction();
+        $selesai = $request->has('selesai');
+
         try {
-            foreach ($request->items as $item) {
-                if (!isset($item['id_barang'])) continue;
+            DB::transaction(function () use ($request, $id, $selesai) {
+                // Dikunci supaya opname tidak diselesaikan dua kali dan stok tidak berubah di tengah proses
+                $opname = Opname::lockForUpdate()->findOrFail($id);
+                if ($opname->status === 'selesai') {
+                    throw ValidationException::withMessages(['items' => 'Opname ini sudah selesai dan tidak bisa diubah lagi.']);
+                }
+                $stokArea = $this->stokArea($opname)->with('barang')->lockForUpdate()->get()->keyBy('id_barang');
 
-                $stokSistem = Stok::where('id_barang', $item['id_barang'])
-                    ->where('id_area_kerja', $opname->id_area_kerja)
-                    ->value('jumlah') ?? 0;
-
-                DetailOpname::updateOrCreate(
-                    ['id_opname' => $id, 'id_barang' => $item['id_barang']],
-                    [
-                        'stok_sistem' => $stokSistem,
-                        'stok_fisik'  => $item['stok_fisik'],
-                        'keterangan'  => $item['keterangan'] ?? null,
-                    ]
-                );
-            }
-
-            if ($request->has('selesai')) {
-                $details = DetailOpname::where('id_opname', $id)->get();
-                foreach ($details as $detail) {
-                    $selisih = $detail->stok_fisik - $detail->stok_sistem;
-                    if ($selisih != 0) {
-                        Stok::where('id_barang', $detail->id_barang)
-                            ->where('id_area_kerja', $opname->id_area_kerja)
-                            ->update(['jumlah' => $detail->stok_fisik]);
-
-                        Transaksi::create([
-                            'jenis'          => 'opname',
-                            'id_barang'      => $detail->id_barang,
-                            'jumlah'         => abs($selisih),
-                            'id_area_asal'   => $selisih < 0 ? $opname->id_area_kerja : null,
-                            'id_area_tujuan' => $selisih > 0 ? $opname->id_area_kerja : null,
-                            'keterangan'     => 'Penyesuaian opname #' . $id . ($detail->keterangan ? ': ' . $detail->keterangan : ''),
-                            'id_user'        => Auth::id(),
-                            'no_ref'         => 'OP-' . $id,
-                        ]);
+                $berubah = [];
+                foreach ($request->items as $item) {
+                    $stok = $stokArea[$item['id_barang']] ?? null;
+                    if (! $stok) {
+                        throw ValidationException::withMessages(['items' => 'Ada barang yang tidak punya stok di area ini. Muat ulang halaman lalu coba lagi.']);
+                    }
+                    // Stok bergerak sejak halaman dibuka: hitungan fisiknya belum tentu masih benar
+                    if ($selesai && isset($item['stok_sistem']) && (float) $item['stok_sistem'] !== (float) $stok->jumlah) {
+                        $berubah[] = $stok->barang->nama_barang;
                     }
                 }
-                $opname->update(['status' => 'selesai']);
-            }
+                if ($berubah) {
+                    throw ValidationException::withMessages(['items' => 'Opname belum diselesaikan karena stok sistem berubah sejak halaman ini dibuka: '
+                        . implode(', ', $berubah) . '. Periksa lagi stok fisiknya, lalu selesaikan.']);
+                }
 
-            DB::commit();
-            return redirect()->route('stock-ctl.opname.index')->with('success', 'Opname berhasil diproses.');
+                foreach ($request->items as $item) {
+                    $stok = $stokArea[$item['id_barang']];
+                    $detail = DetailOpname::updateOrCreate(
+                        ['id_opname' => $id, 'id_barang' => $item['id_barang']],
+                        [
+                            'stok_sistem' => $stok->jumlah,
+                            'stok_fisik'  => $item['stok_fisik'],
+                            'keterangan'  => $item['keterangan'] ?? null,
+                        ]
+                    );
+
+                    $selisih = round($detail->stok_fisik - $detail->stok_sistem, 2);
+                    if (! $selesai || $selisih == 0) {
+                        continue;
+                    }
+
+                    $stok->update(['jumlah' => $detail->stok_fisik]);
+                    Transaksi::create([
+                        'jenis'          => 'opname',
+                        'id_barang'      => $detail->id_barang,
+                        'jumlah'         => abs($selisih),
+                        'id_area_asal'   => $selisih < 0 ? $opname->id_area_kerja : null,
+                        'id_area_tujuan' => $selisih > 0 ? $opname->id_area_kerja : null,
+                        'keterangan'     => 'Penyesuaian opname #' . $id . ($detail->keterangan ? ': ' . $detail->keterangan : ''),
+                        'id_user'        => Auth::id(),
+                        'no_ref'         => 'OP-' . $id,
+                    ]);
+                }
+
+                if ($selesai) {
+                    $opname->update(['status' => 'selesai']);
+                }
+            });
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withErrors('Terjadi kesalahan: ' . $e->getMessage());
+            return back()->withErrors('Terjadi kesalahan: ' . $e->getMessage())->withInput();
         }
+
+        return redirect()->route('stock-ctl.opname.index')
+            ->with('success', $selesai ? 'Opname selesai, stok sudah disesuaikan.' : 'Draft opname tersimpan.');
+    }
+
+    /** Stok di area opname saja (barang yang dihapus tidak ikut). */
+    private function stokArea(Opname $opname)
+    {
+        return Stok::where('id_area_kerja', $opname->id_area_kerja)->whereHas('barang');
     }
 
     public function show($id)

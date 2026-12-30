@@ -3,6 +3,9 @@
 
 @section('content')
 <div class="space-y-6 text-sm text-gray-800 font-sans">
+    @if(session('success'))
+        <div role="status" class="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3">{{ session('success') }}</div>
+    @endif
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h2 class="text-xl font-semibold text-gray-800">Stok Opname</h2>
         <a href="{{ route('stock-ctl.opname.create') }}" 
