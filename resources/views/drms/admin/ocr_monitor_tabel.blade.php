@@ -43,7 +43,7 @@
     <div class="px-4 pt-4 pb-2">
         <h2 class="font-semibold">1. Foto yang Dibaca</h2>
         <p class="text-xs text-gray-500">Klik angka di tabel mana pun untuk melihat fotonya di Daftar Foto.
-            @if($t['detik']) QWEN perlu sekitar {{ $t['detik'] }} detik per foto{{ $t['model'] ? ' (model ' . $t['model'] . ')' : '' }}. @endif</p>
+            @if($t['detikOcr'] !== null) Waktu baca per foto: OCR sekitar {{ max(1, $t['detikOcr']) }} detik sejak foto dikirim{{ $t['detik'] ? ', QWEN sekitar ' . $t['detik'] . ' detik' . ($t['model'] ? ' (model ' . $t['model'] . ')' : '') : '' }}. @endif</p>
     </div>
     <table class="min-w-full text-sm">
         <thead><tr class="text-xs text-gray-500 border-b">
@@ -94,7 +94,7 @@
         </tbody>
     </table>
     <p class="px-4 py-2 text-xs text-gray-500">Persentase dihitung dari angka yang diisi driver; yang tidak terbaca dihitung tidak cocok. Driver bisa salah input atau langsung memakai saran OCR, jadi cocok dengan driver belum tentu sama dengan foto.</p>
-    <p class="px-4 pb-3 text-xs text-gray-500">OCR belajar dari {{ $sel('belajar.bahan', $t['bahan']) }} struk yang dikirim driver pada periode ini; {{ $sel('belajar.terisi', $t['terisi']) }} struk terisi dari hasil belajar. QWEN tidak belajar dari data ini.</p>
+    <p class="px-4 pb-3 text-xs text-gray-500">OCR belajar dari {{ $sel('belajar.bahan', $t['bahan']) }} struk yang dikirim driver pada periode ini; {{ $sel('belajar.terisi', $t['terisi']) }} struk terisi dari hasil belajar.</p>
 </div>
 
 {{-- 3. Perbandingan --}}
