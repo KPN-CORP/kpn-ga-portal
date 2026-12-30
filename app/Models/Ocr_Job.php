@@ -14,6 +14,8 @@ class Ocr_Job extends Model
     /** Sejak saat ini hasil OCR dihubungkan ke log driver; foto sebelumnya tidak punya hasil OCR. */
     public const MULAI_DICATAT = '2026-12-21 16:23:25';
 
+    private const KET_BUKTI_BAYAR = 'Bukti bayar QRIS/EDC, tidak memuat jumlah liter/kWh.';
+
     /** Kolom foto di log untuk tiap peran. */
     private const KOLOM_FOTO = [
         'fuel' => ['start' => 'photo_dashboard_before', 'sesudah' => 'photo_dashboard_after', 'struk' => 'receipt_file'],
@@ -41,6 +43,26 @@ class Ocr_Job extends Model
     public function vehicle()
     {
         return $this->belongsTo(Drms\Vehicle::class, 'vehicle_id');
+    }
+
+    /**
+     * Foto struk ini bukti bayar QRIS/EDC, bukan struk pompa: jumlah liter/kWh memang tidak tertulis, bukan gagal dibaca.
+     * Struk pompa bisa memuat kata QRIS atau debit, jadi harus ada minimal 3 ciri mesin EDC dan tanpa ciri struk pompa.
+     */
+    public function buktiBayar(): bool
+    {
+        $r = $this->result ?? [];
+        if ($this->kind !== 'receipt' || $this->status !== 'done' || ! empty($r['liters']) || ! empty($r['kwh'])) {
+            return false;
+        }
+        $teks = implode("\n", $r['raw'] ?? []);
+        if (preg_match('/lit(er|re)|\biter\b|volume|kwh|pertama[xk]|pertalite|dexlite|bio ?solar|pulau|pompa|nozzle/i', $teks)) {
+            return false;
+        }
+        $ciri = ['/acquirer/i', '/\bissuer/i', '/(customer|merchant) copy/i', '/\bPAN\b/', '/\bb?atch\b/i',
+            '/\bappr(oval)?\b/i', '/\bqris\b/i', '/\b[TM]ID\b/', '/\br?eff? ?no\b/i', '/\b(debit|credit) card\b/i'];
+
+        return count(array_filter($ciri, fn ($c) => preg_match($c, $teks))) >= 3;
     }
 
     /**
@@ -75,7 +97,7 @@ class Ocr_Job extends Model
         if ($total === null) {
             $masalah[] = 'Total harga tidak terbaca oleh OCR';
         }
-        if ($liter === null && $kwh === null) {
+        if ($liter === null && $kwh === null && ! $this->buktiBayar()) {
             $masalah[] = 'Jumlah liter/kWh tidak terbaca oleh OCR';
         }
         // Harga satuan di luar kisaran umum = kemungkinan salah baca liter, kWh, atau total
@@ -229,7 +251,7 @@ class Ocr_Job extends Model
     /**
      * Penilaian hasil baca untuk Monitor OCR. Satu foto hanya punya satu kode:
      * antre | gagal | benar (sama dengan isian driver) | beda (driver mengisi angka lain) |
-     * kosong (ada yang tidak terbaca) | cek (tidak wajar, belum ada pembanding) | belum (wajar, belum ada pembanding).
+     * kosong (ada yang tidak terbaca) | bukan (bukti bayar QRIS/EDC, tidak memuat liter/kWh) | cek (tidak wajar, belum ada pembanding) | belum (wajar, belum ada pembanding).
      *
      * @return array{kode:string, isian:?array, awal:?array, catatan:string[]}
      */
@@ -257,6 +279,11 @@ class Ocr_Job extends Model
                 ['Total', array_filter([$r['total'] ?? null]), $kini['total'] ?? null, 1],
                 ['Liter/kWh', $jumlah, $kini['jumlah'] ?? null, 0.011],
             ];
+
+        $bukan = $this->buktiBayar();
+        if ($bukan) {
+            unset($bagian[1]); // liter/kWh tidak tertulis di bukti bayar, jadi hanya totalnya yang dinilai
+        }
 
         $beda = $kosong = $catatan = [];
         $dibandingkan = false;
@@ -287,6 +314,9 @@ class Ocr_Job extends Model
         if ($kosong) {
             return $hasil('kosong', $catatan);
         }
+        if ($bukan) {
+            return $hasil('bukan', [self::KET_BUKTI_BAYAR . ($dibandingkan ? ' Totalnya sama dengan submit driver.' : '')]);
+        }
         if ($dibandingkan) {
             return $hasil('benar', []);
         }
@@ -309,7 +339,7 @@ class Ocr_Job extends Model
 
     /**
      * Penilaian hasil baca AI (pembaca ketiga, hanya untuk analisis; tidak mengisi form driver).
-     * kode: belum | proses | gagal | tanpa_foto | kosong (AI tidak menemukan angka) | benar | beda | tanpa (tidak ada pembanding).
+     * kode: belum | proses | gagal | tanpa_foto | kosong (AI tidak menemukan angka) | benar | beda | bukan (bukti bayar QRIS/EDC) | tanpa (tidak ada pembanding).
      * wajar = jawaban lolos pemeriksaan kewajaran yang sama dengan OCR (km terakhir, harga per liter/kWh).
      * Panggil sesudah penilaian() (butuh isian driver yang sama).
      *
@@ -342,9 +372,12 @@ class Ocr_Job extends Model
             $angka = ['km' => ($v = $num($j['value'] ?? null)) === null ? null : (int) round($v)];
             $bagian = [['km', 0]];
         } else {
+            // QWEN sering mengisi liters dan kwh sekaligus: pakai satuan sesuai jenis kendaraan
+            $liter = $num($j['liters'] ?? null) ?: null;
+            $kwh   = $num($j['kwh'] ?? null) ?: null;
             $angka = [
                 'total'  => ($v = $num($j['total'] ?? null)) === null ? null : (int) round($v),
-                'jumlah' => $num($j['liters'] ?? null) ?: $num($j['kwh'] ?? null),
+                'jumlah' => $this->asalForm() === 'charger' ? ($kwh ?? $liter) : ($liter ?? $kwh),
             ];
             $bagian = [['total', 1], ['jumlah', 0.011]];
         }
@@ -373,14 +406,23 @@ class Ocr_Job extends Model
         $sepakat = collect($bagian)->every(fn ($b) => ($angka[$b[0]] === null && $ocr[$b[0]] === null)
             || ($angka[$b[0]] !== null && $ocr[$b[0]] !== null && abs($angka[$b[0]] - $ocr[$b[0]]) <= $b[1]));
 
+        // Bukti bayar tidak memuat liter/kWh: wajar bila QWEN tidak menemukannya.
+        // Bila QWEN tetap menyebut jumlah, angkanya dinilai seperti biasa.
+        $bukan = $this->buktiBayar() && $angka['jumlah'] === null && $angka['total'] !== null;
+        if ($bukan) {
+            unset($bagian[1]);
+        }
+
         $driver = $nilaiOcr['isian'] ?? null;
         $lain = ['angka' => $angka, 'wajar' => $wajar, 'sepakatOcr' => $sepakat];
         if (! $driver || ! array_filter($driver, fn ($v) => $v !== null)) {
-            return $hasil('tanpa', $lain + ['catatan' => 'Tidak ada submit driver sebagai pembanding.'
+            return $hasil($bukan ? 'bukan' : 'tanpa', $lain + ['catatan' => ($bukan ? self::KET_BUKTI_BAYAR . ' ' : '')
+                . 'Tidak ada submit driver sebagai pembanding.'
                 . ($sepakat ? ' Angka QWEN sama dengan OCR.' : ' Angka QWEN berbeda dari OCR.')]);
         }
 
         $beda = $kosong = false;
+        $bagianBeda = [];
         foreach ($bagian as [$k, $tol]) {
             if (($driver[$k] ?? null) === null) {
                 continue;
@@ -394,7 +436,10 @@ class Ocr_Job extends Model
             if ($k === 'km' && ($this->context['isian']['peran'] ?? '') === 'sesudah' && $angka[$k] >= $driver[$k] && $selisih <= 5) {
                 $selisih = 0;
             }
-            $beda = $beda || $selisih > $tol;
+            if ($selisih > $tol) {
+                $beda = true;
+                $bagianBeda[] = $k;
+            }
         }
 
         // Catatan membandingkan QWEN dengan OCR terhadap submit driver
@@ -407,6 +452,13 @@ class Ocr_Job extends Model
                 $kodeOcr === 'kosong'           => 'OCR tidak terbaca, QWEN membaca tetapi berbeda dari submit driver.',
                 default                         => 'QWEN berbeda dari submit driver.',
             };
+            if (count($bagian) > 1) { // struk: sebutkan bagian mana yang berbeda
+                $catatan .= match ($bagianBeda) {
+                    ['total']  => ' Yang berbeda hanya total.',
+                    ['jumlah'] => ' Yang berbeda hanya liter/kWh.',
+                    default    => ' Total dan liter/kWh berbeda.',
+                };
+            }
             if ($wajar) {
                 $catatan .= ' Angka QWEN lolos cek kewajaran: bila driver yang benar, angka ini akan salah terisi seandainya QWEN dipakai mengisi form. Cocokkan dengan foto.';
             } else {
@@ -419,6 +471,11 @@ class Ocr_Job extends Model
             return $hasil('kosong', $lain + ['catatan' => $kodeOcr === 'benar'
                 ? 'QWEN tidak menemukan sebagian angka, OCR sama dengan submit driver.'
                 : 'QWEN tidak menemukan sebagian angka.']);
+        }
+
+        if ($bukan) {
+            return $hasil('bukan', $lain + ['catatan' => self::KET_BUKTI_BAYAR
+                . (($driver['total'] ?? null) !== null ? ' Total QWEN sama dengan submit driver.' : '')]);
         }
 
         return $hasil('benar', $lain + ['catatan' => match ($kodeOcr) {
@@ -498,6 +555,7 @@ class Ocr_Job extends Model
      * ocr & ai: cocok | beda | tanpa (terbaca, driver tidak mengisi) | kosong (tidak terbaca).
      * pola (null bila tidak ada isian driver):
      * sama (ketiganya sama) | driver (OCR & QWEN sama, driver berbeda) | ocr / ai (hanya itu yang cocok) | beda (tidak ada yang cocok).
+     * Bukti bayar QRIS/EDC tidak punya 'jumlah', supaya tidak dihitung "Tidak Terbaca".
      * Toleransi sama dengan penilaian(). Panggil sesudah penilaian() dan penilaianAi().
      *
      * @return array<string, array{ocr:string, ai:string, driver:bool, pola:?string}>
@@ -509,6 +567,9 @@ class Ocr_Job extends Model
         $bagian = $this->kind === 'odometer'
             ? ['km' => [$ada([$r['value'] ?? null]), 0]]
             : ['total' => [$ada([$r['total'] ?? null]), 1], 'jumlah' => [$ada([$r['liters'] ?? null, $r['kwh'] ?? null]), 0.011]];
+        if ($this->buktiBayar()) {
+            unset($bagian['jumlah']);
+        }
         $sesudah = ($this->context['isian']['peran'] ?? '') === 'sesudah';
 
         $hasil = [];
