@@ -11,6 +11,9 @@ class Ocr_Job extends Model
     /** Kunci cache: waktu terakhir worker menghubungi server ini. */
     public const SINYAL_WORKER = 'ocr_worker_terakhir';
 
+    /** Sejak saat ini hasil OCR dihubungkan ke log driver; foto sebelumnya tidak punya hasil OCR. */
+    public const MULAI_DICATAT = '2026-12-21 16:23:25';
+
     /** Kolom foto di log untuk tiap peran. */
     private const KOLOM_FOTO = [
         'fuel' => ['start' => 'photo_dashboard_before', 'sesudah' => 'photo_dashboard_after', 'struk' => 'receipt_file'],
