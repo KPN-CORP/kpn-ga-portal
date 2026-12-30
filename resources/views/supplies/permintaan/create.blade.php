@@ -30,6 +30,11 @@
                 maxItems: 5,
                 barangList: {{ Js::from($barang->map(fn($b) => ['id' => $b->id, 'nama' => $b->nama_barang, 'kode' => $b->kode_barang, 'satuan' => $b->satuan, 'stok' => (float) $b->stok_sum_jumlah])) }},
                 cari(id) { return this.barangList.find(b => b.id == id); },
+                label(b) { return b ? b.kode + ' - ' + b.nama + (b.stok > 0 ? ' (sisa ' + this.angka(b.stok) + ' ' + (b.satuan || '') + ')' : ' (stok habis)') : ''; },
+                saring(q) {
+                    const kata = q.toLowerCase().split(/\s+/).filter(Boolean);
+                    return this.barangList.filter(b => kata.every(k => (b.kode + ' ' + b.nama).toLowerCase().includes(k)));
+                },
                 angka(n) { return Number(n).toLocaleString('id-ID'); },
                 removeItem(index) { this.items.splice(index, 1); },
                 addItem() { if(this.items.length < this.maxItems) this.items.push({ id_barang: '', jumlah: '', keterangan: '' }); }
@@ -40,13 +45,36 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div class="md:col-span-2">
                                 <label class="block text-sm font-medium mb-1">Barang</label>
-                                <select x-model="item.id_barang" :name="'items['+index+'][id_barang]'" class="w-full border rounded-lg px-3 py-2" required>
-                                    <option value="">-- Pilih --</option>
-                                    <template x-for="b in barangList">
-                                        <option :value="b.id" :selected="b.id == item.id_barang" :disabled="b.stok <= 0"
-                                                x-text="b.kode + ' - ' + b.nama + (b.stok > 0 ? ' (sisa ' + angka(b.stok) + ' ' + (b.satuan || '') + ')' : ' (stok habis)')"></option>
-                                    </template>
-                                </select>
+                                <div class="relative" x-data="{ buka: false, q: '', aktif: 0 }">
+                                    <input type="hidden" :name="'items['+index+'][id_barang]'" :value="item.id_barang">
+                                    <input type="text" autocomplete="off" required role="combobox" aria-label="Barang" aria-autocomplete="list"
+                                           :aria-expanded="buka" :aria-controls="'daftar-barang-' + index"
+                                           :aria-activedescendant="buka && saring(q).length ? 'barang-' + index + '-' + aktif : null"
+                                           :value="buka ? q : label(cari(item.id_barang))"
+                                           :placeholder="label(cari(item.id_barang)) || 'Cari nama atau kode barang...'"
+                                           class="w-full border rounded-lg px-3 py-2"
+                                           @focus="buka = true; q = ''; aktif = 0"
+                                           @click="buka = true"
+                                           @input="q = $event.target.value; buka = true; aktif = 0"
+                                           @blur="buka = false; q = ''"
+                                           @keydown.escape="buka = false; q = ''"
+                                           @keydown.arrow-down.prevent="if (!buka) buka = true; else aktif = Math.min(aktif + 1, saring(q).length - 1); $nextTick(() => document.getElementById('barang-' + index + '-' + aktif)?.scrollIntoView({ block: 'nearest' }))"
+                                           @keydown.arrow-up.prevent="aktif = Math.max(aktif - 1, 0); $nextTick(() => document.getElementById('barang-' + index + '-' + aktif)?.scrollIntoView({ block: 'nearest' }))"
+                                           @keydown.enter.prevent="if (buka && saring(q)[aktif]?.stok > 0) { item.id_barang = saring(q)[aktif].id; buka = false; q = ''; }">
+                                    {{-- mousedown.prevent: kursor tetap di kotak cari, jadi daftar tidak tertutup sebelum klik terbaca --}}
+                                    <div x-show="buka" x-cloak style="display: none; max-height: 15rem;" @mousedown.prevent role="listbox" :id="'daftar-barang-' + index"
+                                         class="absolute z-20 mt-1 w-full overflow-y-auto bg-white border rounded-lg shadow-lg">
+                                        <template x-for="(b, i) in saring(q)" :key="b.id">
+                                            <div role="option" :id="'barang-' + index + '-' + i" :aria-selected="b.id == item.id_barang" :aria-disabled="b.stok <= 0"
+                                                 class="px-3 py-2 text-sm border-b"
+                                                 :class="[i === aktif ? 'bg-blue-50' : '', b.stok > 0 ? 'cursor-pointer' : 'text-gray-400 cursor-not-allowed', b.id == item.id_barang ? 'font-semibold' : '']"
+                                                 @mousemove="aktif = i"
+                                                 @click="if (b.stok > 0) { item.id_barang = b.id; buka = false; q = ''; }"
+                                                 x-text="label(b)"></div>
+                                        </template>
+                                        <div x-show="saring(q).length === 0" class="px-3 py-2 text-sm text-gray-500">Barang tidak ditemukan</div>
+                                    </div>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1">Jumlah</label>
