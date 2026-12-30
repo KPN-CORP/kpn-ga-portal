@@ -64,7 +64,7 @@
 </div>
 @endif
 
-<dialog id="modal-form" aria-labelledby="fm-judul" style="width:min(860px,96vw)">
+<dialog id="modal-form" aria-labelledby="fm-judul" style="--pw:700px">
     <div class="dh"><b id="fm-judul">Form baru</b><button type="button" class="btn sm" onclick="tutup('modal-form')">Tutup</button></div>
     <form class="db" id="fm-form" method="post" action="{{ route('budgeting.form.simpan') }}">
         @csrf

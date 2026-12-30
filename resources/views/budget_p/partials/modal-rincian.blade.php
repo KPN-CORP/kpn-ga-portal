@@ -1,5 +1,5 @@
-{{-- Popup detail item. Isinya dimuat dari route budgeting.kategori.item (partials/panel-item). --}}
-<dialog id="modal-rincian" aria-labelledby="rincian-judul">
+{{-- Panel samping detail item. Isinya dimuat dari route budgeting.kategori.item (partials/panel-item). --}}
+<dialog id="modal-rincian" aria-labelledby="rincian-judul" style="--pw:760px">
     <div class="dh"><b id="rincian-judul">Rincian item</b><button type="button" class="btn sm" onclick="tutup('modal-rincian')">Tutup</button></div>
     <div class="db" id="rincian-isi"></div>
 </dialog>

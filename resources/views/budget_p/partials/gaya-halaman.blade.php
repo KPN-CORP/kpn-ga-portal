@@ -59,7 +59,7 @@
     .bud .pg-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
     .bud .pg-found{border:1px solid var(--ln);border-radius:8px;margin-top:4px}
     .bud .pg-found:empty{display:none}
-    .bud dialog.pg-dlg{width:min(520px,94vw)}
+    .bud dialog.pg-dlg{--pw:480px}
 
     /* Kategori / subkategori */
     .bud details.pg-kat{border:1px solid var(--ln);border-left:5px solid var(--kc,#4a6485);border-radius:10px;margin-bottom:10px;background:var(--card);overflow:hidden}
