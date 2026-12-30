@@ -284,6 +284,6 @@ class OB_SabtuController extends Controller
 
     private function saranNama()
     {
-        return OB_Kerjaan::where('aktif', true)->orderBy('nama')->get(['nama', 'jenis_id'])->unique('nama');
+        return OB_Kerjaan::where('aktif', true)->where('frekuensi', '!=', 'senin_jumat')->orderBy('nama')->get(['nama', 'jenis_id'])->unique('nama');
     }
 }

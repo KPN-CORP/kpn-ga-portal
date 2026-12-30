@@ -8,7 +8,7 @@ use App\Models\OB\OB_Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Form 2: Log suruhan (OB). */
+/** Form 2: Kerja tambahan (OB). */
 class OB_LogController extends Controller
 {
     public function index(Request $request)
@@ -26,7 +26,7 @@ class OB_LogController extends Controller
         $data = $this->data($request);
         OB_Log::create($data + ['user_id' => Auth::id()]);
 
-        return redirect()->route('OB_log.index', ['tanggal' => $data['tanggal']])->with('success', 'Log disimpan.');
+        return redirect()->route('OB_log.index', ['tanggal' => $data['tanggal']])->with('success', 'Kerja tambahan disimpan.');
     }
 
     public function update(Request $request, OB_Log $log)
@@ -35,7 +35,7 @@ class OB_LogController extends Controller
         $data = $this->data($request);
         $log->update($data);
 
-        return redirect()->route('OB_log.index', ['tanggal' => $data['tanggal']])->with('success', 'Log diperbarui.');
+        return redirect()->route('OB_log.index', ['tanggal' => $data['tanggal']])->with('success', 'Kerja tambahan diperbarui.');
     }
 
     public function destroy(OB_Log $log)
@@ -43,12 +43,12 @@ class OB_LogController extends Controller
         $this->pastikanBisaDiubah($log);
         $log->delete();
 
-        return back()->with('success', 'Log dihapus.');
+        return back()->with('success', 'Kerja tambahan dihapus.');
     }
 
     private function pastikanBisaDiubah(OB_Log $log): void
     {
-        abort_unless($log->bisaDiubah(Auth::user()), 403, 'Log hanya bisa diubah pembuatnya pada hari yang sama.');
+        abort_unless($log->bisaDiubah(Auth::user()), 403, 'Kerja tambahan hanya bisa diubah pembuatnya pada hari yang sama.');
     }
 
     private function data(Request $request): array

@@ -56,6 +56,23 @@
         document.getElementById('OB_ya').addEventListener('click', e => { e.target.disabled = true; formShift.submit(); });
     }
 
+    // ---- Setting Kerjaan: dialog Atur OB ----
+    const atur = document.getElementById('OB_atur');
+    if (atur) {
+        document.querySelectorAll('[data-atur-ob]').forEach(b => b.addEventListener('click', () => {
+            const ids = JSON.parse(b.dataset.petugas);
+            atur.querySelector('form').action = b.dataset.aturOb;
+            document.getElementById('OB_atur_nama').textContent = b.dataset.nama;
+            atur.querySelectorAll('input[type=checkbox]').forEach(c => {
+                c.checked = ids.includes(Number(c.value));
+                const l = c.closest('label'); // akun yang aksesnya dicabut hanya tampil di kerjaan yang masih memakainya
+                l.hidden = 'lama' in l.dataset && !c.checked;
+            });
+            atur.showModal();
+        }));
+        atur.querySelector('[data-tutup]').addEventListener('click', () => atur.close());
+    }
+
     // ---- Laporan Sabtu ----
     const sabtu = document.getElementById('OB_sabtu');
     if (!sabtu) return;

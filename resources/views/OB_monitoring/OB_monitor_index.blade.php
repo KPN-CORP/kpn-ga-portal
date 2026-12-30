@@ -133,11 +133,11 @@
         </section>
     @endif
 
-    {{-- Log suruhan --}}
+    {{-- Kerja tambahan --}}
     <section class="fd-sec">
-        <h2>Log suruhan <span class="fd-mt" style="font-weight:400">({{ $logs->count() }})</span></h2>
+        <h2>Kerja tambahan <span class="fd-mt" style="font-weight:400">({{ $logs->count() }})</span></h2>
         @if($logs->isEmpty())
-            <p class="fd-mt">Belum ada log suruhan pada tanggal ini.</p>
+            <p class="fd-mt">Belum ada kerja tambahan pada tanggal ini.</p>
         @else
             <div class="ob-matrix-wrap">
                 <table class="ob-tbl">

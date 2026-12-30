@@ -5,6 +5,23 @@
 @if($daftarOb->isEmpty() || $lantai->isEmpty())
     <div class="fd-sec"><p class="fd-mt">{{ $daftarOb->isEmpty() ? 'Belum ada akun OB. Superadmin menambahkannya di menu Akses.' : 'Belum ada lantai untuk Laporan Shift. Superadmin menambahkannya di menu Master.' }}</p></div>
 @else
+@php($kosong = $lantai->flatMap(fn ($l) => $tanpaKerjaan->where('lantai_id', $l->id)->map(fn ($t) => $t + ['lantai' => $l])))
+@if($kosong->isNotEmpty())
+    <section class="fd-sec">
+        <div class="ob-warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>OB berikut sudah ditempatkan, tetapi belum punya kerjaan di lantai itu. Daftar kerjaannya akan kosong saat mengisi Laporan Shift.</span></div>
+        <div>
+            @foreach($kosong as $t)
+                <div class="ob-item ob-row" style="flex-wrap:wrap">
+                    <div class="ob-grow" style="min-width:200px"><b>{{ $t['lantai']->nama }}</b> <span class="ob-tag ob-sh-{{ $t['shift'] }}">{{ $SHIFT[$t['shift']] }}</span>
+                        <p class="fd-mt">{{ $daftarOb->whereIn('id', $t['user_ids'])->pluck('name')->implode(', ') }}</p>
+                        <p class="fd-mt">{{ $t['ada'] ? 'Kerjaan di sini khusus untuk OB lain.' : 'Belum ada kerjaan aktif di lantai dan shift ini.' }}</p></div>
+                    @if($t['ada'])<a class="fd-btn gh" href="{{ route('OB_kerjaan.index', ['lantai' => $t['lantai']->id]) }}"><i class="fas fa-user-plus"></i>Atur OB</a>
+                    @else<a class="fd-btn gh" href="{{ route('OB_kerjaan.create', ['lantai' => $t['lantai']->id]) }}"><i class="fas fa-plus"></i>Tambah kerjaan</a>@endif
+                </div>
+            @endforeach
+        </div>
+    </section>
+@endif
 <form class="fd-sec" method="POST" action="{{ route('OB_izin.penempatan') }}" id="OB_penempatan">
     @csrf @method('PUT')
     <div class="ob-row" style="flex-wrap:wrap">
@@ -25,7 +42,7 @@
                         @if($izinU)<span class="fd-chip ob-izin-{{ $izinU->jenis }}" title="Hari ini">{{ \App\Models\OB\OB_Izin::JENIS[$izinU->jenis] }}</span>@endif</th>
                     @if($jamKerja->isNotEmpty())
                         @foreach($SHIFT as $s => $nama)
-                            <td><select class="fd-in ob-sh-{{ $s }}" name="j[{{ $u->id }}][{{ $s }}]" aria-label="Jam kerja {{ $u->name }} shift {{ $nama }}" style="min-width:120px;padding:6px 8px">
+                            <td><select class="fd-in ob-sh-{{ $s }}" name="j[{{ $u->id }}][{{ $s }}]" aria-label="Jam kerja {{ $u->name }} shift {{ $nama }}" style="min-width:170px;padding:6px 8px">
                                 <option value="">Bawaan</option>
                                 @foreach($jamPer->get($s, collect()) as $j)<option value="{{ $j->id }}" @selected(($jamOb[$u->id][$s]['id'] ?? null) === $j->id)>{{ $j->nama }}</option>@endforeach
                             </select></td>

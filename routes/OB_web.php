@@ -73,6 +73,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/salin', 'salin')->name('salin');
             Route::get('/{kerjaan}/edit', 'edit')->whereNumber('kerjaan')->name('edit');
             Route::put('/{kerjaan}', 'update')->whereNumber('kerjaan')->name('update');
+            Route::put('/{kerjaan}/petugas', 'petugas')->whereNumber('kerjaan')->name('petugas');
             Route::patch('/{kerjaan}/aktif', 'aktif')->whereNumber('kerjaan')->name('aktif');
             Route::delete('/{kerjaan}', 'destroy')->whereNumber('kerjaan')->name('destroy');
         });

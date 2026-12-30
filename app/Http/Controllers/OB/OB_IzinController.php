@@ -44,6 +44,7 @@ class OB_IzinController extends Controller
         return view('OB_monitoring.OB_izin_index', [
             'tab'        => $tab,
             'penempatan' => $penempatan,
+            'tanpaKerjaan' => $tab === 'penempatan' ? OB_Penempatan::tanpaKerjaan($penempatan) : collect(),
             'lantai'     => OB_Lantai::untukShift(),
             'izinHariIni' => OB_Izin::pada(today()),
             'bulan'      => $bulan,

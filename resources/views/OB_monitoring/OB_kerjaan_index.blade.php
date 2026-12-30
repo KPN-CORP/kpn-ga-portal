@@ -6,7 +6,7 @@
 @section('content')
     @php
         $shift = fn ($k) => $k->shift === 'keduanya' ? 'Pagi & Siang' : ucfirst($k->shift);
-        $frek  = fn ($k) => $k->frekuensi === 'mingguan' ? 'Mingguan (Sabtu)' : 'Harian';
+        $frek  = fn ($k) => \App\Models\OB\OB_Kerjaan::FREKUENSI[$k->frekuensi] ?? $k->frekuensi;
         $nomor = fn ($k) => $k->lantai->sortBy('urutan')->pluck('nomor')->implode(', ');
         $orang = fn ($k) => $k->petugas->isEmpty() ? 'Semua OB' : $k->petugas->sortBy('name')->pluck('name')->implode(', ');
     @endphp
@@ -35,8 +35,8 @@
                 <tbody>
                 @foreach($kerjaan as $k)
                     <tr style="cursor:default">
-                        <td><a href="{{ route('OB_kerjaan.edit', $k) }}" style="color:inherit"><b>{{ $k->nama }}</b></a>@if($k->jenis) <span class="fd-chip diserahkan">{{ $k->jenis->nama }}</span>@endif</td>
-                        <td>{{ $k->kategori->nama ?? '-' }}</td><td>{{ $k->metode->nama ?? '-' }}</td><td>{{ $nomor($k) }}</td><td>@if($k->petugas->isEmpty())<span class="fd-mt">Semua OB</span>@else{{ $orang($k) }}@endif</td><td>{{ $shift($k) }}</td><td>{{ $frek($k) }}</td>
+                        <td><a href="{{ route('OB_kerjaan.edit', $k) }}" title="Ubah kerjaan"><b>{{ $k->nama }}</b></a>@if($k->jenis) <span class="fd-chip diserahkan">{{ $k->jenis->nama }}</span>@endif</td>
+                        <td>{{ $k->kategori->nama ?? '-' }}</td><td>{{ $k->metode->nama ?? '-' }}</td><td>{{ $nomor($k) }}</td><td>@if($k->petugas->isEmpty())<span class="fd-mt">Semua OB</span>@else{{ $orang($k) }}@endif<div style="margin-top:6px">@include('OB_monitoring.OB_kerjaan_tombol_ob')</div></td><td>{{ $shift($k) }}</td><td>{{ $frek($k) }}</td>
                         <td>@include('OB_monitoring.OB_kerjaan_saklar')</td>
                     </tr>
                 @endforeach
@@ -46,15 +46,29 @@
         <div class="fd-mob">
             @foreach($kerjaan as $k)
                 <div class="fd-it" style="cursor:default">
-                    <a class="ob-grow" href="{{ route('OB_kerjaan.edit', $k) }}" style="color:inherit"><b style="font-size:14.5px">{{ $k->nama }}</b>
+                    <div class="ob-grow"><a href="{{ route('OB_kerjaan.edit', $k) }}" style="display:block;color:inherit"><b style="font-size:14.5px">{{ $k->nama }}</b>
                         <p class="fd-mt">{{ collect([$k->kategori?->nama, $k->metode?->nama, $shift($k), $frek($k)])->filter()->implode(', ') }}</p>
                         <p class="fd-mt">Lantai {{ $nomor($k) }}, {{ $orang($k) }}</p>
                         @if($k->jenis)<span class="fd-chip diserahkan" style="margin-top:6px">{{ $k->jenis->nama }}</span>@endif
-                    </a>
+                    </a><div style="margin-top:8px">@include('OB_monitoring.OB_kerjaan_tombol_ob')</div></div>
                     @include('OB_monitoring.OB_kerjaan_saklar')
                 </div>
             @endforeach
         </div>
         @if($kerjaan->isEmpty())<div class="fd-empty">Belum ada kerjaan. Tekan Tambah kerjaan untuk mulai mengisi.</div>@endif
     </div>
+
+    {{-- Satu dialog untuk semua kerjaan; diisi oleh OB_script saat tombol Atur OB ditekan --}}
+    <dialog class="ob-dlg" id="OB_atur" aria-labelledby="OB_atur_nama">
+        <form class="ob-stack" method="POST">
+            @csrf @method('PUT')
+            <div><h2 id="OB_atur_nama" style="margin:0;font-size:16px;font-weight:700"></h2>
+                <p class="fd-mt">Centang OB yang mengerjakan, boleh lebih dari satu. Tanpa centang, kerjaan ini berlaku untuk semua OB di lantainya.</p></div>
+            <div class="ob-cek" style="max-height:45vh;overflow:auto">
+                @forelse($ob as $u)<label @unless(in_array($u->id, $berakses, true)) data-lama @endunless><input type="checkbox" name="petugas[]" value="{{ $u->id }}">{{ $u->name }}</label>
+                @empty<span class="fd-mt">Belum ada akun OB. Superadmin menambahkannya di menu Akses.</span>@endforelse
+            </div>
+            <div class="ob-row"><button class="fd-btn">Simpan</button><button type="button" class="fd-btn gh" data-tutup>Batal</button></div>
+        </form>
+    </dialog>
 @endsection

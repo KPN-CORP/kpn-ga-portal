@@ -55,6 +55,26 @@ class OB_Penempatan extends Model
     }
 
     /**
+     * Penempatan dari $baris (hasil semua()) yang tidak punya satu pun kerjaan aktif untuk OB itu.
+     * Hasil per lantai + shift + sebab: [lantai_id, shift, ada (lantainya punya kerjaan, tapi khusus OB lain), user_ids]
+     */
+    public static function tanpaKerjaan(Collection $baris): Collection
+    {
+        $kerjaan = OB_Kerjaan::with(['lantai', 'petugas'])->where('aktif', true)->get()->map(fn ($k) => [
+            'shift' => $k->shift, 'lantai' => $k->lantai->pluck('id')->all(), 'petugas' => $k->petugas->pluck('id')->all(),
+        ]);
+
+        return $baris->map(function ($p) use ($kerjaan) {
+            $disini = $kerjaan->filter(fn ($k) => in_array($k['shift'], [$p['shift'], 'keduanya'], true) && in_array($p['lantai_id'], $k['lantai'], true));
+            $dapat  = $disini->contains(fn ($k) => !$k['petugas'] || in_array($p['user_id'], $k['petugas'], true));
+
+            return $dapat ? null : $p + ['ada' => $disini->isNotEmpty()];
+        })->filter()->groupBy(fn ($p) => $p['lantai_id'] . '|' . $p['shift'])
+            ->map(fn ($g) => ['lantai_id' => $g[0]['lantai_id'], 'shift' => $g[0]['shift'], 'ada' => $g[0]['ada'], 'user_ids' => $g->pluck('user_id')->all()])
+            ->values();
+    }
+
+    /**
      * Apakah $userId bertanggung jawab atas tugas khususnya di lantai + shift itu?
      * OB tanpa penempatan sama sekali: ya di semua lantai kerjaannya (aturan lama).
      */
