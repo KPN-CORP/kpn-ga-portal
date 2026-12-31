@@ -160,6 +160,10 @@ class FuelLogController extends Controller
         $totalCostListrik = (clone $listrikQuery)->sum('total_cost');
 
         $logs = $query->latest()->paginate(20)->appends($request->query());
+        // Tanda struk sama hanya untuk yang memverifikasi, jadi driver tidak perlu menunggu pengecekannya.
+        if (Auth::user()->isDrmsSuperAdmin() || Auth::user()->isDrmsAdmin()) {
+            \App\Support\DrmsStrukSama::muat($logs->getCollection());
+        }
         $extraVehicleIds = $this->extraVehicleIds();
         $ownVehicleIds = FuelLog::where('user_id', Auth::id())->distinct()->pluck('vehicle_id')->all();
         $extraVehicleIds = array_values(array_unique(array_merge($extraVehicleIds, $ownVehicleIds)));
@@ -418,6 +422,9 @@ class FuelLogController extends Controller
     {
         $log = FuelLog::with('vehicle', 'driver', 'user', 'verifier', 'unlocker')->findOrFail($id);
         abort_unless($log->viewableBy(Auth::user()), 403, 'Anda tidak memiliki akses ke log ini.');
+        if ($log->verifiableBy(Auth::user())) {
+            \App\Support\DrmsStrukSama::muat(collect([$log]));
+        }
 
         // Tombol "Kembali" mengembalikan ke daftar dengan filter yang sama (bulan, kendaraan, status, halaman).
         // Hanya URL daftar log BBM yang diterima, supaya tidak bisa dipakai untuk redirect ke situs lain.
