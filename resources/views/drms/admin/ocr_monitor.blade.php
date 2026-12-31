@@ -189,6 +189,9 @@
                             @elseif(($r['source'] ?? null) === 'belajar')
                                 <div class="mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-700" title="Parser tidak menemukan angkanya, lalu diisi dari pola yang dipelajari dari struk yang sudah dikirim driver">Dari pola belajar</span></div>
                             @endif
+                            @if($j->status === 'done')
+                                <div class="text-xs text-gray-400 mt-1">{{ $j->detikOcr() !== null ? $angka($j->detikOcr()) . ' detik sejak dikirim' : 'Dibaca ulang ' . $j->updated_at->format('d/m/Y H:i') }}</div>
+                            @endif
                             @if(!empty($r['raw']))
                                 <details class="mt-1 text-xs text-gray-500">
                                     <summary class="cursor-pointer text-blue-600">Teks yang dibaca OCR</summary>
