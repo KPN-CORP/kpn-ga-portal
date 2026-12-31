@@ -8,6 +8,8 @@
         <a href="{{ $back ?? route('drms.fuel-logs.index') }}" class="text-blue-600 hover:underline">← Kembali</a>
     </div>
 
+    @include('drms.fuel_logs._struk_sama', ['lengkap' => true])
+
     <dl class="grid grid-cols-2 gap-4">
         <div><dt class="text-sm text-gray-500">Kendaraan</dt><dd class="font-medium">{{ $log->vehicle->plate_number }} - {{ $log->vehicle->type }}</dd></div>
         <div><dt class="text-sm text-gray-500">Driver</dt><dd class="font-medium">{{ $log->driver->name ?? '-' }}</dd></div>
