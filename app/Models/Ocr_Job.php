@@ -66,6 +66,20 @@ class Ocr_Job extends Model
     }
 
     /**
+     * Detik sejak foto dikirim sampai hasil OCR tersimpan (termasuk menunggu diambil worker), minimal 1.
+     * null = belum selesai, atau foto lama yang dibaca ulang kemudian (selisihnya bukan waktu baca).
+     */
+    public function detikOcr(): ?int
+    {
+        if ($this->status !== 'done') {
+            return null;
+        }
+        $detik = (int) abs($this->created_at->diffInSeconds($this->updated_at));
+
+        return $detik > 3600 ? null : max(1, $detik);
+    }
+
+    /**
      * Alasan job ini perlu dicek (kosong = baik). Status "done" hanya berarti foto selesai diproses,
      * jadi hasil yang kosong atau tidak wajar ikut ditandai.
      *
