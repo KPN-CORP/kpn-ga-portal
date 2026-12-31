@@ -115,7 +115,12 @@ class FuelLogController extends Controller
         if ($request->filled('vehicle_id')) {
             $query->where('vehicle_id', $request->vehicle_id);
         }
-        if ($request->filled('status')) {
+        $bisaVerifikasi = Auth::user()->isDrmsSuperAdmin() || Auth::user()->isDrmsAdmin();
+        if ($request->status === 'perlu_dicek') {
+            if ($bisaVerifikasi) {
+                $query->whereIn('id', \App\Support\DrmsStrukSama::idPerluDicek());
+            }
+        } elseif ($request->filled('status')) {
             if ($request->status === 'draft') {
                 $query->where('is_draft', 1);
             } elseif ($request->status === 'verified') {
@@ -161,7 +166,7 @@ class FuelLogController extends Controller
 
         $logs = $query->latest()->paginate(20)->appends($request->query());
         // Tanda struk sama hanya untuk yang memverifikasi, jadi driver tidak perlu menunggu pengecekannya.
-        if (Auth::user()->isDrmsSuperAdmin() || Auth::user()->isDrmsAdmin()) {
+        if ($bisaVerifikasi) {
             \App\Support\DrmsStrukSama::muat($logs->getCollection());
         }
         $extraVehicleIds = $this->extraVehicleIds();
@@ -186,7 +191,7 @@ class FuelLogController extends Controller
         return view('drms.fuel_logs.index', compact(
             'logs', 'vehicles', 'year', 'month', 'totalLogs', 'verifiedCount', 'pendingCount', 'draftCount', 'lockedDraftCount',
             'totalLiters', 'totalCostBbm', 'totalKwh', 'totalCostListrik',
-            'businessUnits', 'filterBusinessUnitId'
+            'businessUnits', 'filterBusinessUnitId', 'bisaVerifikasi'
         ));
     }
 

@@ -9,6 +9,7 @@
     </div>
 
     @include('drms.fuel_logs._struk_sama', ['lengkap' => true])
+    @include('drms.fuel_logs._angka_tidak_wajar', ['lengkap' => true])
 
     <dl class="grid grid-cols-2 gap-4">
         <div><dt class="text-sm text-gray-500">Kendaraan</dt><dd class="font-medium">{{ $log->vehicle->plate_number }} - {{ $log->vehicle->type }}</dd></div>

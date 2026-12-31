@@ -10,8 +10,8 @@ use App\Models\Ocr_Job;
  * Hanya log yang sudah di-submit; draft tidak ditandai dan tidak dijadikan pembanding.
  *
  *  - sama    : nomor transaksi / ID sesi, atau jam + total + jumlah di struk sama (dari teks OCR).
- *  - mungkin : total dan jumlah sama pada tanggal yang sama, atau angkanya tidak bulat sehingga jarang
- *              berulang. Nominal bulat di hari lain (isi Rp300.000 rutin) wajar, jadi tidak ditandai.
+ *  - isian   : tidak ada bukti dari OCR, tetapi kendaraan, tanggal, odometer, total, dan jumlah semuanya sama.
+ *              Total dan jumlah saja tidak cukup: isi Rp300.000 rutin selalu menghasilkan angka yang sama.
  */
 class DrmsStrukSama
 {
@@ -54,7 +54,30 @@ class DrmsStrukSama
         }
     }
 
-    /** @return 'sama'|'mungkin'|null */
+    /**
+     * Id semua log yang perlu dicek admin: struk sama, isian sama persis, atau harga per liter/kWh tidak wajar.
+     *
+     * @return int[]
+     */
+    public static function idPerluDicek(): array
+    {
+        $semua = FuelLog::submitted()->with('vehicle:id,fuel_type')
+            ->get(['id', 'vehicle_id', 'filling_date', 'odometer_start', 'fuel_liters', 'total_cost', 'is_draft']);
+        $tidakWajar = $semua->filter(fn ($l) => $l->angkaTidakWajar() !== null)->pluck('id');
+
+        // Calon dikumpulkan secara kasar, lalu diputuskan oleh muat() supaya aturannya tetap satu
+        $identitas = collect(self::identitas($semua->pluck('id')->all()));
+        $berulang = fn ($kunci) => $identitas->filter(fn ($i) => $i[$kunci])->map(fn ($i, $id) => ['id' => $id, 'k' => $i[$kunci]])
+            ->groupBy('k')->filter(fn ($g) => $g->count() > 1)->flatten(1)->pluck('id');
+        $isian = $semua->groupBy(fn ($l) => implode('|', [$l->vehicle_id, $l->filling_date->toDateString(), $l->odometer_start, $l->total_cost, $l->fuel_liters]))
+            ->filter(fn ($g) => $g->count() > 1)->flatten(1)->pluck('id');
+        $calon = $semua->whereIn('id', $berulang('nomor')->concat($berulang('waktu'))->concat($isian)->unique()->all())->values();
+        self::muat($calon);
+
+        return $calon->filter(fn ($l) => $l->strukSama->isNotEmpty())->pluck('id')->concat($tidakWajar)->unique()->values()->all();
+    }
+
+    /** @return 'sama'|'isian'|null */
     private static function tingkat(FuelLog $a, FuelLog $b, ?array $x, ?array $y): ?string
     {
         if ($x && $y) {
@@ -75,14 +98,14 @@ class DrmsStrukSama
             }
         }
 
-        $total = (float) $a->total_cost;
-        $jumlah = (float) $a->fuel_liters;
-        if ($total <= 0 || $jumlah <= 0 || $total !== (float) $b->total_cost || $jumlah !== (float) $b->fuel_liters) {
-            return null;
-        }
-        $tidakBulat = fmod($total, 1000) != 0 && fmod($jumlah, 1) != 0;
+        $isianSama = $a->total_cost > 0
+            && (int) $a->vehicle_id === (int) $b->vehicle_id
+            && $a->filling_date->isSameDay($b->filling_date)
+            && (int) $a->odometer_start === (int) $b->odometer_start
+            && (float) $a->total_cost === (float) $b->total_cost
+            && (float) $a->fuel_liters === (float) $b->fuel_liters;
 
-        return $tidakBulat || $a->filling_date->isSameDay($b->filling_date) ? 'mungkin' : null;
+        return $isianSama ? 'isian' : null;
     }
 
     /**

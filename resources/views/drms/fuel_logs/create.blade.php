@@ -720,4 +720,6 @@
     });
 </script>
 
+@include('drms.partials.cek_angka_bbm')
+
 @endsection
