@@ -868,6 +868,11 @@ Route::middleware(['auth'])->group(function () {
             Route::get('memos/import', [MemosController::class, 'importForm'])->name('memos.import.form');
             Route::post('memos/import', [MemosController::class, 'import'])->name('memos.import.store');
             Route::get('memos/export', [MemosController::class, 'export'])->name('memos.export');
+            // Memo dari invoice Arandra (upload PDF -> tinjau -> draf per PT). Juga harus sebelum resource.
+            Route::get('memos/invoice', [\App\Http\Controllers\Memos\MemoInvoiceController::class, 'form'])->name('memos.invoice.form');
+            Route::post('memos/invoice/unggah', [\App\Http\Controllers\Memos\MemoInvoiceController::class, 'unggah'])->name('memos.invoice.unggah');
+            Route::get('memos/invoice/{token}', [\App\Http\Controllers\Memos\MemoInvoiceController::class, 'tinjau'])->name('memos.invoice.tinjau');
+            Route::post('memos/invoice/{token}', [\App\Http\Controllers\Memos\MemoInvoiceController::class, 'buat'])->name('memos.invoice.buat');
 
             Route::resource('memos', MemosController::class);
             Route::get('memos/{memo}/pdf', [MemosController::class, 'downloadPdf'])->name('memos.pdf');
