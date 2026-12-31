@@ -24,6 +24,9 @@ class FuelLog extends Model
     /** Akses edit darurat yang dibuka superadmin berlaku sekian jam, dan sekali pakai. */
     public const EDIT_UNLOCK_TTL_HOURS = 24;
 
+    /** Batas wajar harga per liter / kWh (Rp). Di luar ini kemungkinan salah ketik jumlah atau total. */
+    public const HARGA_WAJAR = ['bbm' => [5000, 40000], 'listrik' => [1000, 10000]];
+
     protected $casts = [
         'filling_date' => 'date',
         'odometer_start' => 'integer',
@@ -180,6 +183,25 @@ class FuelLog extends Model
     public function viewableBy($user): bool
     {
         return $this->photosViewableBy($user) || $this->verifiableBy($user);
+    }
+
+    /** Keterangan bila harga per liter/kWh di luar HARGA_WAJAR, null bila wajar atau belum lengkap. */
+    public function angkaTidakWajar(): ?string
+    {
+        if ($this->total_cost === null || $this->fuel_liters <= 0) {
+            return null;
+        }
+        $listrik = strcasecmp((string) ($this->vehicle->fuel_type ?? ''), 'Listrik') === 0;
+        [$min, $maks] = self::HARGA_WAJAR[$listrik ? 'listrik' : 'bbm'];
+        $harga = $this->total_cost / $this->fuel_liters;
+        if ($harga >= $min && $harga <= $maks) {
+            return null;
+        }
+        $satuan = $listrik ? 'kWh' : 'liter';
+        $angka = fn ($v) => preg_replace('/,00$/', '', number_format((float) $v, 2, ',', '.'));
+
+        return $angka($this->fuel_liters) . " $satuan dengan total Rp " . $angka($this->total_cost)
+            . ' = Rp ' . $angka($harga) . " per $satuan.";
     }
 
     public function isDraftLocked(): bool

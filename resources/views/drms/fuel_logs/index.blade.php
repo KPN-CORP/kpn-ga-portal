@@ -70,6 +70,9 @@
                     <option value="verified" {{ request('status') == 'verified' ? 'selected' : '' }}>✅ Terverifikasi</option>
                     <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>⏳ Pending</option>
                     <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>📝 Draft</option>
+                    @if($bisaVerifikasi)
+                        <option value="perlu_dicek" {{ request('status') == 'perlu_dicek' ? 'selected' : '' }}>⚠️ Perlu dicek</option>
+                    @endif
                 </select>
             </div>
             <x-drms.filter-periode :year="$year" :month="$month" />
@@ -168,6 +171,7 @@
                                 <span class="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">⏳ Pending</span>
                             @endif
                             @include('drms.fuel_logs._struk_sama')
+                            @include('drms.fuel_logs._angka_tidak_wajar')
                         </td>
                         <td class="px-6 py-4 space-x-2 whitespace-nowrap">
                             <a href="{{ route('drms.fuel-logs.show', ['fuel_log' => $log->id, 'back' => request()->fullUrl()]) }}" class="inline-flex items-center justify-center px-3 py-1 rounded text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Detail</a>
@@ -244,6 +248,7 @@
                     @endif
                 </div>
                 @include('drms.fuel_logs._struk_sama')
+                @include('drms.fuel_logs._angka_tidak_wajar')
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-gray-600">
                     <span>📅 {{ $log->filling_date->format('d M Y') }}@if($log->submitted_at) <span class="text-gray-500">· Submit {{ $log->submitted_at->format('d M H:i') }}</span>@endif</span>
                     <span>👤 {{ $log->driver->name ?? '-' }}</span>
