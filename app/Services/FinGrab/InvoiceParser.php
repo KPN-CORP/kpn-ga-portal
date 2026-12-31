@@ -63,7 +63,8 @@ class InvoiceParser
         ]];
     }
 
-    private static function extractText(string $path): string
+    /** Teks PDF apa adanya (dipakai juga oleh pembaca invoice e-Memo). */
+    public static function extractText(string $path): string
     {
         $bin = self::pdftotextBin();
         if ($bin !== null) {
